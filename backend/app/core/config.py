@@ -65,6 +65,15 @@ class Settings(BaseSettings):
     GST_RATE: float = 18.0
     TRIAL_DAYS: int = 14
 
+    # ── Email (SMTP) ──────────────────────────────────────────────────────────
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_SECURITY: Literal["starttls", "ssl", "none"] = "starttls"
+    EMAIL_FROM: str = ""
+    EMAIL_FROM_NAME: str = "GrowthikOS"
+
     # ── Frontend ──────────────────────────────────────────────────────────────
     FRONTEND_URL: str = ""
 
@@ -75,6 +84,8 @@ class Settings(BaseSettings):
             raise ValueError("SECRET_KEY is not set. Add a long random value to backend/.env.")
         if self.ENVIRONMENT != "development" and len(self.SECRET_KEY) < 32:
             raise ValueError("SECRET_KEY must be at least 32 characters outside development.")
+        if self.ENVIRONMENT != "development" and self.SMTP_HOST and self.SMTP_SECURITY == "none":
+            raise ValueError("SMTP_SECURITY must be starttls or ssl outside development.")
         return self
 
     @property

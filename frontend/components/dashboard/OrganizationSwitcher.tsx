@@ -18,14 +18,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useOrgStore, type Organization } from "@/store";
 import Link from "next/link";
-import { cn } from "@/lib/utils";
-
-const planColors: Record<string, string> = {
-  free: "bg-muted-foreground/10 text-muted-foreground",
-  starter: "bg-primary/10 text-primary-400",
-  growth: "bg-primary/10 text-primary-400",
-  enterprise: "bg-muted text-muted-foreground",
-};
 
 export function OrganizationSwitcher() {
   const { currentOrg, organizations, setCurrentOrg } = useOrgStore();
@@ -41,9 +33,6 @@ export function OrganizationSwitcher() {
             <p className="truncate text-xs font-semibold text-foreground">
               {currentOrg?.name || "Select Workspace"}
             </p>
-            {currentOrg && (
-              <p className="text-2xs text-muted-foreground capitalize">{currentOrg.plan}</p>
-            )}
           </div>
           <ChevronDown className="hidden h-3.5 w-3.5 text-muted-foreground sm:block" />
         </button>
@@ -72,14 +61,6 @@ export function OrganizationSwitcher() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{org.name}</p>
-                <span
-                  className={cn(
-                    "inline-block mt-0.5 rounded-lg px-1.5 py-0.5 text-2xs font-semibold capitalize",
-                    planColors[org.plan] || planColors.free,
-                  )}
-                >
-                  {org.plan}
-                </span>
               </div>
               {currentOrg?.id === org.id && (
                 <Check className="h-4 w-4 text-primary-400" />

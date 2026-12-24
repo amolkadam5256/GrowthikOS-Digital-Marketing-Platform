@@ -2,8 +2,8 @@
 
 import { useEffect, useState, type PropsWithChildren } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { useAuthStore, useOnboardingStore } from "@/store";
-import { getCurrentUser, logoutUser } from "@/services/authService";
+import { useAuthStore, useOnboardingStore, useOrgStore } from "@/store";
+import { getCurrentUser, getUserOrganizations, logoutUser } from "@/services/authService";
 import * as onboardingApi from "@/services/onboardingService";
 
 export default function DashboardAuthGuard({ children }: PropsWithChildren) {
@@ -55,6 +55,20 @@ export default function DashboardAuthGuard({ children }: PropsWithChildren) {
       cancelled = true;
     };
   }, [ready, router, setUser]);
+
+  // Team and organization pages work on the current organization.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!ready || !userId) return;
+    getUserOrganizations().then(
+      (orgs) => {
+        const { currentOrg, setCurrentOrg, setOrganizations } = useOrgStore.getState();
+        setOrganizations(orgs);
+        setCurrentOrg(orgs.find((org) => org.id === currentOrg?.id) ?? orgs[0] ?? null);
+      },
+      () => {}, // Offline: keep what was saved.
+    );
+  }, [ready, userId]);
 
   // First-login detection: redirect to onboarding if not completed
   useEffect(() => {

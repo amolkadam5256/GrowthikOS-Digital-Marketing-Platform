@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.core.dependencies import get_current_active_user
 from app.modules.email import crud
+from app.modules.email.models import EmailList, EmailTemplate
 from app.modules.email.schemas import (
     EmailListCreate, EmailListInDB,
     EmailContactCreate, EmailContactInDB,
@@ -20,6 +21,15 @@ async def _get_org_id(current_user, db: AsyncSession) -> int:
     if not orgs:
         raise HTTPException(status_code=404, detail="No organization found for this user.")
     return orgs[0].id
+
+
+async def _ensure_own(db: AsyncSession, model, row_id: int | None, org_id: int) -> None:
+    """Reject ids that belong to another organization."""
+    if row_id is None:
+        return
+    row = await db.get(model, row_id)
+    if row is None or row.org_id != org_id:
+        raise HTTPException(status_code=404, detail=f"{model.__name__.removeprefix('Email').removeprefix('WhatsApp')} not found")
 
 
 # ── Stats ─────────────────────────────────────────────────────────────────────
@@ -78,6 +88,7 @@ async def create_contact(
     db: AsyncSession = Depends(get_db),
 ):
     org_id = await _get_org_id(current_user, db)
+    await _ensure_own(db, EmailList, contact_in.list_id, org_id)
     obj = await crud.create_contact(db, org_id, contact_in)
     await db.commit()
     await db.refresh(obj)
@@ -141,6 +152,8 @@ async def create_campaign(
     db: AsyncSession = Depends(get_db),
 ):
     org_id = await _get_org_id(current_user, db)
+    await _ensure_own(db, EmailList, campaign_in.list_id, org_id)
+    await _ensure_own(db, EmailTemplate, campaign_in.template_id, org_id)
     obj = await crud.create_campaign(db, org_id, campaign_in)
     await db.commit()
     await db.refresh(obj)

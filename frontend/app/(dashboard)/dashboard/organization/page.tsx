@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
+import Link from "next/link";
 import { useOrgStore } from "@/store";
 import { updateOrganization, type Organization } from "@/services/authService";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +9,12 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 export default function OrgSettingsPage() {
+  // The form starts from the saved values, so it needs a fresh start once they arrive.
+  const orgId = useOrgStore((state) => state.currentOrg?.id);
+  return <OrgSettings key={orgId} />;
+}
+
+function OrgSettings() {
   const { currentOrg, setCurrentOrg } = useOrgStore();
   const [form, setForm] = useState(() => ({
     name: currentOrg?.name || "", logo_url: currentOrg?.logo_url || "",
@@ -93,7 +100,7 @@ export default function OrgSettingsPage() {
             </div>
             <div className="rounded-lg bg-muted p-4">
               <p className="text-sm font-medium text-foreground">Current Plan</p>
-              <p className="text-lg font-semibold text-primary-400 mt-1 capitalize">{currentOrg?.plan || "starter"}</p>
+              <Link href="/billing" className="mt-1 inline-block text-sm font-semibold text-primary-400 hover:underline">See plan and billing</Link>
               <p className="text-xs text-foreground/50 mt-1">Max members: {currentOrg?.max_members || 10}</p>
             </div>
           </CardContent>

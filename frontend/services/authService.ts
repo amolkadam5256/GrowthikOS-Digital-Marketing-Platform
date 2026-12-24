@@ -6,7 +6,7 @@
  * team, roles, sessions, security, audit logs, preferences.
  */
 
-import { apiFetch } from "./api";
+import { apiFetch, errorMessage } from "./api";
 
 // ── Types ───────────────────────────────────────────────────────────────────
 export interface User {
@@ -87,6 +87,7 @@ export interface Workspace {
 }
 
 export interface Invitation {
+  email_sent?: boolean;
   id: number;
   org_id: number;
   email: string;
@@ -240,7 +241,7 @@ export async function loginUser(email: string, password: string): Promise<LoginR
     );
     if (!response.ok) {
       const err = await response.json().catch(() => ({}));
-      throw new Error(err.detail ?? "Login failed");
+      throw new Error(errorMessage(err, "Login failed"));
     }
     return response.json();
   } catch (error) {
@@ -263,7 +264,7 @@ export async function loginUserJSON(email: string, password: string, rememberMe 
 export async function signupUser(
   email: string, password: string, name: string,
   opts?: { phone?: string; account_type?: string; org_name?: string },
-): Promise<User> {
+): Promise<{ message: string }> {
   try {
     const response = await fetch(
       new URL("/api/v1/auth/signup", getBaseUrl()).toString(),
@@ -275,14 +276,14 @@ export async function signupUser(
     );
     if (!response.ok) {
       const err = await response.json().catch(() => ({}));
-      throw new Error(err.detail ?? "Signup failed");
+      throw new Error(errorMessage(err, "Signup failed"));
     }
     return response.json();
   } catch (error) {
     // If backend is unreachable and demo mode is enabled, return demo user
     if (error instanceof TypeError && ENABLE_DEMO_AUTH) {
       console.warn("[Demo Mode] Backend unreachable, using demo authentication");
-      return createDemoUser(email, name);
+      return { message: "Demo mode: no account was created because the server is not running." };
     }
     throw error;
   }

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Users, Plus, X, Send, Loader2 } from "lucide-react";
-import * as onboardingApi from "@/services/onboardingService";
+import { ErrorNote } from "@/components/shared/ErrorNote";
+import { bulkInvite, getUserOrganizations } from "@/services/authService";
 import { cn } from "@/lib/utils";
 
 interface TeamInviteStepProps {
@@ -15,7 +16,8 @@ type Invitee = { email: string; role: string };
 export function TeamInviteStep({ onNext, onAdvance }: TeamInviteStepProps) {
   const [loading, setLoading] = useState(false);
   const [invitees, setInvitees] = useState<Invitee[]>([{ email: "", role: "member" }]);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const addRow = () => setInvitees((rows) => [...rows, { email: "", role: "member" }]);
   const removeRow = (idx: number) => setInvitees((rows) => rows.filter((_, i) => i !== idx));
@@ -26,11 +28,19 @@ export function TeamInviteStep({ onNext, onAdvance }: TeamInviteStepProps) {
     const valid = invitees.filter((i) => i.email.trim());
     if (!valid.length) return;
     setLoading(true);
+    setError(null);
     try {
-      await onboardingApi.bulkCreateInvitations(valid);
+      const [org] = await getUserOrganizations();
+      const results = await bulkInvite(org.id, valid);
       onAdvance();
-      setSent(true);
-    } catch { /* ignore */ }
+      setSent(
+        results[0].email_sent
+          ? "Your team members will receive an email shortly."
+          : "They were not emailed, because email is not set up on the server yet.",
+      );
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not send the invitations.");
+    }
     setLoading(false);
   };
 
@@ -51,11 +61,12 @@ export function TeamInviteStep({ onNext, onAdvance }: TeamInviteStepProps) {
 
       {sent ? (
         <div className="rounded-xl border border-primary/30 bg-primary/10 p-6 text-center space-y-2">
-          <p className="text-sm font-medium text-primary-400">Invitations sent!</p>
-          <p className="text-xs text-foreground/50">Your team members will receive an email shortly.</p>
+          <p className="text-sm font-medium text-primary-400">Invitations saved</p>
+          <p className="text-xs text-foreground/50">{sent}</p>
         </div>
       ) : (
         <div className="space-y-3">
+          <ErrorNote>{error}</ErrorNote>
           {invitees.map((inv, idx) => (
             <div key={idx} className="flex gap-2">
               <input
@@ -72,7 +83,6 @@ export function TeamInviteStep({ onNext, onAdvance }: TeamInviteStepProps) {
               >
                 <option value="member">Member</option>
                 <option value="admin">Admin</option>
-                <option value="viewer">Viewer</option>
               </select>
               {invitees.length > 1 && (
                 <button onClick={() => removeRow(idx)} className="p-2 text-foreground/40 hover:text-foreground">

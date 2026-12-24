@@ -7,8 +7,10 @@ from datetime import datetime, timezone
 from typing import Any
 
 from sqlalchemy import select, delete, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.identity.models import Invitation
 from app.modules.onboarding.models import (
     DashboardLayout,
     FavouriteModule,
@@ -20,6 +22,8 @@ from app.modules.onboarding.models import (
     TeamInvitation,
     WorkspaceTemplate,
 )
+from app.modules.organizations.models import Organization, OrganizationMember, OrganizationModule
+from app.modules.users.models import User
 
 
 # ─── Onboarding Progress ─────────────────────────────────────────────────────
@@ -32,10 +36,11 @@ async def get_progress(db: AsyncSession, user_id: int) -> OnboardingProgress | N
 
 
 async def create_progress(db: AsyncSession, user_id: int, org_id: int | None = None) -> OnboardingProgress:
-    progress = OnboardingProgress(user_id=user_id, org_id=org_id)
-    db.add(progress)
-    await db.flush()
-    return progress
+    # Two requests can arrive together on the first page load, so keep whichever row came first.
+    await db.execute(
+        insert(OnboardingProgress).values(user_id=user_id, org_id=org_id).on_conflict_do_nothing(index_elements=["user_id"])
+    )
+    return await get_progress(db, user_id)
 
 
 async def update_progress(
@@ -50,7 +55,7 @@ async def update_progress(
         if value is not None and hasattr(progress, key):
             setattr(progress, key, value)
     # Recalculate progress percentage
-    flags = progress.step_flags or {}
+    flags = dict(progress.step_flags or {})  # a new dict, or the change is not saved
     total_steps = 8
     completed = sum(1 for v in flags.values() if v)
     progress.progress_pct = round((completed / total_steps) * 100, 1)
@@ -66,7 +71,7 @@ async def advance_step(db: AsyncSession, user_id: int, step: int, completed: boo
     if not progress:
         return None
     progress.current_step = step
-    flags = progress.step_flags or {}
+    flags = dict(progress.step_flags or {})  # a new dict, or the change is not saved
     step_names = ["welcome", "org_setup", "workspace", "team_invite", "module_selection", "config", "sample_data", "tour"]
     if 0 <= step - 1 < len(step_names):
         flags[step_names[step - 1]] = completed
@@ -95,6 +100,8 @@ DEFAULT_CHECKLIST = [
 
 async def init_checklist(db: AsyncSession, user_id: int, org_id: int | None = None) -> list[SetupChecklist]:
     """Create default checklist items for a new user."""
+    # Two requests can arrive together on the first page load: the second waits here, then finds the items.
+    await db.execute(select(User.id).where(User.id == user_id).with_for_update())
     existing = await get_checklist(db, user_id)
     if existing:
         return existing
@@ -121,6 +128,38 @@ async def get_checklist(db: AsyncSession, user_id: int) -> list[SetupChecklist]:
         .order_by(SetupChecklist.sort_order)
     )
     return list(result.scalars().all())
+
+
+async def tick_finished_items(db: AsyncSession, user: User, items: list[SetupChecklist]) -> None:
+    """Tick what the user has really done, wherever in the app they did it."""
+    result = await db.execute(
+        select(Organization)
+        .join(OrganizationMember, OrganizationMember.org_id == Organization.id)
+        .where(OrganizationMember.user_id == user.id)
+        .order_by(OrganizationMember.id)
+        .limit(1)
+    )
+    org = result.scalars().first()
+    progress = await get_progress(db, user.id)
+
+    async def org_has(model, *conditions) -> bool:
+        query = select(model.id).where(model.org_id == (org.id if org else None), *conditions).limit(1)
+        return (await db.execute(query)).first() is not None
+
+    done = {
+        "complete_profile": bool(user.name and user.job_title),
+        "verify_email": user.email_verified,
+        "invite_team": await org_has(Invitation),
+        "connect_module": await org_has(OrganizationModule, OrganizationModule.is_enabled),
+        "upload_logo": bool(org and org.logo_url),
+        "configure_branding": bool(org and org.branding),
+        "finish_setup": bool(progress and progress.is_completed),
+    }
+    for item in items:
+        if done.get(item.key) and not item.is_done:
+            item.is_done = True
+            item.completed_at = datetime.now(timezone.utc)
+    await db.flush()
 
 
 async def update_checklist_item(db: AsyncSession, user_id: int, key: str, is_done: bool) -> SetupChecklist | None:

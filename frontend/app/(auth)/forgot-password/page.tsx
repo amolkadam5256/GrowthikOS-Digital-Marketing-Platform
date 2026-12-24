@@ -5,19 +5,26 @@ import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Mail } from "lucide-react";
+import { forgotPassword } from "@/services/authService";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    // Simulate API call
-    await new Promise((r) => setTimeout(r, 1000));
-    setSent(true);
-    setLoading(false);
+    setError(null);
+    try {
+      await forgotPassword(email);
+      setSent(true);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "We could not send the email.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (sent) {
@@ -31,11 +38,11 @@ export default function ForgotPasswordPage() {
             Check your email
           </h1>
           <p className="mt-2 text-sm text-foreground/60">
-            We sent a password reset link to <strong>{email}</strong>. Click the
-            link in the email to reset your password.
+            If <strong>{email}</strong> has an account, a reset link is on its
+            way. It works for 1 hour.
           </p>
           <p className="mt-4 text-xs text-foreground/40">
-            Didn&apos;t receive the email? Check your spam folder or{" "}
+            Didn&apos;t receive the email? Check your spam folder, wait a minute and{" "}
             <button
               onClick={() => setSent(false)}
               className="text-primary-400 hover:underline"
@@ -62,6 +69,11 @@ export default function ForgotPasswordPage() {
       </p>
 
       <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+        {error && (
+          <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive-text">
+            {error}
+          </div>
+        )}
         <div>
           <label
             htmlFor="email"

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Bot, CheckCheck, Clock, Eye, MessageCircle, Send, TrendingDown, TrendingUp } from "lucide-react";
-import { cn } from "@/lib/utils";
+import Link from "next/link";
+import { ArrowUpRight, CheckCheck, Eye, MessageCircle, Send } from "lucide-react";
 import { whatsappService, type WhatsAppStats, type WhatsAppBroadcast, type WhatsAppTemplate, type WhatsAppContact } from "@/services/whatsappService";
 import { EmptyState } from "@/components/shared/PageHeader";
 
@@ -57,10 +57,10 @@ export default function WhatsAppOverview() {
             Live message health, broadcasts, templates, and contact activity.
           </p>
         </div>
-        <button className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white transition hover:bg-primary-600">
+        <Link href="/tools/whatsapp/campaigns" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white transition hover:bg-primary-600">
           <ArrowUpRight className="h-4 w-4" />
-          View Full Report
-        </button>
+          Go to broadcasts
+        </Link>
       </div>
 
       {error && (
@@ -71,19 +71,15 @@ export default function WhatsAppOverview() {
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: "Messages Sent", value: data.messages_sent.toLocaleString(), icon: Send, trend: "+ live", up: true },
-          { label: "Delivery Rate", value: `${data.delivered_rate}%`, icon: CheckCheck, trend: "Realtime", up: true },
-          { label: "Read Rate", value: `${data.read_rate}%`, icon: Eye, trend: "Updated", up: true },
-          { label: "Opted-in Contacts", value: optedInContacts.toLocaleString(), icon: MessageCircle, trend: "CRM sync", up: true },
+          { label: "Messages Sent", value: data.messages_sent.toLocaleString(), icon: Send },
+          { label: "Delivery Rate", value: `${data.delivered_rate}%`, icon: CheckCheck },
+          { label: "Read Rate", value: `${data.read_rate}%`, icon: Eye },
+          { label: "Opted-in Contacts", value: optedInContacts.toLocaleString(), icon: MessageCircle },
         ].map((item) => (
           <div key={item.label} className="rounded-xl border border-border bg-card p-5">
             <div className="flex items-center justify-between">
               <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-primary-400">
                 <item.icon className="h-4 w-4" />
-              </span>
-              <span className={cn("flex items-center gap-1 text-xs font-bold", item.up ? "text-primary-400" : "text-destructive-text")}>
-                <TrendingUp className="h-3 w-3" />
-                {item.trend}
               </span>
             </div>
             <p className="mt-3 text-2xl font-bold text-foreground">{item.value}</p>
@@ -115,7 +111,7 @@ export default function WhatsAppOverview() {
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div>
         <section className="rounded-xl border border-border bg-card p-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="heading-card text-foreground">Broadcasts</h2>
@@ -135,30 +131,10 @@ export default function WhatsAppOverview() {
                 </div>
               </div>
             ))}
-            {broadcasts.length === 0 && <EmptyState title="No broadcasts yet" description="Broadcasts will appear once they are created from the API." />}
+            {broadcasts.length === 0 && <EmptyState title="No broadcasts yet" description="Create one from the Broadcasts page." />}
           </div>
         </section>
 
-        <section className="rounded-xl border border-border bg-card p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="heading-card text-foreground">System Notes</h2>
-            <span className="text-xs text-foreground/50">Enterprise only</span>
-          </div>
-          <div className="space-y-3">
-            <div className="rounded-lg border border-border bg-background p-4">
-              <p className="font-bold text-foreground">WebSocket inbox</p>
-              <p className="mt-1 text-sm text-foreground/55">Ready for live typing, delivery, and read receipts.</p>
-            </div>
-            <div className="rounded-lg border border-border bg-background p-4">
-              <p className="font-bold text-foreground">Webhook health</p>
-              <p className="mt-1 text-sm text-foreground/55">Awaiting backend webhook telemetry endpoint.</p>
-            </div>
-            <div className="rounded-lg border border-border bg-background p-4">
-              <p className="font-bold text-foreground">Media pipeline</p>
-              <p className="mt-1 text-sm text-foreground/55">Configured for uploads once the media service lands.</p>
-            </div>
-          </div>
-        </section>
       </div>
     </div>
   );

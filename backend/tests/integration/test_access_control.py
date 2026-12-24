@@ -8,6 +8,7 @@ from httpx import AsyncClient
 from pydantic import ValidationError
 from sqlalchemy import select
 
+from app.core import mailer
 from app.core.config import Settings
 from app.core.security import create_access_token, create_refresh_token
 from app.modules.billing.models import BillingPlan, Payment, Subscription
@@ -163,7 +164,9 @@ async def test_no_free_upgrade(client, two_users, db_session):
     assert res.status_code == 402
 
 
-async def test_tokens_are_only_good_for_their_purpose(client, two_users, db_session):
+async def test_tokens_are_only_good_for_their_purpose(client, two_users, db_session, monkeypatch):
+    monkeypatch.setattr(mailer, "email_is_configured", lambda: True)
+    monkeypatch.setattr(mailer, "send_password_reset", lambda *args: None)
     alice, _ = two_users
     me = f"{API}/users/me"
     refresh = {"Authorization": f"Bearer {create_refresh_token(alice['email'])}"}
@@ -191,6 +194,9 @@ async def test_refresh_token_rotates_and_logout_revokes(client, two_users):
     assert res.status_code == 200, res.text
     assert (await client.post(f"{API}/auth/refresh", json={"refresh_token": first})).status_code == 401
     second = res.json()["refresh_token"]
+    res = await client.post(f"{API}/auth/refresh")  # browsers renew with the login cookie
+    assert res.status_code == 200, res.text
+    second = res.json()["refresh_token"]
     out = await client.post(f"{API}/auth/logout")
     assert out.status_code == 204
     assert (await client.post(f"{API}/auth/refresh", json={"refresh_token": second})).status_code == 401
@@ -215,3 +221,87 @@ def test_weak_secret_key_is_refused_in_production():
         Settings(_env_file=None, SECRET_KEY="", ENVIRONMENT="development")
     with pytest.raises(ValidationError):
         Settings(_env_file=None, SECRET_KEY="short", ENVIRONMENT="production")
+
+
+async def test_marketing_rows_cannot_point_at_another_organization(client, two_users):
+    alice, mallory = two_users
+    a, m = alice["auth"], mallory["auth"]
+
+    async def add(path, auth, **data):
+        return await client.post(f"{API}/{path}", headers=auth, json=data)
+
+    mail_list = (await add("email/lists", a, name="VIP")).json()["id"]
+    template = (await add("whatsapp/templates", a, name="offer", body="Hi")).json()["id"]
+    contact = (await add("whatsapp/contacts", a, phone="+910000000000")).json()["id"]
+    chat = (await add("whatsapp/conversations", a, contact_id=contact)).json()["id"]
+
+    assert (await add("email/contacts", a, email="x@example.com", list_id=mail_list)).status_code == 201
+    assert (await add("whatsapp/broadcasts", a, name="Sale", template_id=template)).status_code == 201
+
+    message = {"conversation_id": chat, "body": "hello"}
+    for path, data in [
+        ("email/contacts", {"email": "y@example.com", "list_id": mail_list}),
+        ("email/campaigns", {"name": "n", "subject": "s", "list_id": mail_list}),
+        ("whatsapp/broadcasts", {"name": "n", "template_id": template}),
+        ("whatsapp/conversations", {"contact_id": contact}),
+        (f"whatsapp/conversations/{chat}/messages", message),
+        (f"whatsapp/conversations/{chat}/notes", message),
+    ]:
+        assert (await add(path, m, **data)).status_code == 404, path
+
+
+async def test_first_visit_rows_can_be_created_twice(client, two_users, db_session):
+    from app.modules.identity.crud import upsert_preferences
+    from app.modules.onboarding.crud import create_progress
+
+    alice, _ = two_users
+    first = await create_progress(db_session, alice["id"])
+    assert (await create_progress(db_session, alice["id"])).id == first.id
+    await upsert_preferences(db_session, alice["id"], theme="dark")
+    assert (await upsert_preferences(db_session, alice["id"], language="hi")).theme == "dark"
+
+
+async def test_setup_checklist_follows_real_progress(client, two_users, db_session):
+    alice, _ = two_users
+    url = f"{API}/onboarding/checklist"
+
+    async def ticked():
+        items = (await client.get(url, headers=alice["auth"])).json()
+        assert len({i["key"] for i in items}) == len(items) == 7
+        return {i["key"] for i in items if i["is_done"]}
+
+    assert "verify_email" not in await ticked()
+    user = await db_session.get(User, alice["id"])
+    user.email_verified = True
+    await db_session.flush()
+    assert "verify_email" in await ticked()
+
+    await client.get(f"{API}/onboarding/progress", headers=alice["auth"])
+    from app.modules.onboarding.crud import advance_step, get_progress
+
+    for step in (1, 2):
+        await advance_step(db_session, alice["id"], step)
+        db_session.expire_all()
+    assert (await get_progress(db_session, alice["id"])).step_flags == {"welcome": True, "org_setup": True}
+
+
+async def test_changed_rows_can_be_returned(client, two_users, db_session):
+    alice, _ = two_users
+    h = alice["auth"]
+    task = (await client.post(f"{API}/dashboard/tasks", headers=h, json={"title": "Call"})).json()["id"]
+    plan = await make_plan(db_session, 0)
+    body = {"org_id": alice["org"], "plan_id": plan}
+    sub = (await client.post(f"{API}/billing/subscriptions", headers=h, json=body)).json()["id"]
+    for path in ["onboarding/checklist", "onboarding/progress"]:
+        assert (await client.get(f"{API}/{path}", headers=h)).status_code == 200
+    for method, path, data in [
+        ("PATCH", f"dashboard/tasks/{task}", {"is_completed": True}),
+        ("PATCH", "onboarding/progress", {"skipped": True}),
+        ("PATCH", "onboarding/checklist", {"items": [{"key": "invite_team", "is_done": True}]}),
+        ("PATCH", f"organizations/{alice['org']}", {"name": "New name"}),
+        ("PATCH", "profile/me", {"name": "Alice"}),
+        ("PATCH", f"billing/subscriptions/{sub}", {"auto_renew": False}),
+        ("POST", f"billing/subscriptions/{sub}/cancel", None),
+    ]:
+        res = await client.request(method, f"{API}/{path}", headers=h, json=data)
+        assert res.status_code == 200, (path, res.text)

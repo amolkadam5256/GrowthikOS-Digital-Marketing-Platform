@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from sqlalchemy import select, update, delete, func, and_
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -456,9 +457,11 @@ async def get_preferences(db: AsyncSession, user_id: int) -> UserPreference | No
 async def upsert_preferences(db: AsyncSession, user_id: int, **kwargs: Any) -> UserPreference:
     pref = await get_preferences(db, user_id)
     if pref is None:
-        pref = UserPreference(user_id=user_id)
-        db.add(pref)
-        await db.flush()
+        # Two requests can arrive together, so keep whichever row came first.
+        await db.execute(
+            insert(UserPreference).values(user_id=user_id).on_conflict_do_nothing(index_elements=["user_id"])
+        )
+        pref = await get_preferences(db, user_id)
     for key, value in kwargs.items():
         if value is not None and hasattr(pref, key):
             setattr(pref, key, value)
@@ -595,6 +598,15 @@ async def create_invitation(
     await db.flush()
     await db.refresh(invitation)
     return invitation
+
+
+async def count_recent_invitations(db: AsyncSession, org_id: int) -> int:
+    """Invitations this organization created in the last 24 hours."""
+    since = datetime.now(timezone.utc) - timedelta(days=1)
+    result = await db.execute(
+        select(func.count()).select_from(Invitation).where(Invitation.org_id == org_id, Invitation.created_at > since)
+    )
+    return result.scalar_one()
 
 
 async def get_invitation_by_token(db: AsyncSession, token: str) -> Invitation | None:

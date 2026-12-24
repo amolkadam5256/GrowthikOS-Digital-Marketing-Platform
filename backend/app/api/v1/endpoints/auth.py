@@ -10,11 +10,12 @@ import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Body, Cookie, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Body, Cookie, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import mailer
 from app.core.config import get_settings
 from app.core.dependencies import get_current_user
 from app.core.security import (
@@ -55,6 +56,10 @@ from app.utils.helpers import is_past
 router = APIRouter()
 settings = get_settings()
 
+EMAIL_UNAVAILABLE = "Email is not set up on this server yet. Please contact support."
+EMAIL_COOLDOWN = timedelta(seconds=60)
+RESET_LIFETIME = timedelta(hours=1)
+VERIFY_LIFETIME = timedelta(hours=24)
 MFA_UNAVAILABLE = "Two-factor authentication is not available yet."
 
 
@@ -220,6 +225,21 @@ def _new_token(purpose: str) -> str:
     return f"{purpose}.{secrets.token_urlsafe(32)}"
 
 
+def _issue_token(user: User, purpose: str, lifetime: timedelta) -> str | None:
+    """Store a new one-time token, or return None if one was sent moments ago.
+
+    The pause stops anyone from flooding a person's inbox through this server.
+    """
+    expires = user.verification_token_expires
+    if (user.verification_token or "").startswith(f"{purpose}.") and expires is not None:
+        if not is_past(expires - lifetime + EMAIL_COOLDOWN):
+            return None
+    token = _new_token(purpose)
+    user.verification_token = token
+    user.verification_token_expires = datetime.now(timezone.utc) + lifetime
+    return token
+
+
 async def _user_for_token(db: AsyncSession, token: str, purpose: str, error: str) -> User:
     if not token.startswith(f"{purpose}."):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, error)
@@ -232,7 +252,7 @@ async def _user_for_token(db: AsyncSession, token: str, purpose: str, error: str
 
 # ── Registration ────────────────────────────────────────────────────────────
 @router.post("/signup", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED)
-async def signup(body: RegisterRequest, request: Request, db: AsyncSession = Depends(get_db)):
+async def signup(body: RegisterRequest, request: Request, background: BackgroundTasks, db: AsyncSession = Depends(get_db)):
     """Enterprise registration with support for personal, org, company, agency accounts."""
     existing = await crud.get_user_by_email(db, body.email)
     if existing:
@@ -247,10 +267,7 @@ async def signup(body: RegisterRequest, request: Request, db: AsyncSession = Dep
     org_name = body.org_name or f"{body.name}'s Workspace"
     await crud.create_organization(db, name=org_name, creator_id=user.id)
 
-    # Generate verification token
-    token = _new_token("verify")
-    user.verification_token = token
-    user.verification_token_expires = datetime.now(timezone.utc) + timedelta(hours=24)
+    token = _issue_token(user, "verify", VERIFY_LIFETIME)
     await db.flush()
 
     # Audit
@@ -260,7 +277,14 @@ async def signup(body: RegisterRequest, request: Request, db: AsyncSession = Dep
         ip_address=_get_ip(request), user_agent=_get_ua(request),
     )
 
-    return RegisterResponse(id=user.id, email=user.email, name=user.name)
+    result = RegisterResponse(id=user.id, email=user.email, name=user.name)
+    if not mailer.email_is_configured():
+        result.message = "Account created."
+        return result
+    # Save first: the email must never go out for an account that was not stored.
+    await db.commit()
+    background.add_task(mailer.send_verification, result.email, token)
+    return result
 
 
 # ── Login ───────────────────────────────────────────────────────────────────
@@ -302,14 +326,18 @@ async def login_json(
 # ── Token Refresh ───────────────────────────────────────────────────────────
 @router.post("/refresh")
 async def refresh_token(
-    body: RefreshRequest,
     response: Response,
     request: Request,
+    body: RefreshRequest | None = None,
+    cookie_token: str | None = Cookie(default=None, alias="refresh_token"),
     db: AsyncSession = Depends(get_db),
 ):
-    """Refresh access token using a valid refresh token."""
+    """Refresh access token using a valid refresh token, from the body or the login cookie."""
+    token = body.refresh_token if body else cookie_token
+    if not token:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid refresh token")
     try:
-        payload = decode_token(body.refresh_token)
+        payload = decode_token(token)
         if payload.get("type") != "refresh":
             raise ValueError("Not a refresh token")
         email = payload.get("sub")
@@ -321,7 +349,7 @@ async def refresh_token(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "User not found")
 
     # Only a token we issued, that is neither revoked nor expired, may be swapped
-    token_hash = hashlib.sha256(body.refresh_token.encode()).hexdigest()
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
     if await crud.get_active_refresh_token(db, token_hash) is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid refresh token")
     await crud.revoke_refresh_token(db, token_hash)
@@ -371,20 +399,20 @@ async def logout_all_devices(
 
 # ── Password Management ─────────────────────────────────────────────────────
 @router.post("/forgot-password")
-async def forgot_password(body: ForgotPasswordRequest, request: Request, db: AsyncSession = Depends(get_db)):
-    """Send password reset email (token generated, email sending is a placeholder)."""
+async def forgot_password(body: ForgotPasswordRequest, request: Request, background: BackgroundTasks, db: AsyncSession = Depends(get_db)):
+    """Email a password reset link. The answer never reveals whether the account exists."""
+    if not mailer.email_is_configured():
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, EMAIL_UNAVAILABLE)
     user = await crud.get_user_by_email(db, body.email)
-    if user:
-        token = _new_token("reset")
-        user.verification_token = token
-        user.verification_token_expires = datetime.now(timezone.utc) + timedelta(hours=1)
-        await db.flush()
-        # In production: send email with reset link
+    if user and user.is_active and (token := _issue_token(user, "reset", RESET_LIFETIME)):
+        email = user.email
         await crud.create_audit_log(
             db, user_id=user.id, action="auth.forgot_password",
             description="Password reset requested",
             ip_address=_get_ip(request),
         )
+        await db.commit()
+        background.add_task(mailer.send_password_reset, email, token)
     return {"message": "If the email exists, a reset link has been sent."}
 
 
@@ -396,6 +424,9 @@ async def reset_password(body: ResetPasswordRequest, request: Request, db: Async
     user.verification_token = None
     user.verification_token_expires = None
     user.locked_until = None
+    user.failed_login_attempts = 0
+    # The link was delivered to this address, so it is confirmed too.
+    user.email_verified = True
     await crud.revoke_all_user_tokens(db, user.id)
     await crud.create_audit_log(
         db, user_id=user.id, action="auth.reset_password",
@@ -596,14 +627,15 @@ async def verify_email(body: VerifyEmailRequest, db: AsyncSession = Depends(get_
 
 
 @router.post("/verify-email/resend")
-async def resend_verification(body: ResendVerificationRequest, request: Request, db: AsyncSession = Depends(get_db)):
+async def resend_verification(body: ResendVerificationRequest, background: BackgroundTasks, db: AsyncSession = Depends(get_db)):
     """Resend email verification."""
+    if not mailer.email_is_configured():
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, EMAIL_UNAVAILABLE)
     user = await crud.get_user_by_email(db, body.email)
-    if user and not user.email_verified:
-        token = _new_token("verify")
-        user.verification_token = token
-        user.verification_token_expires = datetime.now(timezone.utc) + timedelta(hours=24)
-        await db.flush()
+    if user and user.is_active and not user.email_verified and (token := _issue_token(user, "verify", VERIFY_LIFETIME)):
+        email = user.email
+        await db.commit()
+        background.add_task(mailer.send_verification, email, token)
     return {"message": "If the email exists, a verification link has been sent."}
 
 

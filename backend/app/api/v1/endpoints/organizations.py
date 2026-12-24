@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,6 +21,7 @@ from app.modules.identity.schemas import (
     WorkspaceResponse,
     WorkspaceUpdate,
 )
+from app.core import mailer
 from app.modules.users.models import User
 from app.core.dependencies import (
     ADMIN_ROLES,
@@ -196,25 +197,51 @@ async def transfer_ownership(
 
 
 # ── Invitations ─────────────────────────────────────────────────────────────
+MAX_INVITATIONS_PER_DAY = 50
+
+
+async def _invite(
+    db: AsyncSession, background: BackgroundTasks, request: Request, user: User, org_id: int, people: list[InvitationCreate],
+) -> list[InvitationResponse]:
+    """Save the invitations and email each person a link."""
+    can_email = mailer.email_is_configured()
+    if can_email and not user.email_verified:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Confirm your own email address before inviting others.")
+    if await crud.count_recent_invitations(db, org_id) + len(people) > MAX_INVITATIONS_PER_DAY:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many invitations today. Try again tomorrow.")
+
+    org = await crud.get_organization_by_id(db, org_id)
+    results = []
+    for person in people:
+        invitation = await crud.create_invitation(
+            db, org_id=org_id, email=person.email, role=person.role, invited_by=user.id, message=person.message,
+        )
+        result = InvitationResponse.model_validate(invitation)
+        result.email_sent = can_email
+        results.append(result)
+        if can_email:
+            background.add_task(mailer.send_invitation, person.email, user.name or user.email, org.name, invitation.token)
+    await crud.create_audit_log(
+        db, user_id=user.id, org_id=org_id, action="team.invited",
+        description=f"Invited {', '.join(person.email for person in people)}",
+        ip_address=_get_ip(request),
+    )
+    # Save first: the emails must never carry links that were not stored.
+    await db.commit()
+    return results
+
+
 @router.post("/{org_id}/invitations", response_model=InvitationResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_org_admin)])
 async def create_invitation(
     org_id: int,
     body: InvitationCreate,
     request: Request,
+    background: BackgroundTasks,
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
     """Invite a user to the organization."""
-    invitation = await crud.create_invitation(
-        db, org_id=org_id, email=body.email, role=body.role,
-        invited_by=user.id, message=body.message,
-    )
-    await crud.create_audit_log(
-        db, user_id=user.id, org_id=org_id, action="team.invited",
-        description=f"Invitation sent to {body.email}",
-        ip_address=_get_ip(request),
-    )
-    return InvitationResponse.model_validate(invitation)
+    return (await _invite(db, background, request, user, org_id, [body]))[0]
 
 
 @router.post("/{org_id}/invitations/bulk", response_model=list[InvitationResponse], status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_org_admin)])
@@ -222,23 +249,12 @@ async def bulk_invite(
     org_id: int,
     body: InvitationBulkCreate,
     request: Request,
+    background: BackgroundTasks,
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Send bulk invitations."""
-    invitations = []
-    for inv in body.invitations:
-        invitation = await crud.create_invitation(
-            db, org_id=org_id, email=inv.email, role=inv.role,
-            invited_by=user.id, message=inv.message,
-        )
-        invitations.append(invitation)
-    await crud.create_audit_log(
-        db, user_id=user.id, org_id=org_id, action="team.bulk_invited",
-        description=f"Bulk invitation sent to {len(body.invitations)} users",
-        ip_address=_get_ip(request),
-    )
-    return [InvitationResponse.model_validate(i) for i in invitations]
+    """Invite several users at once."""
+    return await _invite(db, background, request, user, org_id, body.invitations)
 
 
 @router.get("/{org_id}/invitations", response_model=list[InvitationResponse], dependencies=[Depends(require_org_admin)])

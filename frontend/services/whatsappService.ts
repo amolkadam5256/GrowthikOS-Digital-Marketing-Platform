@@ -46,10 +46,17 @@ export interface WhatsAppStats {
   failed_count: number;
 }
 
+const post = <T>(path: string, data: object) =>
+  apiFetch<T>(`/api/v1/whatsapp/${path}`, { method: "POST", body: JSON.stringify(data) });
+
 export const whatsappService = {
   getStats: () => apiFetch<WhatsAppStats>("/api/v1/whatsapp/stats"),
   listContacts: (skip = 0, limit = 100) =>
     apiFetch<WhatsAppContact[]>(`/api/v1/whatsapp/contacts?skip=${skip}&limit=${limit}`),
+  createContact: (data: object) => post<WhatsAppContact>("contacts", data),
+  deleteContact: (id: number) => apiFetch<void>(`/api/v1/whatsapp/contacts/${id}`, { method: "DELETE" }),
+  createTemplate: (data: object) => post<WhatsAppTemplate>("templates", data),
+  createBroadcast: (data: object) => post<WhatsAppBroadcast>("broadcasts", data),
   listTemplates: () => apiFetch<WhatsAppTemplate[]>("/api/v1/whatsapp/templates"),
   listBroadcasts: (skip = 0, limit = 50) =>
     apiFetch<WhatsAppBroadcast[]>(`/api/v1/whatsapp/broadcasts?skip=${skip}&limit=${limit}`),

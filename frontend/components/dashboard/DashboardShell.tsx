@@ -190,7 +190,7 @@ export function DashboardShell() {
   }
 
   return (
-    <main className={`min-h-screen ${shellTone}`}>
+    <div className={`min-h-screen ${shellTone}`}>
       <Toaster richColors position="top-right" />
       <div className="grid min-h-screen lg:grid-cols-[260px_1fr]">
         <aside className={`hidden border-r p-5 lg:block ${panelTone}`}>
@@ -556,7 +556,7 @@ export function DashboardShell() {
           </div>
         </section>
       </div>
-    </main>
+    </div>
   );
 }
 

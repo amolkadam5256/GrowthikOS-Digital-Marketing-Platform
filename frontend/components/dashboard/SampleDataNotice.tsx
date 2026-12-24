@@ -9,23 +9,27 @@ import { Info } from "lucide-react";
  */
 const sampleScreens = [
   "/tools",
-  "/billing",
   "/dashboard/admin",
-  "/dashboard/billing",
-  "/dashboard/coupons",
   "/dashboard/module",
   "/dashboard/overview",
 ];
 /** Tool screens that already read from the API. */
-const liveScreens = ["/tools/whatsapp/overview", "/tools/whatsapp/contacts"];
-const sampleScreensExact = ["/dashboard", "/home", "/settings"];
+const liveScreens = [
+  "/tools/whatsapp/overview",
+  "/tools/whatsapp/contacts",
+  "/tools/whatsapp/campaigns",
+  "/tools/whatsapp/templates",
+  "/tools/email/overview",
+  "/tools/email/contacts",
+  "/tools/email/campaigns",
+  "/tools/email/templates",
+];
 
 export function SampleDataNotice() {
   const pathname = usePathname();
   const isSample =
     !liveScreens.includes(pathname) &&
-    (sampleScreensExact.includes(pathname) ||
-      sampleScreens.some((path) => pathname === path || pathname.startsWith(`${path}/`)));
+    sampleScreens.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
   if (!isSample) return null;
 

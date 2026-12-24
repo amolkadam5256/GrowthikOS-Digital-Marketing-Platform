@@ -141,7 +141,7 @@ export default function OnboardingPage() {
       </div>
 
       {/* Step Indicators */}
-      <div className="hidden md:flex items-center justify-center gap-1 px-6 py-4">
+      <div className="hidden md:flex flex-wrap items-center justify-center gap-1 px-6 py-4">
         {WIZARD_STEPS.map((step, idx) => (
           <button
             key={step.key}
@@ -173,7 +173,7 @@ export default function OnboardingPage() {
       </div>
 
       {/* Step Content */}
-      <div className="flex flex-1 items-center justify-center p-4 sm:p-8">
+      <div className="flex flex-1 items-center justify-center overflow-x-hidden p-4 sm:p-8">
         <div className="w-full max-w-2xl">
           <AnimatePresence mode="wait" custom={direction}>
             <motion.div

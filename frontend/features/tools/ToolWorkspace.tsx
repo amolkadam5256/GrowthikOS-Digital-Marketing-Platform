@@ -34,7 +34,7 @@ export function ToolWorkspace({
   const page = buildSectionContent(tool, section.slug);
 
   return (
-    <main className="mx-auto grid max-w-7xl gap-6 xl:grid-cols-[260px_1fr]">
+    <div className="mx-auto grid max-w-7xl gap-6 xl:grid-cols-[260px_1fr]">
       <aside className="rounded-lg border border-border bg-surface p-3 shadow-xl">
         <div className="rounded-lg border border-border bg-background/70 p-4">
           <span className="grid h-12 w-12 place-items-center rounded-lg bg-primary/15 text-primary-300">
@@ -143,7 +143,7 @@ export function ToolWorkspace({
           </aside>
         </section>
       </section>
-    </main>
+    </div>
   );
 }
 

@@ -79,6 +79,7 @@ async def get_my_checklist(
     items = await crud.get_checklist(db, user.id)
     if not items:
         items = await crud.init_checklist(db, user.id)
+    await crud.tick_finished_items(db, user, items)
     return items
 
 
@@ -475,6 +476,7 @@ async def get_onboarding_overview(
     checklist = await crud.get_checklist(db, user.id)
     if not checklist:
         checklist = await crud.init_checklist(db, user.id)
+    await crud.tick_finished_items(db, user, checklist)
 
     pinned = await crud.get_pinned_modules(db, user.id)
     favourites = await crud.get_favourite_modules(db, user.id)

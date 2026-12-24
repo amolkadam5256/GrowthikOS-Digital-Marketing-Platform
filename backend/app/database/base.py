@@ -8,6 +8,10 @@ class Base(DeclarativeBase):
     ``as_declarative()`` / ``declarative_base()`` helpers.
     """
 
+    # Read back values the database sets on update (updated_at). Without this, returning
+    # a row after changing it fails, because async code cannot load them later.
+    __mapper_args__ = {"eager_defaults": True}
+
     # Generate __tablename__ automatically from the class name
     @declared_attr.directive
     def __tablename__(cls) -> str:  # noqa: N805

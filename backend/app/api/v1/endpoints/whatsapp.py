@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.core.dependencies import get_current_active_user
 from app.modules.whatsapp import crud
+from app.modules.whatsapp.models import WhatsAppContact, WhatsAppConversation, WhatsAppTemplate
 from app.modules.whatsapp.schemas import (
     WhatsAppContactCreate, WhatsAppContactInDB,
     WhatsAppTemplateCreate, WhatsAppTemplateInDB,
@@ -27,6 +28,15 @@ async def _get_org_id(current_user, db: AsyncSession) -> int:
     if not orgs:
         raise HTTPException(status_code=404, detail="No organization found for this user.")
     return orgs[0].id
+
+
+async def _ensure_own(db: AsyncSession, model, row_id: int | None, org_id: int) -> None:
+    """Reject ids that belong to another organization."""
+    if row_id is None:
+        return
+    row = await db.get(model, row_id)
+    if row is None or row.org_id != org_id:
+        raise HTTPException(status_code=404, detail=f"{model.__name__.removeprefix('Email').removeprefix('WhatsApp')} not found")
 
 
 # ── Stats ─────────────────────────────────────────────────────────────────────
@@ -123,6 +133,7 @@ async def create_broadcast(
     db: AsyncSession = Depends(get_db),
 ):
     org_id = await _get_org_id(current_user, db)
+    await _ensure_own(db, WhatsAppTemplate, broadcast_in.template_id, org_id)
     bc = await crud.create_broadcast(db, org_id, broadcast_in)
     await db.commit()
     await db.refresh(bc)
@@ -162,6 +173,7 @@ async def create_conversation(
     db: AsyncSession = Depends(get_db),
 ):
     org_id = await _get_org_id(current_user, db)
+    await _ensure_own(db, WhatsAppContact, conversation_in.contact_id, org_id)
     conversation = await crud.create_conversation(db, org_id, conversation_in)
     await db.commit()
     await db.refresh(conversation)
@@ -217,6 +229,7 @@ async def create_conversation_message(
     db: AsyncSession = Depends(get_db),
 ):
     org_id = await _get_org_id(current_user, db)
+    await _ensure_own(db, WhatsAppConversation, conversation_id, org_id)
     message = await crud.create_message(db, org_id, message_in.model_copy(update={"conversation_id": conversation_id}))
     await db.commit()
     await db.refresh(message)
@@ -231,6 +244,7 @@ async def create_conversation_note(
     db: AsyncSession = Depends(get_db),
 ):
     org_id = await _get_org_id(current_user, db)
+    await _ensure_own(db, WhatsAppConversation, conversation_id, org_id)
     note = await crud.add_note(db, org_id, note_in.model_copy(update={"conversation_id": conversation_id}))
     await db.commit()
     await db.refresh(note)

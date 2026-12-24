@@ -169,13 +169,13 @@ export function GrowthikAppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Content — scrollable area */}
-        <div
+        <main
           data-dashboard-scroll="true"
           className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 scrollbar-thin"
         >
           <SampleDataNotice />
           {children}
-        </div>
+        </main>
       </section>
 
       {/* Command Palette (Cmd+K) */}

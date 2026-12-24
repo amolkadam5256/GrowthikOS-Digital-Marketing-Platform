@@ -30,7 +30,7 @@ export function WelcomeStep({ onNext }: WelcomeStepProps) {
           Welcome to GrowthikOS{user?.name ? `, ${user.name}` : ""}!
         </h1>
         <p className="text-sm text-foreground/60 max-w-md mx-auto">
-          Let&apos;s get {orgName} set up and ready to go. We&apos;ll walk you through
+          Let&apos;s get {orgName}{" "}set up and ready to go. We&apos;ll walk you through
           a few quick steps to configure your workspace.
         </p>
       </div>

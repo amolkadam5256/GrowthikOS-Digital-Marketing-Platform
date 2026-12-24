@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useLinkToken } from "@/hooks/useLinkToken";
+import { resetPassword } from "@/services/authService";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CheckCircle } from "lucide-react";
 
 export default function ResetPasswordPage() {
-  const router = useRouter();
+  const token = useLinkToken();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
@@ -23,10 +24,29 @@ export default function ResetPasswordPage() {
     }
     setLoading(true);
     setError(null);
-    await new Promise((r) => setTimeout(r, 1000));
-    setDone(true);
-    setLoading(false);
+    try {
+      await resetPassword(token ?? "", password);
+      setDone(true);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "We could not change your password.");
+    } finally {
+      setLoading(false);
+    }
   };
+
+  if (token === "") {
+    return (
+      <div>
+        <h1 className="heading-app text-foreground">This link is not complete</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Open the link from your email again, or ask for a new one.
+        </p>
+        <Link href="/forgot-password" className="mt-6 inline-block text-sm font-semibold text-primary-400 hover:underline">
+          Get a new link
+        </Link>
+      </div>
+    );
+  }
 
   if (done) {
     return (

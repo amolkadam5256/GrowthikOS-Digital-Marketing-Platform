@@ -266,7 +266,7 @@ class InvitationCreate(BaseModel):
 
 
 class InvitationBulkCreate(BaseModel):
-    invitations: list[InvitationCreate]
+    invitations: list[InvitationCreate] = Field(min_length=1, max_length=50)
 
 
 class InvitationResponse(BaseModel):
@@ -278,6 +278,7 @@ class InvitationResponse(BaseModel):
     message: Optional[str] = None
     expires_at: datetime
     created_at: datetime
+    email_sent: bool = False
 
     model_config = {"from_attributes": True}
 

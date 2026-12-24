@@ -1,10 +1,6 @@
 import {
-  Activity,
-  BadgeIndianRupee,
   BarChart3,
   Bot,
-  CheckCircle2,
-  Clock3,
   Contact,
   FileText,
   Inbox,
@@ -14,12 +10,8 @@ import {
   Megaphone,
   MessageCircle,
   MessageSquareText,
-  Plug,
-  Radio,
   Send,
   Settings2,
-  ShieldCheck,
-  Sparkles,
   Users,
   Workflow,
   type LucideIcon,
@@ -46,27 +38,6 @@ export type ToolDefinition = {
   icon: LucideIcon;
   sections: ToolSection[];
 };
-
-export const appStats = [
-  { label: "Messages sent", value: "42.8k", detail: "WhatsApp this month", icon: MessageCircle },
-  { label: "Emails sent", value: "118k", detail: "Across 9 lists", icon: Mail },
-  { label: "Active campaigns", value: "31", detail: "12 scheduled today", icon: Megaphone },
-  { label: "Automations", value: "27", detail: "4 need approval", icon: Workflow },
-];
-
-export const recentActivity = [
-  "WhatsApp festival broadcast queued for 8:30 PM",
-  "Email domain DKIM verified for growthikmedia.com",
-  "New contact segment created: Pune retail leads",
-  "Billing usage report generated for current cycle",
-];
-
-export const upcomingTasks = [
-  "Approve 4 WhatsApp message templates",
-  "Review abandoned cart email sequence",
-  "Connect backup sender domain",
-  "Export monthly usage for finance",
-];
 
 export const allTools: ToolDefinition[] = [
   {
@@ -134,13 +105,6 @@ export const allTools: ToolDefinition[] = [
     icon: Bot,
     sections: [],
   },
-];
-
-export const dashboardInsights = [
-  { title: "Usage margin is healthy", body: "WhatsApp and email blended margin is tracking at 31% this cycle.", icon: CheckCircle2 },
-  { title: "Templates need approval", body: "Four WhatsApp templates are blocking tomorrow's broadcast queue.", icon: Clock3 },
-  { title: "Security posture", body: "All active provider keys are scoped to organization-level permissions.", icon: ShieldCheck },
-  { title: "Provider readiness", body: "Meta Cloud API and SendGrid adapters are modeled as replaceable integrations.", icon: Plug },
 ];
 
 export function getTool(slug: string) {

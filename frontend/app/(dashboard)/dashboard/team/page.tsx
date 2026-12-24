@@ -33,9 +33,8 @@ export default function TeamPage() {
       const inv = await createInvitation(orgId, inviteEmail, inviteRole);
       setInvitations((prev) => [inv, ...prev]);
       setInviteEmail("");
-      setInviteMsg("Invitation sent!");
-      setTimeout(() => setInviteMsg(""), 3000);
-    } catch { setInviteMsg("Failed to send invitation"); }
+      setInviteMsg(inv.email_sent ? `Invitation sent to ${inv.email}.` : "Saved, but not emailed: email is not set up on the server yet.");
+    } catch (err: unknown) { setInviteMsg(err instanceof Error ? err.message : "Could not send the invitation."); }
     finally { setInviting(false); }
   };
 
@@ -110,7 +109,7 @@ export default function TeamPage() {
             <CardContent>
               <form onSubmit={handleInvite} className="space-y-4">
                 {inviteMsg && (
-                  <div className={`rounded-lg p-2 text-xs ${inviteMsg.includes("sent") ? "bg-primary/10 text-primary-400" : "bg-destructive/10 text-destructive-text"}`}>
+                  <div className={`rounded-lg p-2 text-xs ${inviteMsg.startsWith("Invitation sent") ? "bg-primary/10 text-primary-400" : "bg-destructive/10 text-destructive-text"}`}>
                     {inviteMsg}
                   </div>
                 )}
@@ -127,8 +126,6 @@ export default function TeamPage() {
                   >
                     <option value="member">Member</option>
                     <option value="admin">Admin</option>
-                    <option value="manager">Manager</option>
-                    <option value="viewer">Viewer</option>
                   </select>
                 </div>
                 <Button type="submit" disabled={inviting} className="w-full bg-primary hover:bg-primary-600 text-white">
