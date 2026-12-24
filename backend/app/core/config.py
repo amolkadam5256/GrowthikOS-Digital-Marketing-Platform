@@ -3,7 +3,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     DEBUG: bool = True
 
     # ── Security ──────────────────────────────────────────────────────────────
-    SECRET_KEY: str = "CHANGE_ME_IN_PRODUCTION"
+    SECRET_KEY: str = ""
     ALLOWED_ORIGINS: str | list[str] = ["http://localhost:3000"]
 
     @field_validator("ALLOWED_ORIGINS", mode="before")
@@ -37,21 +37,45 @@ class Settings(BaseSettings):
         return v
 
     # ── Database ──────────────────────────────────────────────────────────────
-    DATABASE_URL: str = "postgresql+asyncpg://dmp_user:dmp_pass@localhost:5432/dmp_db"
-    DATABASE_URL_SYNC: str = "postgresql+psycopg2://dmp_user:dmp_pass@localhost:5432/dmp_db"
+    DATABASE_URL: str = ""
+    DATABASE_URL_SYNC: str = ""
 
     # ── Redis / Celery ────────────────────────────────────────────────────────
-    REDIS_URL: str = "redis://localhost:6379/0"
-    CELERY_BROKER_URL: str = "redis://localhost:6379/1"
-    CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"
+    REDIS_URL: str = ""
+    CELERY_BROKER_URL: str = ""
+    CELERY_RESULT_BACKEND: str = ""
 
     # ── Auth ──────────────────────────────────────────────────────────────────
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     JWT_ALGORITHM: str = "HS256"
 
+    # ── Billing: Stripe ───────────────────────────────────────────────────────
+    STRIPE_SECRET_KEY: str = ""
+    STRIPE_PUBLISHABLE_KEY: str = ""
+    STRIPE_WEBHOOK_SECRET: str = ""
+
+    # ── Billing: Razorpay ─────────────────────────────────────────────────────
+    RAZORPAY_KEY_ID: str = ""
+    RAZORPAY_KEY_SECRET: str = ""
+    RAZORPAY_WEBHOOK_SECRET: str = ""
+
+    # ── Billing: General ──────────────────────────────────────────────────────
+    DEFAULT_CURRENCY: str = "inr"
+    GST_RATE: float = 18.0
+    TRIAL_DAYS: int = 14
+
     # ── Frontend ──────────────────────────────────────────────────────────────
-    FRONTEND_URL: str = "http://localhost:3000"
+    FRONTEND_URL: str = ""
+
+    @model_validator(mode="after")
+    def require_secret_key(self) -> "Settings":
+        """An empty or short key would let anyone forge login tokens."""
+        if not self.SECRET_KEY:
+            raise ValueError("SECRET_KEY is not set. Add a long random value to backend/.env.")
+        if self.ENVIRONMENT != "development" and len(self.SECRET_KEY) < 32:
+            raise ValueError("SECRET_KEY must be at least 32 characters outside development.")
+        return self
 
     @property
     def is_production(self) -> bool:

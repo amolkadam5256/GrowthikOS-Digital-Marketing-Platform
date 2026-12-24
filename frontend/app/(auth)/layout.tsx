@@ -1,18 +1,61 @@
-/**
- * (auth) Route Group Layout
- *
- * Wraps all authentication pages (login, register, forgot-password, etc.).
- * Route group parentheses mean this folder does NOT affect the URL.
- *
- * Future additions:
- *  - Centered auth card container
- *  - Branding / logo
- *  - Auth-specific background
- */
+import Link from "next/link";
+import { Logo } from "@/components/brand/Logo";
+
 export default function AuthLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  return (
+    <div className="flex min-h-screen bg-background">
+      {/* Left: Form */}
+      <div className="flex flex-1 flex-col justify-center px-6 py-12 lg:px-16">
+        <div className="mx-auto w-full max-w-md">
+          {/* Logo */}
+          <Link href="/" className="mb-10 inline-block">
+            <Logo />
+          </Link>
+          {children}
+        </div>
+      </div>
+
+      {/* Right: Brand Story (hidden on mobile) */}
+      <div className="hidden lg:flex lg:w-1/2 flex-col justify-center border-l border-border bg-card p-16">
+        <div className="max-w-lg">
+          <h2 className="heading-section text-foreground">
+            The all-in-one marketing platform built for growing businesses
+          </h2>
+          <div className="mt-8 space-y-6">
+            <Feature text="WhatsApp, email, CRM, SEO and ads in one place" />
+            <Feature text="AI-powered content creation and smart automation" />
+            <Feature text="Unified analytics across all your marketing channels" />
+            <Feature text="14-day free trial. No credit card required." />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Feature({ text }: { text: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary">
+        <svg
+          className="h-3.5 w-3.5 text-foreground"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={3}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M5 13l4 4L19 7"
+          />
+        </svg>
+      </div>
+      <span className="text-sm text-foreground/85">{text}</span>
+    </div>
+  );
 }

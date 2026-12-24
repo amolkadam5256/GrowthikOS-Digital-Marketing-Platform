@@ -28,36 +28,36 @@ export function GrowthReadout() {
   }, []);
 
   return (
-    <aside className="overflow-hidden rounded-md bg-[#0B0B0C] text-white shadow-[0_30px_60px_-20px_rgba(0,0,0,0.35)]">
-      <div className="flex items-center justify-between border-b border-[#232324] px-4 py-3 font-mono text-xs text-neutral-500">
+    <aside className="overflow-hidden rounded-lg border border-border bg-card text-foreground shadow-[0_30px_60px_-20px_rgba(0,0,0,0.35)]">
+      <div className="flex items-center justify-between border-b border-border px-4 py-3 font-mono text-xs text-muted-foreground">
         <div className="flex gap-1.5" aria-hidden="true">
-          <span className="h-2.5 w-2.5 rounded-full bg-neutral-700" />
-          <span className="h-2.5 w-2.5 rounded-full bg-neutral-700" />
-          <span className="h-2.5 w-2.5 rounded-full bg-neutral-700" />
+          <span className="h-2.5 w-2.5 rounded-full bg-muted" />
+          <span className="h-2.5 w-2.5 rounded-full bg-muted" />
+          <span className="h-2.5 w-2.5 rounded-full bg-muted" />
         </div>
-        <span className="text-neutral-300">audit.growthikmedia.com</span>
-        <span className="text-[#16A34A]">live</span>
+        <span className="text-muted-foreground">audit.growthikmedia.com</span>
+        <span className="text-primary-400">live</span>
       </div>
 
       <div className="p-6">
-        <div className="mb-5 flex items-center gap-2 font-mono text-sm text-[#16A34A]">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-[#16A34A]" />
+        <div className="mb-5 flex items-center gap-2 font-mono text-sm text-primary-400">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
           scanning {domains[domainIndex]} ...
         </div>
 
-        <div className="grid grid-cols-2 gap-px overflow-hidden rounded border border-[#232324] bg-[#232324]">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border">
           {metrics.map((metric) => (
-            <div key={metric.label} className="bg-[#141415] p-4">
-              <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.08em] text-neutral-500">
+            <div key={metric.label} className="bg-card p-4">
+              <div className="mb-2 font-mono text-2xs uppercase tracking-[0.08em] text-muted-foreground">
                 {metric.label}
               </div>
-              <div className="flex flex-wrap items-baseline gap-2 font-display text-2xl font-bold">
-                <span className={metric.warning ? "text-[#D90B1C]" : ""}>
+              <div className="flex flex-wrap items-baseline gap-2  text-2xl font-bold">
+                <span className={metric.warning ? "text-primary-400" : ""}>
                   {metric.value}
                 </span>
                 <span
                   className={`font-mono text-xs font-medium ${
-                    metric.warning ? "text-neutral-500" : "text-[#16A34A]"
+                    metric.warning ? "text-muted-foreground" : "text-primary-400"
                   }`}
                 >
                   {metric.delta}
@@ -67,12 +67,12 @@ export function GrowthReadout() {
           ))}
         </div>
 
-        <div className="mt-5 flex flex-col gap-2 border-t border-[#232324] pt-4 font-mono text-xs text-neutral-400 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-5 flex flex-col gap-2 border-t border-border pt-4 font-mono text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>
-            Verdict: <strong className="text-[#16A34A]">Ready to rank</strong>{" "}
+            Verdict: <strong className="text-primary-400">Ready to rank</strong>{" "}
             - 3 fixes queued
           </span>
-          <span className="text-neutral-500">GA4 / GTM connected</span>
+          <span className="text-muted-foreground">GA4 / GTM connected</span>
         </div>
       </div>
     </aside>

@@ -1,14 +1,22 @@
+import os
+
 import pytest
 from typing import AsyncGenerator
 from httpx import AsyncClient, ASGITransport
+from sqlalchemy.pool import NullPool
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from app.main import app
 from app.database import Base, get_db
 
-# Use an in-memory SQLite database for testing, or a separate test DB
-TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
+# In-memory SQLite by default. Set TEST_DATABASE_URL to test against a real,
+# EMPTY Postgres database: every table in it is dropped when the run ends.
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:")
 
-engine = create_async_engine(TEST_DATABASE_URL, echo=False)
+engine = create_async_engine(
+    TEST_DATABASE_URL,
+    echo=False,
+    **({} if TEST_DATABASE_URL.startswith("sqlite") else {"poolclass": NullPool}),
+)
 TestingSessionLocal = async_sessionmaker(
     bind=engine,
     autocommit=False,

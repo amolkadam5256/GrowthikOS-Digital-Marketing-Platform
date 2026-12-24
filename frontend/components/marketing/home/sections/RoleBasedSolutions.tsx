@@ -1,20 +1,30 @@
-import { UserCircle } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { Section } from "../ui";
+
+const roles = [
+  { role: "Founders and CEOs", copy: "One weekly view of spend, leads and revenue.", href: "/products/analytics" },
+  { role: "Marketing managers", copy: "Plan campaigns, assign work and track results.", href: "/products/projects" },
+  { role: "SEO and ads specialists", copy: "Rankings, audits, budgets and ROAS side by side.", href: "/products/seo" },
+  { role: "Content writers", copy: "Briefs, drafts and a publishing calendar.", href: "/products/ai-assistant" },
+  { role: "Sales teams", copy: "A clear pipeline with reminders to follow up.", href: "/products/crm" },
+  { role: "Support teams", copy: "WhatsApp inbox and answers in one place.", href: "/products/whatsapp" },
+];
 
 export function RoleBasedSolutions() {
-  const roles = ["Founder", "CEO", "CMO", "Marketing Manager", "SEO Specialist", "PPC Specialist", "Content Writer", "Sales Team", "Customer Support", "Developer", "Designer"];
   return (
-    <section className="bg-white px-4 py-24 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
-        <h2 className="mb-12 text-center text-3xl font-black text-brand-ink sm:text-4xl">Solutions by Role</h2>
-        <div className="flex flex-wrap justify-center gap-4">
-          {roles.map((role) => (
-            <button key={role} className="flex items-center gap-2 rounded-full border border-brand-ink/10 bg-brand-cream px-6 py-3 font-bold hover:bg-brand-ink hover:text-white transition">
-              <UserCircle className="h-5 w-5" />
-              {role}
-            </button>
-          ))}
-        </div>
+    <Section title="Useful for the whole team">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {roles.map((item) => (
+          <Link key={item.role} href={item.href} className="group rounded-xl border border-border bg-card p-6 transition-colors hover:border-primary/60">
+            <h3 className="heading-card flex items-center justify-between text-foreground">
+              {item.role}
+              <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary-400" aria-hidden="true" />
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">{item.copy}</p>
+          </Link>
+        ))}
       </div>
-    </section>
+    </Section>
   );
 }

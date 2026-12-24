@@ -1,25 +1,33 @@
-import { Bot } from "lucide-react";
+import Link from "next/link";
+import { BarChart3, Headphones, Megaphone, PenLine, Search, Share2, Users } from "lucide-react";
+import { Section } from "../ui";
+
+const agents = [
+  { name: "SEO agent", copy: "Finds page issues and keyword gaps.", icon: Search, href: "/products/seo" },
+  { name: "Ads agent", copy: "Watches spend and suggests budget moves.", icon: Megaphone, href: "/products/google-ads" },
+  { name: "Content agent", copy: "Drafts posts, emails and landing copy.", icon: PenLine, href: "/products/ai-assistant" },
+  { name: "Social agent", copy: "Plans the calendar and writes captions.", icon: Share2, href: "/products/social-media" },
+  { name: "CRM agent", copy: "Scores leads and reminds you to follow up.", icon: Users, href: "/products/crm" },
+  { name: "Support agent", copy: "Suggests replies from your knowledge base.", icon: Headphones, href: "/products/knowledge-base" },
+  { name: "Analytics agent", copy: "Explains what changed and why.", icon: BarChart3, href: "/products/analytics" },
+];
 
 export function AiAgentsGrid() {
-  const agents = ["SEO Agent", "Ads Agent", "CRM Agent", "Support Agent", "Research Agent", "Content Agent", "Social Agent", "Analytics Agent", "Coding Agent"];
   return (
-    <section className="bg-brand-cream px-4 py-24 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
-        <h2 className="mb-12 text-center text-3xl font-black text-brand-ink sm:text-4xl">Dedicated AI Agents</h2>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {agents.map((agent) => (
-            <div key={agent} className="group flex cursor-pointer items-center gap-4 rounded-xl border border-brand-ink/10 bg-white p-6 shadow-sm transition hover:border-primary-500/50 hover:shadow-md">
-              <div className="rounded-full bg-primary-100 p-3 text-primary-600 transition group-hover:bg-primary-600 group-hover:text-white">
-                <Bot className="h-6 w-6" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold">{agent}</h3>
-                <p className="text-sm font-semibold text-brand-ink/60">Autonomous task execution</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
+    <Section tone="card" align="left" title="An AI agent for each job" copy="Each one works inside its own product, with you approving what goes out.">
+      <ul className="grid gap-x-8 sm:grid-cols-2">
+        {agents.map((agent) => (
+          <li key={agent.name} className="border-t border-border">
+            <Link href={agent.href} className="group flex items-start gap-4 py-5">
+              <agent.icon className="mt-0.5 h-5 w-5 shrink-0 text-primary-400" aria-hidden="true" />
+              <span>
+                <span className="block font-semibold text-foreground group-hover:text-primary-400">{agent.name}</span>
+                <span className="mt-1 block text-sm text-muted-foreground">{agent.copy}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }

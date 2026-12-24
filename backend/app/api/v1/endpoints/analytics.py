@@ -10,6 +10,7 @@ router = APIRouter()
 def analytics_snapshot() -> dict[str, object]:
     """Demo analytics payload shaped for dashboard widgets."""
     return {
+        "is_demo": True,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "kpis": [
             {

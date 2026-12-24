@@ -34,12 +34,10 @@ import {
   FileText,
   Filter,
   LayoutGrid,
-  Moon,
   PanelRight,
   Plus,
   Search,
   Settings,
-  Sun,
 } from "lucide-react";
 
 import {
@@ -73,8 +71,19 @@ const defaultLiveMetrics: LiveMetrics = {
 const dashboardTabs = ["Executive", "SEO", "Paid", "CRM", "Agency"];
 const dateRanges = ["Last 7 days", "Last 30 days", "Quarter", "Custom"];
 
+function getWsBaseUrl() {
+  if (typeof window !== "undefined") {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? window.location.origin;
+    return apiUrl.replace(/^http/, "ws");
+  }
+
+  return (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(
+    /^http/,
+    "ws"
+  );
+}
+
 export function DashboardShell() {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [role, setRole] = useState("Executive");
   const [range, setRange] = useState("Last 7 days");
   const [liveMetrics, setLiveMetrics] = useState(defaultLiveMetrics);
@@ -92,12 +101,10 @@ export function DashboardShell() {
   });
 
   useEffect(() => {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-    const wsUrl = apiUrl.replace(/^http/, "ws");
     let interval: ReturnType<typeof setInterval> | undefined;
 
     try {
-      const socket = new WebSocket(`${wsUrl}/api/v1/analytics/ws`);
+      const socket = new WebSocket(`${getWsBaseUrl()}/api/v1/analytics/ws`);
 
       socket.onmessage = (event) => {
         setLiveMetrics(JSON.parse(event.data) as LiveMetrics);
@@ -138,15 +145,9 @@ export function DashboardShell() {
     []
   );
 
-  const shellTone =
-    theme === "dark"
-      ? "bg-[#08090b] text-white"
-      : "bg-[#f6f7f9] text-[#141416]";
-  const panelTone =
-    theme === "dark"
-      ? "border-white/10 bg-white/[0.045]"
-      : "border-black/10 bg-white";
-  const mutedTone = theme === "dark" ? "text-white/58" : "text-black/58";
+  const shellTone = "bg-background text-foreground";
+  const panelTone = "border-border bg-muted";
+  const mutedTone = "text-muted-foreground";
 
   function addWidget(label: string) {
     setSelectedWidgets((current) =>
@@ -194,11 +195,11 @@ export function DashboardShell() {
       <div className="grid min-h-screen lg:grid-cols-[260px_1fr]">
         <aside className={`hidden border-r p-5 lg:block ${panelTone}`}>
           <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-sm bg-primary-600 font-black text-white">
+            <span className="grid h-10 w-10 place-items-center rounded-lg bg-primary font-bold text-white">
               G
             </span>
             <div>
-              <p className="text-lg font-black">GrowthikOS</p>
+              <p className="text-base font-semibold">GrowthikOS</p>
               <p className={`text-xs font-semibold ${mutedTone}`}>
                 Enterprise analytics
               </p>
@@ -210,10 +211,10 @@ export function DashboardShell() {
               <button
                 key={item.label}
                 type="button"
-                className={`flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-left text-sm font-bold transition ${
+                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-bold transition ${
                   index === 0
-                    ? "bg-primary-600 text-white"
-                    : `${mutedTone} hover:bg-primary-600/10 hover:text-primary-500`
+                    ? "bg-primary text-white"
+                    : `${mutedTone} hover:bg-primary/10 hover:text-primary-400`
                 }`}
               >
                 <item.icon className="h-4 w-4" aria-hidden="true" />
@@ -222,15 +223,15 @@ export function DashboardShell() {
             ))}
           </nav>
 
-          <div className={`mt-8 rounded-sm border p-4 ${panelTone}`}>
-            <p className="text-xs font-black uppercase text-primary-500">
+          <div className={`mt-8 rounded-lg border p-4 ${panelTone}`}>
+            <p className="text-xs font-bold uppercase text-primary-400">
               Live stack
             </p>
             <div className="mt-4 space-y-3 text-sm">
               {["FastAPI WS", "PostgreSQL", "Redis cache", "Object storage"].map(
                 (item) => (
                   <div key={item} className="flex items-center gap-2">
-                    <Check className="h-4 w-4 text-success-500" aria-hidden="true" />
+                    <Check className="h-4 w-4 text-primary-400" aria-hidden="true" />
                     <span className={mutedTone}>{item}</span>
                   </div>
                 )
@@ -243,10 +244,10 @@ export function DashboardShell() {
           <header className={`sticky top-0 z-20 border-b px-4 py-3 backdrop-blur xl:px-6 ${panelTone}`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className={`text-xs font-black uppercase ${mutedTone}`}>
+                <p className={`text-xs font-bold uppercase ${mutedTone}`}>
                   Dashboard / Analytics / Reporting
                 </p>
-                <h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">
+                <h1 className="heading-app text-foreground mt-1">
                   Growth Command Center
                 </h1>
               </div>
@@ -269,20 +270,6 @@ export function DashboardShell() {
                 <IconButton label="Notifications">
                   <Bell className="h-4 w-4" aria-hidden="true" />
                 </IconButton>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setTheme((current) => (current === "dark" ? "light" : "dark"))
-                  }
-                  className="inline-flex h-10 items-center gap-2 rounded-sm border border-current/15 px-3 text-sm font-bold"
-                >
-                  {theme === "dark" ? (
-                    <Sun className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <Moon className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  {theme === "dark" ? "Light" : "Dark"}
-                </button>
               </div>
             </div>
           </header>
@@ -295,19 +282,19 @@ export function DashboardShell() {
                   initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.05 }}
-                  className={`rounded-sm border p-4 ${panelTone}`}
+                  className={`rounded-lg border p-4 ${panelTone}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className={`text-sm font-bold ${mutedTone}`}>{metric.label}</p>
-                      <p className="mt-2 text-3xl font-black">{metric.value}</p>
+                      <p className="mt-1.5 text-xl font-semibold">{metric.value}</p>
                     </div>
-                    <span className="grid h-10 w-10 place-items-center rounded-sm bg-primary-600/15 text-primary-500">
+                    <span className="grid h-10 w-10 place-items-center rounded-lg bg-primary/15 text-primary-400">
                       <metric.icon className="h-5 w-5" aria-hidden="true" />
                     </span>
                   </div>
                   <div className="mt-3 flex items-center justify-between gap-3">
-                    <span className="rounded-sm bg-success-500/15 px-2 py-1 text-xs font-black text-success-500">
+                    <span className="rounded-lg bg-primary/15 px-2 py-1 text-xs font-bold text-primary-400">
                       {metric.delta}
                     </span>
                     <span className={`text-xs font-bold ${mutedTone}`}>
@@ -316,7 +303,7 @@ export function DashboardShell() {
                   </div>
                   <div className="mt-4 h-12">
                     <ReactECharts
-                      option={sparklineOption(metric.sparkline, theme)}
+                      option={sparklineOption(metric.sparkline)}
                       style={{ height: 48, width: "100%" }}
                     />
                   </div>
@@ -333,7 +320,7 @@ export function DashboardShell() {
                 action={<Filter className="h-4 w-4" aria-hidden="true" />}
               >
                 <ReactECharts
-                  option={trafficOption(theme)}
+                  option={trafficOption()}
                   style={{ height: 340, width: "100%" }}
                 />
               </Panel>
@@ -346,7 +333,7 @@ export function DashboardShell() {
                 action={<Settings className="h-4 w-4" aria-hidden="true" />}
               >
                 <ReactECharts
-                  option={donutOption(theme)}
+                  option={donutOption()}
                   style={{ height: 340, width: "100%" }}
                 />
               </Panel>
@@ -371,7 +358,7 @@ export function DashboardShell() {
                   </div>
                 }
               >
-                <div className={theme === "dark" ? "ag-theme-quartz-dark" : "ag-theme-quartz"} style={{ height: 360 }}>
+                <div className="ag-theme-quartz-dark" style={{ height: 360 }}>
                   <AgGridReact
                     rowData={campaignRows}
                     columnDefs={columnDefs}
@@ -399,20 +386,20 @@ export function DashboardShell() {
                       <span className="text-sm font-bold">{region.region}</span>
                       <div className="h-3 overflow-hidden rounded-full bg-current/10">
                         <div
-                          className="h-full rounded-full bg-primary-600"
+                          className="h-full rounded-full bg-primary"
                           style={{ width: `${region.intensity}%` }}
                         />
                       </div>
-                      <span className="text-right text-xs font-black text-success-500">
+                      <span className="text-right text-xs font-bold text-primary-400">
                         {region.lift}
                       </span>
                     </div>
                   ))}
-                  <div className={`mt-4 rounded-sm border p-3 ${panelTone}`}>
+                  <div className={`mt-4 rounded-lg border p-3 ${panelTone}`}>
                     <p className={`text-xs font-bold ${mutedTone}`}>
                       Highest intent region
                     </p>
-                    <p className="mt-1 text-xl font-black">India / Pune cluster</p>
+                    <p className="mt-1 text-base font-semibold">India / Pune cluster</p>
                   </div>
                 </div>
               </Panel>
@@ -428,15 +415,15 @@ export function DashboardShell() {
               >
                 <div className="space-y-3">
                   {aiInsights.map((insight) => (
-                    <article key={insight.title} className={`rounded-sm border p-4 ${panelTone}`}>
+                    <article key={insight.title} className={`rounded-lg border p-4 ${panelTone}`}>
                       <div className="flex items-start gap-3">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-sm bg-primary-600 text-white">
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary text-white">
                           <insight.icon className="h-4 w-4" aria-hidden="true" />
                         </span>
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-black">{insight.title}</h3>
-                            <span className="rounded-sm bg-primary-600/15 px-2 py-1 text-xs font-black text-primary-500">
+                            <h3 className="font-semibold">{insight.title}</h3>
+                            <span className="rounded-lg bg-primary/15 px-2 py-1 text-xs font-bold text-primary-400">
                               {insight.impact}
                             </span>
                           </div>
@@ -457,7 +444,7 @@ export function DashboardShell() {
                 mutedTone={mutedTone}
                 action={<LayoutGrid className="h-4 w-4" aria-hidden="true" />}
               >
-                <div className="h-[360px] overflow-hidden rounded-sm border border-current/10 bg-black/5">
+                <div className="h-[360px] overflow-hidden rounded-lg border border-current/10 bg-black/5">
                   <ReactFlow
                     nodes={workflowNodes as Node[]}
                     edges={workflowEdges as Edge[]}
@@ -503,7 +490,7 @@ export function DashboardShell() {
                           event.dataTransfer.setData("text/plain", widget.label)
                         }
                         onClick={() => addWidget(widget.label)}
-                        className="flex w-full items-center gap-2 rounded-sm border border-current/10 px-3 py-2 text-left text-sm font-bold transition hover:border-primary-500 hover:text-primary-500"
+                        className="flex w-full items-center gap-2 rounded-lg border border-current/10 px-3 py-2 text-left text-sm font-bold transition hover:border-primary hover:text-primary-400"
                       >
                         <widget.icon className="h-4 w-4" aria-hidden="true" />
                         {widget.label}
@@ -511,7 +498,7 @@ export function DashboardShell() {
                     ))}
                   </div>
                   <div
-                    className="min-h-56 rounded-sm border border-dashed border-current/20 p-4"
+                    className="min-h-56 rounded-lg border border-dashed border-current/20 p-4"
                     onDragOver={(event) => event.preventDefault()}
                     onDrop={(event) => {
                       event.preventDefault();
@@ -522,13 +509,13 @@ export function DashboardShell() {
                       {selectedWidgets.map((widget) => (
                         <span
                           key={widget}
-                          className="inline-flex items-center gap-2 rounded-sm bg-primary-600 px-3 py-2 text-sm font-black text-white"
+                          className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-white"
                         >
                           {widget}
                         </span>
                       ))}
                     </div>
-                    <div className="mt-4 rounded-sm border border-current/10 p-3">
+                    <div className="mt-4 rounded-lg border border-current/10 p-3">
                       <EditorContent
                         editor={editor}
                         className={`min-h-24 text-sm leading-6 outline-none ${mutedTone}`}
@@ -537,7 +524,7 @@ export function DashboardShell() {
                     <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold">
                       {["Scheduled weekly", "Compare periods", "White-label", "Email ready"].map(
                         (item) => (
-                          <span key={item} className="rounded-sm bg-current/10 px-2 py-1">
+                          <span key={item} className="rounded-lg bg-current/10 px-2 py-1">
                             {item}
                           </span>
                         )
@@ -552,7 +539,7 @@ export function DashboardShell() {
                 description="WebSocket-ready metrics with fallback simulation when backend is offline."
                 tone={panelTone}
                 mutedTone={mutedTone}
-                action={<span className="h-2 w-2 rounded-full bg-success-500" />}
+                action={<span className="h-2 w-2 rounded-full bg-primary" />}
               >
                 <div className="grid gap-3 sm:grid-cols-2">
                   <LiveTile label="Active visitors" value={liveMetrics.active_visitors.toLocaleString()} />
@@ -561,7 +548,7 @@ export function DashboardShell() {
                   <LiveTile label="Campaign health" value={liveMetrics.campaign_health} />
                 </div>
                 <ReactECharts
-                  option={heatmapOption(theme)}
+                  option={heatmapOption()}
                   style={{ height: 210, width: "100%", marginTop: 16 }}
                 />
               </Panel>
@@ -589,10 +576,10 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className={`rounded-sm border p-4 shadow-sm ${tone}`}>
+    <section className={`rounded-lg border p-4 shadow-sm ${tone}`}>
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-black">{title}</h2>
+          <h2 className="heading-card text-foreground">{title}</h2>
           <p className={`mt-1 text-sm font-medium ${mutedTone}`}>{description}</p>
         </div>
         {action ? <div className="shrink-0">{action}</div> : null}
@@ -614,7 +601,7 @@ function ToolbarSelect({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="relative inline-flex h-10 items-center gap-2 rounded-sm border border-current/15 px-3 text-sm font-bold">
+    <label className="relative inline-flex h-10 items-center gap-2 rounded-lg border border-current/15 px-3 text-sm font-bold">
       {icon}
       <select
         value={label}
@@ -643,7 +630,7 @@ function IconButton({
   return (
     <button
       type="button"
-      className="grid h-10 w-10 place-items-center rounded-sm border border-current/15"
+      className="grid h-10 w-10 place-items-center rounded-lg border border-current/15"
       aria-label={label}
     >
       {children}
@@ -653,16 +640,16 @@ function IconButton({
 
 function LiveTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-sm border border-current/10 p-4">
-      <p className="text-xs font-black uppercase opacity-55">{label}</p>
-      <p className="mt-2 text-2xl font-black">{value}</p>
+    <div className="rounded-lg border border-current/10 p-4">
+      <p className="text-xs font-bold uppercase opacity-55">{label}</p>
+      <p className="mt-1.5 text-xl font-semibold">{value}</p>
     </div>
   );
 }
 
 function GlobeIcon() {
   return (
-    <span className="grid h-8 w-8 place-items-center rounded-sm bg-primary-600/15 text-primary-500">
+    <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary/15 text-primary-400">
       <Plus className="h-4 w-4" aria-hidden="true" />
     </span>
   );
@@ -691,11 +678,11 @@ function downloadFile(filename: string, content: string, type: string) {
   URL.revokeObjectURL(url);
 }
 
-function chartTextColor(theme: "dark" | "light") {
-  return theme === "dark" ? "#e5e7eb" : "#1f2937";
+function chartTextColor() {
+  return "#ffffff";
 }
 
-function sparklineOption(data: number[], theme: "dark" | "light") {
+function sparklineOption(data: number[]) {
   return {
     animation: true,
     grid: { left: 0, right: 0, top: 4, bottom: 0 },
@@ -707,17 +694,17 @@ function sparklineOption(data: number[], theme: "dark" | "light") {
         type: "line",
         smooth: true,
         symbol: "none",
-        lineStyle: { color: theme === "dark" ? "#ff4050" : "#d90b1c", width: 3 },
+        lineStyle: { color: "#d90b1c", width: 3 },
         areaStyle: { color: "rgba(217, 11, 28, 0.14)" },
       },
     ],
   };
 }
 
-function trafficOption(theme: "dark" | "light") {
-  const textColor = chartTextColor(theme);
+function trafficOption() {
+  const textColor = chartTextColor();
   return {
-    color: ["#d90b1c", "#4258ff", "#22c55e"],
+    color: ["#d90b1c", "#7c0814", "#525252"],
     tooltip: { trigger: "axis" },
     legend: { textStyle: { color: textColor } },
     grid: { left: 40, right: 18, top: 42, bottom: 30 },
@@ -756,13 +743,13 @@ function trafficOption(theme: "dark" | "light") {
   };
 }
 
-function donutOption(theme: "dark" | "light") {
+function donutOption() {
   return {
-    color: ["#d90b1c", "#4258ff", "#22c55e", "#f59e0b"],
+    color: ["#d90b1c", "#7c0814", "#525252", "#a3a3a3"],
     tooltip: { trigger: "item" },
     legend: {
       bottom: 0,
-      textStyle: { color: chartTextColor(theme) },
+      textStyle: { color: chartTextColor() },
     },
     series: [
       {
@@ -770,13 +757,13 @@ function donutOption(theme: "dark" | "light") {
         radius: ["48%", "72%"],
         center: ["50%", "43%"],
         data: channelShare,
-        label: { color: chartTextColor(theme), fontWeight: 700 },
+        label: { color: chartTextColor(), fontWeight: 700 },
       },
     ],
   };
 }
 
-function heatmapOption(theme: "dark" | "light") {
+function heatmapOption() {
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const hours = ["9a", "12p", "3p", "6p", "9p"];
   const data = days.flatMap((_, dayIndex) =>
@@ -793,18 +780,18 @@ function heatmapOption(theme: "dark" | "light") {
     xAxis: {
       type: "category",
       data: days,
-      axisLabel: { color: chartTextColor(theme) },
+      axisLabel: { color: chartTextColor() },
     },
     yAxis: {
       type: "category",
       data: hours,
-      axisLabel: { color: chartTextColor(theme) },
+      axisLabel: { color: chartTextColor() },
     },
     visualMap: {
       min: 0,
       max: 100,
       show: false,
-      inRange: { color: ["#1f2937", "#4258ff", "#d90b1c"] },
+      inRange: { color: ["#262626", "#b90918", "#d90b1c"] },
     },
     series: [
       {

@@ -1,19 +1,20 @@
-/**
- * (dashboard) Route Group Layout
- *
- * Wraps all authenticated dashboard pages (tools, analytics, reports, etc.).
- * Route group parentheses mean this folder does NOT affect the URL.
- *
- * Future additions:
- *  - Auth guard / session check
- *  - Sidebar navigation
- *  - Top navigation bar
- *  - Notification system
- */
+import type { Metadata } from "next";
+import DashboardAuthGuard from "@/components/dashboard/DashboardAuthGuard";
+import { GrowthikAppShell } from "@/components/dashboard/GrowthikAppShell";
+
+export const metadata: Metadata = {
+  title: "Workspace",
+  description: "Authenticated GrowthikOS dashboard for customers and admins.",
+};
+
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  return (
+    <DashboardAuthGuard>
+      <GrowthikAppShell>{children}</GrowthikAppShell>
+    </DashboardAuthGuard>
+  );
 }

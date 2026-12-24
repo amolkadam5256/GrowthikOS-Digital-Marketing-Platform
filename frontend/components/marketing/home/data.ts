@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { company } from "@/lib/company";
 import {
   BarChart3,
   Bot,
@@ -20,11 +21,11 @@ import {
 } from "lucide-react";
 
 export const contact = {
-  phone: "+91 80557 54054",
-  phoneHref: "tel:+918055754054",
-  email: "info@growthikmedia.com",
-  emailHref: "mailto:info@growthikmedia.com",
-  address: "Akshay Palace CHS, Warje Malwadi Rd, Warje, Pune 411058",
+  phone: company.phone.label,
+  phoneHref: company.phone.href,
+  email: company.email,
+  emailHref: `mailto:${company.email}`,
+  address: company.addressShort,
 };
 
 export const navLinks = [

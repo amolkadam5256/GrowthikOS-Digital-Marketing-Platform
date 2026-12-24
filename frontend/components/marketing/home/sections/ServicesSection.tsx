@@ -5,16 +5,16 @@ export function ServicesSection() {
   return (
     <section
       id="services"
-      className="border-b border-[#E4E2DD] bg-[#F0EFEC] py-20 lg:py-24"
+      className="border-b border-border bg-muted py-20 lg:py-24"
     >
       <div className="mx-auto max-w-6xl px-6 lg:px-8">
         <div className="mb-12 max-w-2xl">
           <Eyebrow>Services</Eyebrow>
-          <h2 className="font-display text-3xl font-bold leading-tight sm:text-4xl">
+          <h2 className="heading-section text-foreground">
             Full-funnel digital marketing, divided into systems your team can
             actually manage.
           </h2>
-          <p className="mt-4 leading-7 text-[#6B7280]">
+          <p className="mt-4 leading-7 text-muted-foreground">
             Choose the growth layer you need now, then expand as the data
             proves what works.
           </p>

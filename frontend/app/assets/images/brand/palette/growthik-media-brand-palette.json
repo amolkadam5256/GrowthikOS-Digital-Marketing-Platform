@@ -1,0 +1,13 @@
+{
+  "brandName": "Growthik Media",
+  "colors": {
+    "primaryRed": "#ed1c24",
+    "primaryBlack": "#231f20",
+    "white": "#ffffff"
+  },
+  "usage": {
+    "logoPrimary": "Use for website header, footer, metadata and transparent placements.",
+    "brandMark": "Use for favicon, compact branding and square icon placements.",
+    "wordmark": "Use for vector-first placements and high-resolution exports."
+  }
+}

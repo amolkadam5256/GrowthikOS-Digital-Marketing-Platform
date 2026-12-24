@@ -3,14 +3,14 @@ import type { Metadata } from "next";
 import {
   defaultLocale,
   localeMeta,
-  locales,
+  translatedLocales,
   localizePathname,
   type Locale,
 } from "./config";
 
 export function localizedAlternates(pathname = "/") {
   return Object.fromEntries(
-    locales.map((locale) => [
+    translatedLocales.map((locale) => [
       localeMeta[locale].intlLocale,
       localizePathname(pathname, locale),
     ])
@@ -29,7 +29,8 @@ export function buildLocalizedMetadata({
   description: string;
 }): Metadata {
   return {
-    title,
+    // messages already carry the brand name, so skip the layout template
+    title: { absolute: title },
     description,
     alternates: {
       canonical: localizePathname(pathname, locale),

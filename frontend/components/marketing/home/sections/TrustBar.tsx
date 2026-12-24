@@ -2,9 +2,9 @@ import { trustLogos } from "../data";
 
 export function TrustBar() {
   return (
-    <section className="border-b border-[#E4E2DD] py-9">
+    <section className="border-b border-border py-9">
       <div className="mx-auto flex max-w-6xl items-center gap-8 px-6 lg:px-8">
-        <div className="shrink-0 font-mono text-xs uppercase tracking-[0.08em] text-[#6B7280]">
+        <div className="shrink-0 font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
           Growth systems for
         </div>
         <div className="flex-1 overflow-hidden">
@@ -12,7 +12,7 @@ export function TrustBar() {
             {[...trustLogos, ...trustLogos].map((logo, index) => (
               <span
                 key={`${logo}-${index}`}
-                className="font-display text-sm font-semibold text-[#B5B3AC]"
+                className=" text-sm font-semibold text-muted-foreground"
               >
                 {logo}
               </span>

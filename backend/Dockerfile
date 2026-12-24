@@ -1,4 +1,4 @@
-FROM python:3.12-slim as base
+FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -19,6 +19,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+
+# Never run the API as root
+RUN useradd --create-home app && chown -R app /app
+USER app
 
 EXPOSE 8000
 

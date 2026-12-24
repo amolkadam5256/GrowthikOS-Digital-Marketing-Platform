@@ -20,7 +20,7 @@ export default function GlobalError({
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-8 text-center">
-      <h1 className="text-3xl font-bold tracking-tight">
+      <h1 className="heading-app text-foreground">
         Something went wrong
       </h1>
       <p className="max-w-md text-base text-muted-foreground">
@@ -34,7 +34,7 @@ export default function GlobalError({
       )}
       <button
         onClick={reset}
-        className="rounded-md bg-foreground px-5 py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-80"
+        className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-600"
       >
         Try again
       </button>

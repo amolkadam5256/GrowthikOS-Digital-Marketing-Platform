@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { MarketingHome } from "@/components/marketing/home";
-import { defaultLocale, isLocale, locales, type Locale } from "@/i18n/config";
+import { defaultLocale, isLocale, translatedLocales, type Locale } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
 import { buildLocalizedMetadata } from "@/i18n/seo";
 
@@ -14,7 +14,7 @@ type LocalizedHomePageProps = {
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return locales
+  return translatedLocales
     .filter((locale) => locale !== defaultLocale)
     .map((locale) => ({ locale }));
 }
@@ -51,5 +51,13 @@ export default async function LocalizedHomePage({
   const locale = await resolveLocale(params);
   const messages = await getMessages(locale);
 
-  return <MarketingHome />;
+  return (
+    <MarketingHome
+      hero={{
+        title: messages.home.hero_title,
+        description: messages.home.hero_description,
+        cta: messages.home.primary_cta,
+      }}
+    />
+  );
 }

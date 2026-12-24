@@ -1,25 +1,26 @@
-import { GraduationCap, BookOpen, Video, Users } from "lucide-react";
+import Link from "next/link";
+import { BookOpen, GraduationCap, Users, Video } from "lucide-react";
+import { Section } from "../ui";
+
+const items = [
+  { icon: GraduationCap, title: "Academy", copy: "Courses on each channel.", href: "/resources/academy" },
+  { icon: BookOpen, title: "Documentation", copy: "How every feature works.", href: "/resources/documentation" },
+  { icon: Video, title: "Tutorials", copy: "Step-by-step guides.", href: "/resources/tutorials" },
+  { icon: Users, title: "Community", copy: "Learn with other marketers.", href: "/resources/community" },
+];
 
 export function LearningCenter() {
-  const items = [
-    { icon: GraduationCap, title: "Academy" },
-    { icon: BookOpen, title: "Documentation" },
-    { icon: Video, title: "Video Tutorials" },
-    { icon: Users, title: "Community" }
-  ];
   return (
-    <section className="bg-white px-4 py-24 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
-        <h2 className="mb-12 text-center text-3xl font-black text-brand-ink sm:text-4xl">Learning Center</h2>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {items.map((item) => (
-            <div key={item.title} className="flex flex-col items-center gap-4 rounded-xl border border-brand-ink/10 bg-brand-cream p-8 text-center transition hover:-translate-y-1 hover:shadow-lg">
-              <item.icon className="h-10 w-10 text-primary-600" />
-              <h3 className="text-xl font-bold">{item.title}</h3>
-            </div>
-          ))}
-        </div>
+    <Section tone="card" title="Learn as you go">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {items.map((item) => (
+          <Link key={item.title} href={item.href} className="rounded-xl border border-border bg-background p-6 transition-colors hover:border-primary/60">
+            <item.icon className="h-6 w-6 text-primary-400" aria-hidden="true" />
+            <h3 className="heading-card mt-5 text-foreground">{item.title}</h3>
+            <p className="mt-1.5 text-sm text-muted-foreground">{item.copy}</p>
+          </Link>
+        ))}
       </div>
-    </section>
+    </Section>
   );
 }

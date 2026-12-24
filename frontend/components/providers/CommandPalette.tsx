@@ -1,70 +1,94 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Command } from "cmdk";
-import { Search, Calculator, Calendar, CreditCard, Settings, User } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { CreditCard, FileText, LifeBuoy, LogIn, Mail, UserPlus, type LucideIcon } from "lucide-react";
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { products } from "@/lib/products-data";
+import { solutions } from "@/lib/solutions-data";
+
+const OPEN_EVENT = "growthik:open-search";
+
+/** Lets any button open the site search. */
+export function openSiteSearch() {
+  window.dispatchEvent(new Event(OPEN_EVENT));
+}
+
+/** Signed-in pages have their own search (components/dashboard/CommandPalette). */
+const APP_PREFIXES = ["/dashboard", "/home", "/tools", "/billing", "/settings", "/onboarding"];
+
+type Entry = { label: string; href: string; icon: LucideIcon };
+
+const pages: Entry[] = [
+  { label: "Pricing", href: "/pricing", icon: CreditCard },
+  { label: "Contact", href: "/contact", icon: Mail },
+  { label: "Documentation", href: "/resources/documentation", icon: FileText },
+  { label: "Help center", href: "/resources/help-center", icon: LifeBuoy },
+  { label: "Log in", href: "/login", icon: LogIn },
+  { label: "Start free trial", href: "/signup", icon: UserPlus },
+];
+
+const groups: { heading: string; entries: Entry[] }[] = [
+  { heading: "Pages", entries: pages },
+  { heading: "Products", entries: products.map((p) => ({ label: p.name, href: `/products/${p.slug}`, icon: p.icon })) },
+  { heading: "Solutions", entries: solutions.map((s) => ({ label: s.name, href: `/solutions/${s.slug}`, icon: s.icon })) },
+];
 
 export function CommandPalette() {
+  const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const inApp = APP_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        setOpen((open) => !open);
+    if (inApp) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "k" && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        setOpen((current) => !current);
       }
     };
+    const onOpen = () => setOpen(true);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener(OPEN_EVENT, onOpen);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_EVENT, onOpen);
+    };
+  }, [inApp]);
 
-    document.addEventListener("keydown", down);
-    return () => document.removeEventListener("keydown", down);
-  }, []);
-
-  if (!open) return null;
+  if (inApp) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] bg-brand-ink/80 backdrop-blur-sm transition-opacity flex items-center justify-center p-4 sm:p-6 lg:p-8">
-      <div className="w-full max-w-2xl transform overflow-hidden rounded-xl bg-brand-ink border border-white/10 shadow-2xl transition-all">
-        <Command label="Global Command Menu" shouldFilter={true}>
-          <div className="flex items-center border-b border-white/10 px-3">
-            <Search className="mr-2 h-4 w-4 shrink-0 text-white/50" />
-            <Command.Input 
-              autoFocus 
-              placeholder="What do you need?" 
-              className="flex h-12 w-full rounded-md bg-transparent py-3 text-sm text-white outline-none placeholder:text-white/40 disabled:cursor-not-allowed disabled:opacity-50"
-            />
-          </div>
-          <Command.List className="max-h-[300px] overflow-y-auto overflow-x-hidden p-2 text-sm text-white/70">
-            <Command.Empty className="py-6 text-center text-sm">No results found.</Command.Empty>
-            <Command.Group heading="Suggestions" className="overflow-hidden px-1 py-2 font-medium text-white/40">
-              <Command.Item className="relative flex cursor-pointer select-none items-center rounded-sm px-2 py-2.5 text-sm outline-none aria-selected:bg-primary-600 aria-selected:text-white data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
-                <Calendar className="mr-2 h-4 w-4" />
-                <span>Calendar</span>
-              </Command.Item>
-              <Command.Item className="relative flex cursor-pointer select-none items-center rounded-sm px-2 py-2.5 text-sm outline-none aria-selected:bg-primary-600 aria-selected:text-white data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
-                <Search className="mr-2 h-4 w-4" />
-                <span>Search SEO Reports</span>
-              </Command.Item>
-              <Command.Item className="relative flex cursor-pointer select-none items-center rounded-sm px-2 py-2.5 text-sm outline-none aria-selected:bg-primary-600 aria-selected:text-white data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
-                <Calculator className="mr-2 h-4 w-4" />
-                <span>ROI Calculator</span>
-              </Command.Item>
-            </Command.Group>
-            <Command.Separator className="-mx-1 my-1 h-px bg-white/10" />
-            <Command.Group heading="Settings" className="overflow-hidden px-1 py-2 font-medium text-white/40">
-              <Command.Item className="relative flex cursor-pointer select-none items-center rounded-sm px-2 py-2.5 text-sm outline-none aria-selected:bg-primary-600 aria-selected:text-white data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
-                <User className="mr-2 h-4 w-4" />
-                <span>Profile</span>
-                <Command.Shortcut className="ml-auto text-xs tracking-widest text-white/40">⌘P</Command.Shortcut>
-              </Command.Item>
-              <Command.Item className="relative flex cursor-pointer select-none items-center rounded-sm px-2 py-2.5 text-sm outline-none aria-selected:bg-primary-600 aria-selected:text-white data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
-                <Settings className="mr-2 h-4 w-4" />
-                <span>Settings</span>
-                <Command.Shortcut className="ml-auto text-xs tracking-widest text-white/40">⌘S</Command.Shortcut>
-              </Command.Item>
-            </Command.Group>
-          </Command.List>
-        </Command>
-      </div>
-    </div>
+    <CommandDialog open={open} onOpenChange={setOpen}>
+      <CommandInput placeholder="Search products, solutions and pages" />
+      <CommandList>
+        <CommandEmpty>Nothing found. Try another word.</CommandEmpty>
+        {groups.map((group) => (
+          <CommandGroup key={group.heading} heading={group.heading}>
+            {group.entries.map((entry) => (
+              <CommandItem
+                key={entry.href}
+                value={`${group.heading} ${entry.label}`}
+                onSelect={() => {
+                  setOpen(false);
+                  router.push(entry.href);
+                }}
+              >
+                <entry.icon className="mr-2 h-4 w-4 text-primary-400" aria-hidden="true" />
+                {entry.label}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        ))}
+      </CommandList>
+    </CommandDialog>
   );
 }

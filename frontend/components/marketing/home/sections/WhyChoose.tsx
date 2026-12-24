@@ -3,11 +3,11 @@ import { Eyebrow } from "../ui";
 
 export function WhyChoose() {
   return (
-    <section className="border-b border-[#E4E2DD] bg-[#F0EFEC] py-20 lg:py-24">
+    <section className="border-b border-border bg-muted py-20 lg:py-24">
       <div className="mx-auto max-w-6xl px-6 lg:px-8">
         <div className="mb-12 max-w-2xl">
           <Eyebrow>Local expertise</Eyebrow>
-          <h2 className="font-display text-3xl font-bold leading-tight sm:text-4xl">
+          <h2 className="heading-section text-foreground">
             Why Pune businesses choose Growthik.
           </h2>
         </div>
@@ -18,13 +18,13 @@ export function WhyChoose() {
             return (
               <article
                 key={card.title}
-                className="rounded-md border border-[#E4E2DD] bg-white p-7"
+                className="rounded-lg border border-border bg-card p-7"
               >
-                <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-md bg-[#FCE9E9]">
-                  <Icon className="h-5 w-5 text-[#D90B1C]" />
+                <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10">
+                  <Icon className="h-5 w-5 text-primary-400" />
                 </div>
-                <h3 className="font-display text-lg font-bold">{card.title}</h3>
-                <p className="mt-3 text-sm leading-6 text-[#6B7280]">
+                <h3 className=" text-lg font-bold">{card.title}</h3>
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">
                   {card.body}
                 </p>
               </article>

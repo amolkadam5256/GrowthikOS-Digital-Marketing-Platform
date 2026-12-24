@@ -2,15 +2,15 @@ import { contact } from "../data";
 
 export function TopBar() {
   return (
-    <div className="bg-[#0B0B0C] text-xs text-neutral-300">
+    <div className="border-b border-border bg-card text-xs text-muted-foreground">
       <div className="mx-auto flex h-9 max-w-6xl items-center justify-between px-6 font-mono lg:px-8">
         <div className="flex gap-5">
-          <a href={contact.phoneHref} className="hover:text-[#D90B1C]">
+          <a href={contact.phoneHref} className="hover:text-primary-400">
             {contact.phone}
           </a>
           <a
             href={contact.emailHref}
-            className="hidden hover:text-[#D90B1C] sm:inline"
+            className="hidden hover:text-primary-400 sm:inline"
           >
             {contact.email}
           </a>

@@ -29,6 +29,11 @@ export const locales = [
 
 export type Locale = (typeof locales)[number];
 
+/** Languages that have files in /messages. Only these are offered and indexed. */
+export const translatedLocales: Locale[] = [
+  "en", "hi", "mr", "gu", "bn", "ta", "te", "kn", "ml", "pa", "or", "as", "ur",
+];
+
 export const rtlLocales: Locale[] = ["ar", "ur"];
 
 export type LocaleMeta = {

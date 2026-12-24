@@ -1,18 +1,16 @@
-/**
- * (marketing) Route Group Layout
- *
- * Wraps all public marketing pages (home, pricing, about, blog, etc.).
- * Route group parentheses mean this folder does NOT affect the URL.
- *
- * Future additions:
- *  - Marketing navigation header
- *  - Marketing footer
- *  - CTA banners
- */
+import { MarketingHeader } from "@/components/marketing/layout/MarketingHeader";
+import { MarketingFooter } from "@/components/marketing/layout/MarketingFooter";
+
 export default function MarketingLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  return (
+    <div className="min-h-screen bg-transparent text-foreground">
+      <MarketingHeader />
+      <main className="relative">{children}</main>
+      <MarketingFooter />
+    </div>
+  );
 }

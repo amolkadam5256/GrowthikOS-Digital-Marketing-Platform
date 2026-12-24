@@ -4,6 +4,8 @@ import { isRtlLocale, localeMeta } from "@/i18n/config";
 import { getRequestLocale } from "@/i18n/server";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
 import { CommandPalette } from "@/components/providers/CommandPalette";
+import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { Toaster } from "@/components/ui/toaster";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -20,18 +22,18 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Digital Marketing Platform",
-    template: "%s | Digital Marketing Platform",
+    default: "GrowthikOS | AI marketing platform by Growthik Media",
+    template: "%s | GrowthikOS",
   },
   description:
-    "Enterprise-grade SaaS Digital Marketing Platform — SEO, Analytics, Campaigns, and more.",
+    "GrowthikOS brings SEO, ads, CRM, email, WhatsApp, automation and reporting into one marketing platform.",
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
   ),
   openGraph: {
     type: "website",
-    locale: "en_US",
-    siteName: "Digital Marketing Platform",
+    locale: "en_IN",
+    siteName: "GrowthikOS",
   },
   robots: {
     index: process.env.NEXT_PUBLIC_ENVIRONMENT !== "development",
@@ -54,10 +56,13 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <SmoothScroll>
-          {children}
-          <CommandPalette />
-        </SmoothScroll>
+        <ThemeProvider>
+          <SmoothScroll>
+            {children}
+            <CommandPalette />
+            <Toaster />
+          </SmoothScroll>
+        </ThemeProvider>
       </body>
     </html>
   );

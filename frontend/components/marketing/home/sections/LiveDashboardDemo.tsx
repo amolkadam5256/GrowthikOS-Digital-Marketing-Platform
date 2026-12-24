@@ -1,47 +1,59 @@
-import { BarChart3, LineChart, PieChart } from "lucide-react";
+import { Section } from "../ui";
+
+const weeks = [40, 48, 45, 62, 55, 74, 70, 88];
+const sources = [
+  { name: "Organic search", share: 46 },
+  { name: "Paid ads", share: 31 },
+  { name: "Social", share: 15 },
+  { name: "Direct", share: 8 },
+];
+const views = ["Funnel", "Traffic", "Revenue", "ROAS", "Conversion", "Retention", "Cohorts", "Heatmaps"];
 
 export function LiveDashboardDemo() {
   return (
-    <section className="bg-brand-cream px-4 py-24 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-12 text-center">
-          <h2 className="text-3xl font-black text-brand-ink sm:text-4xl">Live Dashboard Experience</h2>
-          <p className="mt-4 text-lg font-semibold text-brand-ink/70">Interact with real-time charts powered by your connected data.</p>
-        </div>
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="col-span-2 rounded-xl border border-brand-ink/10 bg-white p-6 shadow-sm">
-             <div className="mb-6 flex items-center justify-between">
-               <h3 className="text-lg font-bold">Revenue vs Leads</h3>
-               <LineChart className="text-brand-ink/50" />
-             </div>
-             <div className="flex h-64 items-end gap-2">
-               {[40, 60, 45, 80, 55, 90, 75, 100].map((h, i) => (
-                 <div key={i} className="w-full rounded-t-sm bg-primary-500/80 transition-all hover:bg-primary-600" style={{ height: `${h}%` }} />
-               ))}
-             </div>
+    <Section
+      tone="card"
+      title="See every channel on one screen"
+      copy="Ads, search, email and sales in the same dashboard, so you can compare them without a spreadsheet."
+    >
+      <div className="grid gap-4 lg:grid-cols-3">
+        <figure className="rounded-xl border border-border bg-background p-6 lg:col-span-2">
+          <figcaption className="flex items-center justify-between">
+            <span className="heading-card">Leads per week</span>
+            <span className="text-xs text-muted-foreground">Sample data</span>
+          </figcaption>
+          <div className="mt-8 flex h-56 items-end gap-2 sm:gap-4">
+            {weeks.map((height, i) => (
+              <div key={i} className="flex h-full flex-1 flex-col justify-end gap-2">
+                <div className="rounded-t bg-primary" style={{ height: `${height}%` }} />
+                <span className="text-center text-xs text-muted-foreground">W{i + 1}</span>
+              </div>
+            ))}
           </div>
-          <div className="grid gap-6">
-            <div className="rounded-xl border border-brand-ink/10 bg-white p-6 shadow-sm">
-               <div className="flex items-center justify-between">
-                 <h3 className="text-lg font-bold">Traffic Source</h3>
-                 <PieChart className="text-brand-ink/50" />
-               </div>
-               <div className="mt-6 flex h-24 items-center justify-center gap-4">
-                 <div className="h-20 w-20 rounded-full border-8 border-primary-500" />
-                 <div className="space-y-2 text-sm font-bold text-brand-ink/70">
-                   <p><span className="text-primary-500">■</span> Organic</p>
-                   <p><span className="text-brand-ink/20">■</span> Direct</p>
-                 </div>
-               </div>
-            </div>
-            <div className="rounded-xl border border-brand-ink/10 bg-brand-ink p-6 text-white shadow-sm">
-               <h3 className="text-lg font-bold text-primary-400">AI Visibility</h3>
-               <p className="mt-2 text-3xl font-black">92/100</p>
-               <p className="mt-1 text-sm text-white/50">+14% this month</p>
-            </div>
-          </div>
-        </div>
+        </figure>
+        <figure className="rounded-xl border border-border bg-background p-6">
+          <figcaption className="flex items-center justify-between">
+            <span className="heading-card">Where leads come from</span>
+            <span className="text-xs text-muted-foreground">Sample data</span>
+          </figcaption>
+          <ul className="mt-8 space-y-6">
+            {sources.map((source) => (
+              <li key={source.name}>
+                <div className="flex justify-between text-sm">
+                  <span>{source.name}</span>
+                  <span className="tabular-nums text-muted-foreground">{source.share}%</span>
+                </div>
+                <div className="mt-2 h-2 rounded-full bg-surface-strong">
+                  <div className="h-2 rounded-full bg-primary" style={{ width: `${source.share}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </figure>
       </div>
-    </section>
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        Views you can add: {views.join(", ")}.
+      </p>
+    </Section>
   );
 }

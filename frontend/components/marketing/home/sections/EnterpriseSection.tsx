@@ -1,23 +1,30 @@
-import { ShieldCheck, Server } from "lucide-react";
+import { Braces, Building2, Palette, ScrollText, ShieldCheck, UserCog } from "lucide-react";
+import { PrimaryCta, Section } from "../ui";
+
+const highlights = [
+  { name: "Role-based access", copy: "Decide what each person can see and change.", icon: UserCog },
+  { name: "Audit logs", copy: "A record of sign-ins and important changes.", icon: ScrollText },
+  { name: "Many workspaces", copy: "Keep every client or branch separate.", icon: Building2 },
+  { name: "White label", copy: "Your logo and colors on client reports.", icon: Palette },
+  { name: "API access", copy: "Connect GrowthikOS to your own systems.", icon: Braces },
+  { name: "Account protection", copy: "Lockout after failed sign-ins and session control.", icon: ShieldCheck },
+];
 
 export function EnterpriseSection() {
-  const highlights = ["SSO", "RBAC", "Audit Logs", "API", "White Label", "Custom Branding", "Compliance", "ISO", "SOC2", "Multi-Workspace"];
   return (
-    <section id="enterprise" className="bg-brand-ink px-4 py-24 text-white sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl text-center">
-        <ShieldCheck className="mx-auto mb-6 h-16 w-16 text-primary-500" />
-        <h2 className="text-3xl font-black sm:text-4xl">Enterprise Grade Ready</h2>
-        <p className="mx-auto mt-4 max-w-2xl text-lg font-semibold text-white/70">
-          Secure, scalable, and compliant infrastructure built for large teams and agencies.
-        </p>
-        <div className="mt-12 flex flex-wrap justify-center gap-4">
-          {highlights.map((item) => (
-            <span key={item} className="rounded-sm bg-white/10 px-4 py-2 text-sm font-bold shadow-sm backdrop-blur">
-              {item}
-            </span>
-          ))}
-        </div>
+    <Section id="enterprise" title="Ready for larger teams" copy="Control, separation and records for agencies and multi-branch companies.">
+      <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+        {highlights.map((item) => (
+          <div key={item.name}>
+            <item.icon className="h-6 w-6 text-primary-400" aria-hidden="true" />
+            <h3 className="heading-card mt-4 text-foreground">{item.name}</h3>
+            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{item.copy}</p>
+          </div>
+        ))}
       </div>
-    </section>
+      <div className="mt-12 text-center">
+        <PrimaryCta href="/contact">Talk to sales</PrimaryCta>
+      </div>
+    </Section>
   );
 }

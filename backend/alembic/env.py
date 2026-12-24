@@ -20,7 +20,7 @@ if config.config_file_name is not None:
 # ── Import models so autogenerate can detect schema changes ───────────────────
 from app.core.config import get_settings
 from app.database import Base
-from app.modules.users.models import User  # noqa: F401 — required for autogenerate
+import app.api.v1.api  # noqa: F401 — loads every module, which registers every model
 
 target_metadata = Base.metadata
 

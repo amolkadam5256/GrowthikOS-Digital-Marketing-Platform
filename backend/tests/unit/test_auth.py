@@ -31,10 +31,10 @@ async def test_signup_and_login_flow(client: AsyncClient):
     login_response = await client.post("/api/v1/auth/login", data=login_payload)
     assert login_response.status_code == 200
     token_data = login_response.json()
-    assert "access_token" in token_data
-    assert "refresh_token" in token_data
-    assert token_data["token_type"] == "bearer"
     assert token_data["user"]["email"] == "testuser@example.com"
+    assert "set-cookie" in login_response.headers
+    assert "access_token=" in login_response.headers["set-cookie"]
+    assert "refresh_token=" in login_response.headers["set-cookie"]
 
 @pytest.mark.asyncio
 async def test_login_wrong_credentials(client: AsyncClient):
