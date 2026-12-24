@@ -1,8 +1,11 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError
 from app.core.config import get_settings
 from app.api.v1.api import api_router
 from app.middleware.logging import RequestLoggingMiddleware
+from app.middleware.protection import ProtectionMiddleware
 
 settings = get_settings()
 
@@ -10,20 +13,37 @@ app = FastAPI(
     title=settings.APP_NAME,
     description="FastAPI Backend for Digital Marketing Platform.",
     version="0.1.0",
-    debug=settings.DEBUG,
+    # The API map helps attackers, so it is only shown while developing.
+    docs_url="/docs" if settings.is_development else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if settings.is_development else None,
 )
+
+app.add_middleware(ProtectionMiddleware)
 
 # Apply CORS Middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Content-Type", "Authorization", "X-Org-Id", "X-Client-Type"],
 )
 
 # Apply Logging Middleware
 app.add_middleware(RequestLoggingMiddleware)
+
+
+@app.exception_handler(DBAPIError)
+async def unusable_value(request: Request, exc: DBAPIError) -> JSONResponse:
+    """Text or numbers the database cannot hold are the caller's mistake, not a crash."""
+    state = getattr(exc.orig, "sqlstate", None) or ""
+    if state == "23505":
+        return JSONResponse({"detail": "This already exists."}, status_code=409)
+    if not state.startswith(("22", "23")):
+        raise exc
+    return JSONResponse({"detail": "Some of this information cannot be saved. Please check it."}, status_code=422)
+
 
 # Include API Router
 app.include_router(api_router, prefix="/api/v1")
@@ -34,5 +54,4 @@ def health_check():
     return {
         "status": "ok",
         "service": "dmp-backend",
-        "environment": settings.ENVIRONMENT,
     }

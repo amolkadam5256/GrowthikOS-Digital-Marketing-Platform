@@ -9,7 +9,7 @@ export type {
 } from "@/services/authService";
 
 // Import for use in store definitions
-import type { User, Organization, Workspace } from "@/services/authService";
+import type { OrganizationAccess, User, Organization, Workspace } from "@/services/authService";
 
 // ── Re-export other stores for barrel import convenience ────────────────────
 export { useSidebarStore } from "./sidebarStore";
@@ -18,49 +18,36 @@ export type { ThemeMode, AccentColor } from "./themeStore";
 export { useOnboardingStore, WIZARD_STEPS, getChecklistCompletionPercent, isStepCompleted } from "./onboardingStore";
 export type { WizardStep } from "./onboardingStore";
 
-// ── Auth Tokens ─────────────────────────────────────────────────────────────
-export type AuthTokens = {
-  access_token: string;
-  refresh_token: string;
-};
-
 type AuthState = {
   user: User | null;
-  tokens: AuthTokens | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   setUser: (user: User | null) => void;
-  setTokens: (tokens: AuthTokens | null) => void;
   setLoading: (loading: boolean) => void;
   logout: () => void;
-  getAccessToken: () => string | null;
 };
 
 // ── Auth Store ──────────────────────────────────────────────────────────────
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       user: null,
-      tokens: null,
       isAuthenticated: false,
       isLoading: false,
       setUser: (user) => set({ user, isAuthenticated: !!user }),
-      setTokens: (tokens) => set({ tokens }),
       setLoading: (isLoading) => set({ isLoading }),
       logout: () => {
-        set({ user: null, tokens: null, isAuthenticated: false });
+        set({ user: null, isAuthenticated: false });
         // Clear the persisted auth storage
         if (typeof window !== "undefined") {
           localStorage.removeItem("growthikos-auth");
         }
       },
-      getAccessToken: () => get().tokens?.access_token ?? null,
     }),
     {
       name: "growthikos-auth",
       partialize: (state) => ({
         user: state.user,
-        tokens: state.tokens,
         isAuthenticated: state.isAuthenticated,
       }),
     },
@@ -104,6 +91,27 @@ export const useOrgStore = create<OrgState>()(
     },
   ),
 );
+
+// ── Rights of the signed-in person (never saved: always asked from the server) ──
+type AccessState = {
+  access: OrganizationAccess | null;
+  platform: string[];
+  isSuperAdmin: boolean;
+  setAccess: (access: OrganizationAccess | null) => void;
+  setPlatform: (permissions: string[], isSuperAdmin: boolean) => void;
+};
+
+/** For hiding what a person cannot use. The server decides, not this. */
+export const useAccessStore = create<AccessState>()((set) => ({
+  access: null,
+  platform: [],
+  isSuperAdmin: false,
+  setAccess: (access) => set({ access }),
+  setPlatform: (platform, isSuperAdmin) => set({ platform, isSuperAdmin }),
+}));
+
+export const useCan = (permission: string) =>
+  useAccessStore((state) => state.access?.permissions.includes(permission) ?? false);
 
 // ── Module Store ────────────────────────────────────────────────────────────
 import { type PlanTier } from "@/features/tools/moduleRegistry";

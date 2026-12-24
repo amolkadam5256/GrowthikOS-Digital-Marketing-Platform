@@ -1,14 +1,17 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { getRoles, getPermissions, createRole, deleteRole, type Role, type Permission } from "@/services/authService";
+import { useCan } from "@/store";
+import { getBuiltInRoles, getRoles, getPermissions, createRole, deleteRole, type BuiltInRole, type Role, type Permission } from "@/services/authService";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 export default function RolesPage() {
   const [roles, setRoles] = useState<Role[]>([]);
+  const [builtIn, setBuiltIn] = useState<BuiltInRole[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
+  const canManage = useCan("roles.manage");
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [newRole, setNewRole] = useState({ name: "", slug: "", description: "" });
@@ -16,8 +19,8 @@ export default function RolesPage() {
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
-    Promise.all([getRoles().catch(() => []), getPermissions().catch(() => [])])
-      .then(([r, p]) => { setRoles(r); setPermissions(p); setLoading(false); });
+    Promise.all([getRoles().catch(() => []), getPermissions().catch(() => []), getBuiltInRoles().catch(() => [])])
+      .then(([r, p, b]) => { setRoles(r); setPermissions(p); setBuiltIn(b); setLoading(false); });
   }, []);
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -30,7 +33,7 @@ export default function RolesPage() {
       setSelectedPerms([]);
       setMsg("Role created");
       setTimeout(() => setMsg(""), 3000);
-    } catch { setMsg("Failed to create role"); }
+    } catch (err: unknown) { setMsg(err instanceof Error ? err.message : "Could not add the role."); }
   };
 
   const handleDelete = async (roleId: number) => {
@@ -38,7 +41,7 @@ export default function RolesPage() {
     try {
       await deleteRole(roleId);
       setRoles((prev) => prev.filter((r) => r.id !== roleId));
-    } catch { /* ignore */ }
+    } catch (err: unknown) { setMsg(err instanceof Error ? err.message : "Could not delete the role."); }
   };
 
   const togglePerm = (id: number) => {
@@ -52,14 +55,16 @@ export default function RolesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="heading-app text-foreground">Role Management</h1>
-          <p className="text-sm text-foreground/50">Manage roles and permissions for your organization</p>
+          <h1 className="heading-app text-foreground">Roles</h1>
+          <p className="text-sm text-foreground/50">Six built-in roles, plus your own roles that add extra rights to a person.</p>
         </div>
-        <Button onClick={() => setShowCreate(!showCreate)} className="bg-primary hover:bg-primary-600 text-white">
-          {showCreate ? "Cancel" : "Create Role"}
-        </Button>
+        {canManage && (
+          <Button onClick={() => setShowCreate(!showCreate)} className="bg-primary hover:bg-primary-600 text-white">
+            {showCreate ? "Cancel" : "Create role"}
+          </Button>
+        )}
       </div>
 
       {msg && (
@@ -71,14 +76,14 @@ export default function RolesPage() {
           <CardHeader><CardTitle>New Role</CardTitle></CardHeader>
           <CardContent>
             <form onSubmit={handleCreate} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-1">Name</label>
                   <Input value={newRole.name} onChange={(e) => setNewRole({ ...newRole, name: e.target.value })} required />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">Slug</label>
-                  <Input value={newRole.slug} onChange={(e) => setNewRole({ ...newRole, slug: e.target.value })} required placeholder="e.g. marketing_lead" />
+                  <label className="block text-sm font-medium text-foreground mb-1">Short name</label>
+                  <Input value={newRole.slug} onChange={(e) => setNewRole({ ...newRole, slug: e.target.value })} required pattern="[a-z0-9_\-]+" title="Small letters, numbers, _ and -" placeholder="e.g. marketing_lead" />
                 </div>
               </div>
               <div>
@@ -87,14 +92,14 @@ export default function RolesPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-foreground mb-2">Permissions</label>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-4 sm:grid-cols-2">
                   {Object.entries(permGroups).map(([resource, perms]) => (
                     <div key={resource}>
                       <p className="text-xs font-bold text-foreground/60 uppercase mb-1">{resource}</p>
                       {perms.map((perm) => (
                         <label key={perm.id} className="flex items-center gap-2 py-1">
                           <input type="checkbox" checked={selectedPerms.includes(perm.id)} onChange={() => togglePerm(perm.id)} className="h-4 w-4 rounded" />
-                          <span className="text-sm text-foreground/70">{perm.action}</span>
+                          <span className="text-sm text-foreground/70">{perm.name}</span>
                         </label>
                       ))}
                     </div>
@@ -106,6 +111,20 @@ export default function RolesPage() {
           </CardContent>
         </Card>
       )}
+
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Built-in roles">
+        {builtIn.map((role) => (
+          <div key={role.slug} className="rounded-xl border border-border bg-card p-5">
+            <h2 className="text-sm font-bold text-foreground">{role.name}</h2>
+            <p className="mt-1 text-xs text-muted-foreground">{role.description}</p>
+            <p className="mt-3 text-xs text-foreground/70">
+              {role.permissions.length === permissions.length ? "Everything" : `${role.permissions.length} of ${permissions.length} rights`}
+            </p>
+          </div>
+        ))}
+      </section>
+      <h2 className="heading-card text-foreground">Your own roles</h2>
+      {!loading && roles.length === 0 && <p className="text-sm text-muted-foreground">None yet.</p>}
 
       {/* Roles Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -124,7 +143,7 @@ export default function RolesPage() {
                     {role.is_system && (
                       <span className="rounded-full bg-primary/10 text-primary-400 px-2 py-0.5 text-xs">System</span>
                     )}
-                    {!role.is_system && (
+                    {canManage && !role.is_system && (
                       <Button variant="ghost" size="sm" onClick={() => handleDelete(role.id)} className="text-destructive-text h-7">
                         Delete
                       </Button>

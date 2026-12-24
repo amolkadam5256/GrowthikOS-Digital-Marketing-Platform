@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useOrgStore } from "@/store";
-import { updateOrganization, type Organization } from "@/services/authService";
+import { useAccessStore, useOrgStore } from "@/store";
+import { CompanyForm } from "@/components/dashboard/CompanyForm";
+import { updateOrganization } from "@/services/authService";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -20,8 +21,8 @@ function OrgSettings() {
     name: currentOrg?.name || "", logo_url: currentOrg?.logo_url || "",
     domain: currentOrg?.domain || "", locale: currentOrg?.locale || "en",
     timezone: currentOrg?.timezone || "UTC", billing_email: currentOrg?.billing_email || "",
-    billing_name: "",
   }));
+  const seats = useAccessStore((state) => state.access?.seats);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
 
@@ -30,11 +31,11 @@ function OrgSettings() {
     if (!currentOrg) return;
     setSaving(true);
     try {
-      const updated = await updateOrganization(currentOrg.id, form);
+      const updated = await updateOrganization(currentOrg.id, { ...form, billing_email: form.billing_email || null });
       setCurrentOrg(updated);
       setMsg("Settings saved");
       setTimeout(() => setMsg(""), 3000);
-    } catch { setMsg("Failed to save"); }
+    } catch (err: unknown) { setMsg(err instanceof Error ? err.message : "Could not save."); }
     finally { setSaving(false); }
   };
 
@@ -47,6 +48,13 @@ function OrgSettings() {
 
       {msg && (
         <div className={`rounded-lg p-3 text-sm ${msg.includes("saved") ? "bg-primary/10 text-primary-400" : "bg-destructive/10 text-destructive-text"}`}>{msg}</div>
+      )}
+
+      {currentOrg && (
+        <Card>
+          <CardHeader><CardTitle>About the company</CardTitle></CardHeader>
+          <CardContent><CompanyForm org={currentOrg} /></CardContent>
+        </Card>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -94,14 +102,10 @@ function OrgSettings() {
               <label className="block text-sm font-medium text-foreground mb-1">Billing Email</label>
               <Input value={form.billing_email} onChange={(e) => setForm({ ...form, billing_email: e.target.value })} placeholder="billing@company.com" />
             </div>
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-1">Billing Name</label>
-              <Input value={form.billing_name} onChange={(e) => setForm({ ...form, billing_name: e.target.value })} />
-            </div>
             <div className="rounded-lg bg-muted p-4">
               <p className="text-sm font-medium text-foreground">Current Plan</p>
               <Link href="/billing" className="mt-1 inline-block text-sm font-semibold text-primary-400 hover:underline">See plan and billing</Link>
-              <p className="text-xs text-foreground/50 mt-1">Max members: {currentOrg?.max_members || 10}</p>
+              <p className="text-xs text-foreground/50 mt-1">{seats ? `${seats.plan}: ${seats.used} of ${seats.limit} seats used` : ""}</p>
             </div>
           </CardContent>
         </Card>

@@ -2,12 +2,10 @@
 
 import { useState, useCallback } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   User,
   Settings,
   CreditCard,
-  Key,
   LogOut,
   ChevronRight,
 } from "lucide-react";
@@ -22,16 +20,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuthStore } from "@/store";
-import { logoutUser } from "@/services/authService";
+import { avatarUrl, logoutUser } from "@/services/authService";
 
 export function ProfileMenu() {
-  const router = useRouter();
   const { user } = useAuthStore();
 
   const handleLogout = useCallback(() => {
-    logoutUser();
-    router.replace("/login");
-  }, [router]);
+    void logoutUser();
+  }, []);
 
   const initials = user?.name
     ? user.name
@@ -50,7 +46,7 @@ export function ProfileMenu() {
           aria-label="User menu"
         >
           <Avatar className="h-7 w-7">
-            <AvatarImage src="" alt={user?.name || "User"} />
+            <AvatarImage src={avatarUrl(user)} alt={user?.name || "User"} />
             <AvatarFallback className="grid place-items-center rounded-lg bg-primary text-xs font-bold text-white">
               {initials}
             </AvatarFallback>
@@ -69,7 +65,7 @@ export function ProfileMenu() {
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
             <p className="text-sm font-semibold">{user?.name || "User"}</p>
-            <p className="text-xs text-muted-foreground">{user?.email}</p>
+            <p className="text-xs text-muted-foreground">{user?.email ?? user?.phone}</p>
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -91,12 +87,6 @@ export function ProfileMenu() {
             <Link href="/billing" className="cursor-pointer">
               <CreditCard className="mr-2 h-4 w-4" />
               Billing
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link href="/settings" className="cursor-pointer">
-              <Key className="mr-2 h-4 w-4" />
-              API Keys
             </Link>
           </DropdownMenuItem>
         </DropdownMenuGroup>

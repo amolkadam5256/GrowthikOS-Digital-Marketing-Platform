@@ -5,7 +5,7 @@ import {
   Building2,
   Check,
   ChevronDown,
-  Plus,
+
   Settings,
 } from "lucide-react";
 import {
@@ -31,7 +31,7 @@ export function OrganizationSwitcher() {
           </div>
           <div className="hidden min-w-0 text-left sm:block">
             <p className="truncate text-xs font-semibold text-foreground">
-              {currentOrg?.name || "Select Workspace"}
+              {currentOrg?.name || "Select organization"}
             </p>
           </div>
           <ChevronDown className="hidden h-3.5 w-3.5 text-muted-foreground sm:block" />
@@ -39,19 +39,24 @@ export function OrganizationSwitcher() {
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64" align="start" sideOffset={8}>
         <DropdownMenuLabel className="text-xs text-muted-foreground">
-          Workspaces
+          Organizations
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
 
         {organizations.length === 0 ? (
           <div className="py-6 text-center text-sm text-muted-foreground">
-            No workspaces yet
+            No organizations yet
           </div>
         ) : (
           organizations.map((org) => (
             <DropdownMenuItem
               key={org.id}
-              onClick={() => setCurrentOrg(org)}
+              onClick={() => {
+                if (org.id === currentOrg?.id) return;
+                setCurrentOrg(org);
+                // A full page load, so no screen keeps data of the other organization.
+                window.location.assign("/dashboard");
+              }}
               className="flex items-center gap-3 cursor-pointer"
             >
               <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent">
@@ -70,12 +75,6 @@ export function OrganizationSwitcher() {
         )}
 
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild className="cursor-pointer">
-          <Link href="/onboarding">
-            <Plus className="mr-2 h-4 w-4" />
-            Create workspace
-          </Link>
-        </DropdownMenuItem>
         <DropdownMenuItem asChild className="cursor-pointer">
           <Link href="/dashboard/organization">
             <Settings className="mr-2 h-4 w-4" />

@@ -1,7 +1,7 @@
 """Phase 5 – Billing Pydantic schemas for request/response validation."""
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Literal, Any, Optional
 
 from pydantic import BaseModel, Field
 
@@ -16,7 +16,8 @@ class PlanBase(BaseModel):
     price_yearly: float = 0.0
     currency: str = "inr"
     billing_cycle: str = "monthly"
-    max_users: int = 5
+    max_users: int = 1
+    max_devices_per_user: int = 1
     max_workspaces: int = 2
     max_organizations: int = 1
     storage_limit_gb: float = 5.0
@@ -49,6 +50,8 @@ class PlanUpdate(BaseModel):
     price_monthly: Optional[float] = None
     price_yearly: Optional[float] = None
     max_users: Optional[int] = None
+    max_devices_per_user: Optional[int] = None
+    max_organizations: Optional[int] = None
     max_workspaces: Optional[int] = None
     storage_limit_gb: Optional[float] = None
     api_calls_limit: Optional[int] = None
@@ -78,7 +81,7 @@ class PlanInDB(PlanBase):
 class SubscriptionBase(BaseModel):
     org_id: int
     plan_id: int
-    billing_cycle: str = "monthly"
+    billing_cycle: Literal["monthly", "yearly"] = "monthly"
     auto_renew: bool = True
 
 
@@ -88,7 +91,7 @@ class SubscriptionCreate(SubscriptionBase):
 
 class SubscriptionUpdate(BaseModel):
     plan_id: Optional[int] = None
-    billing_cycle: Optional[str] = None
+    billing_cycle: Optional[Literal["monthly", "yearly"]] = None
     auto_renew: Optional[bool] = None
     cancel_at_period_end: Optional[bool] = None
 
@@ -136,7 +139,7 @@ class InvoiceCreate(BaseModel):
     subscription_id: Optional[int] = None
     plan_id: Optional[int] = None
     coupon_code: Optional[str] = None
-    billing_cycle: Optional[str] = "monthly"
+    billing_cycle: Optional[Literal["monthly", "yearly"]] = None  # always the one of the subscription
 
 
 class InvoiceInDB(InvoiceBase):
@@ -471,6 +474,7 @@ class BillingDashboardOverview(BaseModel):
     recent_invoices: list[InvoiceInDB] = []
     total_spent: float = 0.0
     outstanding_amount: float = 0.0
+    trial_available: bool = False
 
 
 # ─── Webhook Schemas ───────────────────────────────────────────────────────────

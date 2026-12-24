@@ -19,10 +19,11 @@ class User(Base):
 
     # ── Core ────────────────────────────────────────────────────────────────
     id = Column(Integer, primary_key=True, index=True)
-    email = Column(String(255), unique=True, index=True, nullable=False)
-    phone = Column(String(50), nullable=True, index=True)
+    email = Column(String(255), unique=True, index=True, nullable=True)  # an account has an email, a phone, or both
+    phone = Column(String(50), nullable=True, unique=True, index=True)  # always +<country><number>
     username = Column(String(100), nullable=True, unique=True, index=True)
     hashed_password = Column(String(255), nullable=False)
+    has_password = Column(Boolean, nullable=False, default=True, server_default="true")  # false: signs in with Google etc.
     name = Column(String(255), nullable=True)
 
     # ── Profile ─────────────────────────────────────────────────────────────
@@ -30,6 +31,7 @@ class User(Base):
     job_title = Column(String(255), nullable=True)
     department = Column(String(255), nullable=True)
     bio = Column(Text, nullable=True)
+    birth_year = Column(Integer, nullable=True)
 
     # ── Status & Flags ──────────────────────────────────────────────────────
     is_active = Column(Boolean, default=True)

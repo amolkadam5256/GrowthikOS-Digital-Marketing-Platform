@@ -7,6 +7,7 @@ from app.api.v1.endpoints import (
     admin,
     profile,
     security,
+    social,
     roles,
     billing,
     onboarding,
@@ -19,6 +20,7 @@ from app.modules.framework import router as framework_router
 api_router = APIRouter()
 api_router.include_router(analytics.router, prefix="/analytics", tags=["analytics"])
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
+api_router.include_router(social.router, prefix="/auth/social", tags=["auth"])
 api_router.include_router(users.router, prefix="/users", tags=["users"])
 api_router.include_router(profile.router, prefix="/profile", tags=["profile"])
 api_router.include_router(organizations.router, prefix="/organizations", tags=["organizations"])

@@ -6,12 +6,12 @@
  * team, roles, sessions, security, audit logs, preferences.
  */
 
-import { apiFetch, errorMessage } from "./api";
+import { apiFetch, getApiBaseUrl } from "./api";
 
 // ── Types ───────────────────────────────────────────────────────────────────
 export interface User {
   id: number;
-  email: string;
+  email: string | null;
   phone?: string | null;
   username?: string | null;
   name: string | null;
@@ -19,6 +19,8 @@ export interface User {
   job_title?: string | null;
   department?: string | null;
   bio?: string | null;
+  birth_year?: number | null;
+  has_password?: boolean;
   is_active: boolean;
   is_superuser?: boolean;
   account_type: string;
@@ -34,16 +36,34 @@ export interface User {
 
 export interface LoginResponse {
   user: User;
-  requires_mfa?: boolean;
 }
 
-export interface TokenResponse {
-  access_token: string;
-  refresh_token: string;
-  token_type: string;
-  user: User;
-  requires_mfa: boolean;
+/** Seats and rights of the signed-in person in one organization. */
+export interface OrganizationAccess {
+  role: string;
+  permissions: string[];
+  seats: { plan: string; used: number; invited: number; limit: number; devices_per_person: number };
 }
+
+export interface BuiltInRole {
+  slug: string;
+  name: string;
+  description: string;
+  permissions: string[];
+  can_assign: boolean;
+}
+
+export interface ProfileCompletion {
+  percent: number;
+  missing: string[];
+  reward: number;
+  reward_received: boolean;
+  can_claim: boolean;
+  note: string | null;
+  credits: number;
+}
+
+export type SocialProvider = { slug: string; name: string };
 
 export interface Organization {
   id: number;
@@ -56,6 +76,12 @@ export interface Organization {
   locale: string;
   timezone: string;
   billing_email?: string | null;
+  industry?: string | null;
+  website?: string | null;
+  team_size?: string | null;
+  account_handlers?: number | null;
+  marketing_budget?: string | null;
+  annual_revenue?: string | null;
   max_members: number;
   is_personal: boolean;
   created_at: string;
@@ -136,6 +162,7 @@ export interface Session {
   location?: string | null;
   last_activity_at: string;
   is_active: boolean;
+  is_current?: boolean;
   created_at: string;
 }
 
@@ -201,107 +228,37 @@ export interface PasswordStrength {
   suggestions: string[];
 }
 
-// ── Helpers ─────────────────────────────────────────────────────────────────
-function getBaseUrl(): string {
-  if (typeof window !== "undefined") {
-    return process.env.NEXT_PUBLIC_API_URL ?? window.location.origin;
-  }
-  return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-}
-
-const ENABLE_DEMO_AUTH =
-  process.env.NEXT_PUBLIC_ENABLE_DEMO_AUTH === "true" ||
-  process.env.NODE_ENV !== "production";
-
-function createDemoUser(email: string, name?: string): User {
-  return {
-    id: 1,
-    email: email || "demo@growthikos.local",
-    name: name || "Demo User",
-    is_active: true,
-    account_type: "personal",
-    status: "active",
-    email_verified: true,
-    phone_verified: false,
-    mfa_enabled: false,
-    language: "en",
-    timezone: "UTC",
-    created_at: new Date().toISOString(),
-  };
-}
-
 // ── Auth API ────────────────────────────────────────────────────────────────
-export async function loginUser(email: string, password: string): Promise<LoginResponse> {
-  const params = new URLSearchParams({ username: email, password });
-  
-  try {
-    const response = await fetch(
-      new URL("/api/v1/auth/login", getBaseUrl()).toString(),
-      { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, credentials: "include", body: params },
-    );
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      throw new Error(errorMessage(err, "Login failed"));
-    }
-    return response.json();
-  } catch (error) {
-    // If backend is unreachable and demo mode is enabled, return demo user
-    if (error instanceof TypeError && ENABLE_DEMO_AUTH) {
-      console.warn("[Demo Mode] Backend unreachable, using demo authentication");
-      return { user: createDemoUser(email) };
-    }
-    throw error;
-  }
-}
-
-export async function loginUserJSON(email: string, password: string, rememberMe = false): Promise<TokenResponse> {
-  return apiFetch<TokenResponse>("/api/v1/auth/login/json", {
+/** Sign in with an email address or a mobile number. */
+export async function loginUser(
+  identifier: string, password: string, opts: { rememberMe?: boolean; signOutOthers?: boolean } = {},
+): Promise<LoginResponse> {
+  return apiFetch<LoginResponse>("/api/v1/auth/login/json", {
     method: "POST",
-    body: JSON.stringify({ email, password, remember_me: rememberMe, login_type: "password" }),
+    body: JSON.stringify({
+      identifier, password, remember_me: opts.rememberMe ?? false, sign_out_others: opts.signOutOthers ?? false,
+    }),
   });
 }
 
-export async function signupUser(
-  email: string, password: string, name: string,
-  opts?: { phone?: string; account_type?: string; org_name?: string },
-): Promise<{ message: string }> {
-  try {
-    const response = await fetch(
-      new URL("/api/v1/auth/signup", getBaseUrl()).toString(),
-      {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ email, password, name, ...opts }),
-      },
-    );
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      throw new Error(errorMessage(err, "Signup failed"));
-    }
-    return response.json();
-  } catch (error) {
-    // If backend is unreachable and demo mode is enabled, return demo user
-    if (error instanceof TypeError && ENABLE_DEMO_AUTH) {
-      console.warn("[Demo Mode] Backend unreachable, using demo authentication");
-      return { message: "Demo mode: no account was created because the server is not running." };
-    }
-    throw error;
-  }
+export async function signupUser(data: {
+  email?: string; phone?: string; password: string; name: string; account_type?: string; org_name?: string;
+}): Promise<{ message: string }> {
+  return apiFetch("/api/v1/auth/signup", { method: "POST", body: JSON.stringify(data) });
 }
 
-export async function refreshToken(refresh_token: string): Promise<{ access_token: string; refresh_token: string }> {
-  return apiFetch("/api/v1/auth/refresh", {
-    method: "POST", body: JSON.stringify({ refresh_token }),
-  });
+const PRIVATE_KEYS = ["growthikos-auth", "growthikos-org", "growthikos-onboarding", "user"];
+
+/** Forget everything about the person on this device. */
+export function clearLocalAccount() {
+  PRIVATE_KEYS.forEach((key) => localStorage.removeItem(key));
 }
 
+/** End the login and start from a clean page, so nothing of this account stays in memory. */
 export async function logoutUser(): Promise<void> {
-  try {
-    await fetch(new URL("/api/v1/auth/logout", getBaseUrl()).toString(), {
-      method: "POST", credentials: "include",
-    });
-  } catch { /* ignore */ }
-  localStorage.removeItem("user");
+  await apiFetch("/api/v1/auth/logout", { method: "POST" }).catch(() => {});
+  clearLocalAccount();
+  window.location.replace("/login");
 }
 
 export async function logoutAllDevices(): Promise<void> {
@@ -334,26 +291,8 @@ export async function checkPasswordStrength(password: string): Promise<PasswordS
 }
 
 // ── MFA ─────────────────────────────────────────────────────────────────────
-export async function setupMFA(): Promise<{ secret: string; qr_uri: string; method: string }> {
-  return apiFetch("/api/v1/auth/mfa/setup", { method: "POST" });
-}
-
-export async function verifyMFA(code: string): Promise<{ message: string; verified: boolean }> {
-  return apiFetch("/api/v1/auth/mfa/verify", {
-    method: "POST", body: JSON.stringify({ code }),
-  });
-}
-
 export async function getMFAStatus(): Promise<MFAStatus> {
   return apiFetch<MFAStatus>("/api/v1/auth/mfa/status");
-}
-
-export async function disableMFA(): Promise<{ message: string }> {
-  return apiFetch("/api/v1/auth/mfa/disable", { method: "POST" });
-}
-
-export async function generateRecoveryCodes(): Promise<{ codes: string[] }> {
-  return apiFetch("/api/v1/auth/mfa/recovery-codes", { method: "POST" });
 }
 
 // ── Social Auth ─────────────────────────────────────────────────────────────
@@ -361,10 +300,23 @@ export async function getSocialAccounts(): Promise<SocialAccount[]> {
   return apiFetch<SocialAccount[]>("/api/v1/auth/social/accounts");
 }
 
-export async function linkSocialAccount(provider: string, accessToken: string, providerUserId: string, email?: string): Promise<SocialAccount> {
-  return apiFetch<SocialAccount>("/api/v1/auth/social/link", {
-    method: "POST", body: JSON.stringify({ provider, access_token: accessToken, provider_user_id: providerUserId, email }),
-  });
+/** Only the providers that are set up on the server. */
+export async function getSocialProviders(): Promise<SocialProvider[]> {
+  return apiFetch<SocialProvider[]>("/api/v1/auth/social/providers");
+}
+
+export const socialLoginUrl = (provider: string) =>
+  new URL(`/api/v1/auth/social/${provider}/start`, getApiBaseUrl()).toString();
+
+/** Connect a provider to the signed-in account. Leaves the page. */
+export async function linkSocialAccount(provider: string): Promise<void> {
+  const { url } = await apiFetch<{ url: string }>(`/api/v1/auth/social/${provider}/link`, { method: "POST" });
+  window.location.assign(url);
+}
+
+/** Finish a social login after agreeing to sign out the other devices. */
+export async function continueSocialLogin(): Promise<LoginResponse> {
+  return apiFetch("/api/v1/auth/social/continue", { method: "POST", body: JSON.stringify({ sign_out_others: true }) });
 }
 
 export async function unlinkSocialAccount(provider: string): Promise<void> {
@@ -372,9 +324,9 @@ export async function unlinkSocialAccount(provider: string): Promise<void> {
 }
 
 // ── Email Verification ──────────────────────────────────────────────────────
-export async function verifyEmail(token: string): Promise<{ message: string }> {
+export async function verifyEmail(token: string, password?: string): Promise<{ message: string }> {
   return apiFetch("/api/v1/auth/verify-email", {
-    method: "POST", body: JSON.stringify({ token }),
+    method: "POST", body: JSON.stringify({ token, password }),
   });
 }
 
@@ -384,34 +336,36 @@ export async function resendVerification(email: string): Promise<{ message: stri
   });
 }
 
-// ── Magic Link ──────────────────────────────────────────────────────────────
-export async function sendMagicLink(email: string): Promise<{ message: string }> {
-  return apiFetch("/api/v1/auth/magic-link", {
-    method: "POST", body: JSON.stringify({ email }),
-  });
-}
-
-export async function verifyMagicLink(token: string): Promise<TokenResponse> {
-  return apiFetch<TokenResponse>("/api/v1/auth/magic-link/verify", {
-    method: "POST", body: JSON.stringify({ token }),
-  });
-}
-
 // ── Profile ─────────────────────────────────────────────────────────────────
 export async function getCurrentUser(): Promise<User> {
-  try {
-    return await apiFetch<User>("/api/v1/users/me");
-  } catch (error) {
-    // If backend is unreachable and demo mode is enabled, return demo user
-    if (error instanceof TypeError && ENABLE_DEMO_AUTH) {
-      const stored = typeof window !== "undefined" ? localStorage.getItem("user") : null;
-      if (stored) {
-        try { return JSON.parse(stored); } catch { /* ignore */ }
-      }
-      return createDemoUser("demo@growthikos.local");
-    }
-    throw error;
-  }
+  return apiFetch<User>("/api/v1/profile/me");
+}
+
+export const avatarUrl = (user?: Pick<User, "avatar_url"> | null) =>
+  user?.avatar_url ? new URL(user.avatar_url, getApiBaseUrl()).toString() : undefined;
+
+/** Send a photo as a small square, so any camera picture works and hidden photo data is dropped. */
+export async function uploadAvatar(file: File): Promise<User> {
+  const image = await createImageBitmap(file);
+  const side = Math.min(image.width, image.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 320;
+  canvas.getContext("2d")!.drawImage(
+    image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 320, 320,
+  );
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.85));
+  if (!blob) throw new Error("This photo could not be read.");
+  return apiFetch<User>("/api/v1/profile/me/avatar", {
+    method: "PUT", body: blob, headers: { "Content-Type": "image/jpeg" },
+  });
+}
+
+export async function getProfileCompletion(): Promise<ProfileCompletion> {
+  return apiFetch<ProfileCompletion>("/api/v1/profile/me/completion");
+}
+
+export async function claimProfileReward(): Promise<ProfileCompletion> {
+  return apiFetch<ProfileCompletion>("/api/v1/profile/me/completion/claim", { method: "POST" });
 }
 
 export async function updateProfile(data: Partial<User>): Promise<User> {
@@ -455,9 +409,19 @@ export async function deleteOrganization(orgId: number): Promise<void> {
   await apiFetch(`/api/v1/organizations/${orgId}`, { method: "DELETE" });
 }
 
+export async function getOrganizationAccess(orgId: number): Promise<OrganizationAccess> {
+  return apiFetch<OrganizationAccess>(`/api/v1/organizations/${orgId}/access`);
+}
+
 // ── Team Members ────────────────────────────────────────────────────────────
 export async function getOrgMembers(orgId: number): Promise<OrganizationMember[]> {
   return apiFetch<OrganizationMember[]>(`/api/v1/organizations/${orgId}/members`);
+}
+
+export async function changeMemberRole(orgId: number, userId: number, role: string): Promise<OrganizationMember> {
+  return apiFetch<OrganizationMember>(`/api/v1/organizations/${orgId}/members/${userId}`, {
+    method: "PATCH", body: JSON.stringify({ role }),
+  });
 }
 
 export async function removeMember(orgId: number, userId: number): Promise<void> {
@@ -483,6 +447,10 @@ export async function bulkInvite(orgId: number, invitations: { email: string; ro
 
 export async function getOrgInvitations(orgId: number): Promise<Invitation[]> {
   return apiFetch<Invitation[]>(`/api/v1/organizations/${orgId}/invitations`);
+}
+
+export async function cancelInvitation(orgId: number, invitationId: number): Promise<void> {
+  await apiFetch(`/api/v1/organizations/${orgId}/invitations/${invitationId}`, { method: "DELETE" });
 }
 
 export async function acceptInvitation(token: string): Promise<void> {
@@ -516,6 +484,10 @@ export async function updateWorkspace(orgId: number, wsId: number, data: Partial
 export async function getRoles(orgId?: number): Promise<Role[]> {
   const q = orgId ? `?org_id=${orgId}` : "";
   return apiFetch<Role[]>(`/api/v1/roles/${q}`);
+}
+
+export async function getBuiltInRoles(): Promise<BuiltInRole[]> {
+  return apiFetch<BuiltInRole[]>("/api/v1/roles/built-in");
 }
 
 export async function createRole(data: { name: string; slug: string; description?: string; permission_ids?: number[] }): Promise<Role> {
@@ -575,8 +547,8 @@ export async function revokeSession(sessionId: number): Promise<void> {
   await apiFetch(`/api/v1/security/sessions/${sessionId}`, { method: "DELETE" });
 }
 
-export async function revokeOtherSessions(currentSessionId: number): Promise<void> {
-  await apiFetch(`/api/v1/security/sessions/revoke-others?current_session_id=${currentSessionId}`, { method: "POST" });
+export async function revokeOtherSessions(): Promise<void> {
+  await apiFetch("/api/v1/security/sessions/revoke-others", { method: "POST" });
 }
 
 // ── Audit Logs ──────────────────────────────────────────────────────────────

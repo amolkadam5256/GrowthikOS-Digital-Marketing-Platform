@@ -1,10 +1,10 @@
 """Dashboard analytics API endpoints – serves real data for all dashboard screens."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.core.dependencies import get_current_active_user
+from app.core.dependencies import current_org, get_current_active_user
 from app.modules.users.models import User
 from app.modules.dashboard import crud
 from app.modules.dashboard.schemas import (
@@ -18,16 +18,7 @@ router = APIRouter()
 
 
 async def _get_org_id(db: AsyncSession, user: User) -> int:
-    """Get the user's primary organization ID."""
-    from sqlalchemy import select
-    from app.modules.organizations.models import OrganizationMember
-    result = await db.execute(
-        select(OrganizationMember.org_id).where(OrganizationMember.user_id == user.id).limit(1)
-    )
-    org_id = result.scalars().first()
-    if not org_id:
-        raise HTTPException(status_code=404, detail="No organization found for user")
-    return org_id
+    return await current_org(db, user, "analytics.read")
 
 
 # ── Overview (all data in one call) ──────────────────────────────────────────
@@ -74,7 +65,7 @@ async def list_kpis(
 # ── Activities ───────────────────────────────────────────────────────────────
 @router.get("/activities", response_model=list[ActivityLogInDB])
 async def list_activities(
-    limit: int = 20,
+    limit: int = Query(20, ge=1, le=200),
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -88,7 +79,7 @@ async def create_activity(
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
-    org_id = await _get_org_id(db, user)
+    org_id = await current_org(db, user, "contacts.write")
     return await crud.create_activity(db, org_id, user.id, data)
 
 
@@ -157,7 +148,7 @@ async def list_usage(
 # ── Notifications ────────────────────────────────────────────────────────────
 @router.get("/notifications", response_model=list[NotificationInDB])
 async def list_notifications(
-    limit: int = 50,
+    limit: int = Query(50, ge=1, le=200),
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):

@@ -2,18 +2,19 @@
 
 from __future__ import annotations
 
-import hashlib
+import asyncio
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from sqlalchemy import select, update, delete, func, and_
+from sqlalchemy import select, update, delete, func
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.utils.helpers import is_past
-from app.core.security import hash_password, verify_password
+from app.core.permissions import ORG_PERMISSIONS
+from app.core.security import check_password, hash_password
 from app.modules.users.models import User
 from app.modules.organizations.models import (
     Organization,
@@ -21,9 +22,9 @@ from app.modules.organizations.models import (
     Workspace,
     WorkspaceMember,
 )
+from app.modules.billing.entitlements import ensure_seats
 from app.modules.identity.models import (
     SocialAccount,
-    MFASetup,
     RecoveryCode,
     PasswordHistory,
     RefreshTokenRecord,
@@ -41,7 +42,7 @@ from app.modules.identity.models import (
 
 # ── User CRUD ───────────────────────────────────────────────────────────────
 async def get_user_by_email(db: AsyncSession, email: str) -> User | None:
-    result = await db.execute(select(User).where(User.email == email))
+    result = await db.execute(select(User).where(User.email == email.strip().lower()))
     return result.scalars().first()
 
 
@@ -55,27 +56,22 @@ async def get_user_by_phone(db: AsyncSession, phone: str) -> User | None:
     return result.scalars().first()
 
 
-async def get_user_by_username(db: AsyncSession, username: str) -> User | None:
-    result = await db.execute(select(User).where(User.username == username))
-    return result.scalars().first()
-
-
 async def create_user(
     db: AsyncSession,
     *,
-    email: str,
-    password: str,
+    email: str | None,
+    password: str | None,
     name: str,
     phone: str | None = None,
-    username: str | None = None,
     account_type: str = "personal",
 ) -> User:
+    """Create an account. Without a password it can only be opened with a social login."""
     user = User(
         email=email,
-        hashed_password=hash_password(password),
+        hashed_password=await asyncio.to_thread(hash_password, password or secrets.token_urlsafe(32)),
+        has_password=password is not None,
         name=name,
         phone=phone,
-        username=username,
         account_type=account_type,
         is_active=True,
     )
@@ -98,22 +94,23 @@ async def update_password(db: AsyncSession, user: User, new_password: str) -> No
     # Save to password history
     history = PasswordHistory(user_id=user.id, hashed_password=user.hashed_password)
     db.add(history)
-    user.hashed_password = hash_password(new_password)
+    user.hashed_password = await asyncio.to_thread(hash_password, new_password)
+    user.has_password = True
     user.password_changed_at = datetime.now(timezone.utc)
     user.failed_login_attempts = 0
     await db.flush()
 
 
-async def check_password_history(db: AsyncSession, user_id: int, password: str, limit: int = 5) -> bool:
-    """Returns True if password was used recently."""
+async def password_was_used(db: AsyncSession, user: User, password: str, limit: int = 4) -> bool:
+    """True for the current password and the few before it."""
     result = await db.execute(
-        select(PasswordHistory)
-        .where(PasswordHistory.user_id == user_id)
+        select(PasswordHistory.hashed_password)
+        .where(PasswordHistory.user_id == user.id)
         .order_by(PasswordHistory.created_at.desc())
         .limit(limit)
     )
-    for entry in result.scalars().all():
-        if verify_password(password, entry.hashed_password):
+    for old in [user.hashed_password, *result.scalars()]:
+        if await check_password(password, old):
             return True
     return False
 
@@ -122,14 +119,28 @@ async def record_login(db: AsyncSession, user: User, ip_address: str | None = No
     user.last_login = datetime.now(timezone.utc)
     user.last_login_ip = ip_address
     user.failed_login_attempts = 0
+    user.locked_until = None
     await db.flush()
 
 
-async def increment_failed_login(db: AsyncSession, user: User) -> None:
-    user.failed_login_attempts += 1
-    if user.failed_login_attempts >= 5:
-        user.locked_until = datetime.now(timezone.utc) + timedelta(minutes=15)
-    await db.flush()
+async def count_failed_logins(db: AsyncSession, user: User, ip_address: str) -> tuple[int, int]:
+    """Wrong passwords in the last 15 minutes: (from this address, from everywhere).
+
+    Counted per address, so a stranger cannot lock the owner out by guessing.
+    """
+    since = datetime.now(timezone.utc) - timedelta(minutes=15)
+    if user.password_changed_at and user.password_changed_at > since:
+        since = user.password_changed_at
+    result = await db.execute(
+        select(func.count().filter(SecurityEvent.ip_address == ip_address), func.count())
+        .select_from(SecurityEvent)
+        .where(SecurityEvent.user_id == user.id, SecurityEvent.event_type == "failed_login", SecurityEvent.created_at > since)
+    )
+    return tuple(result.one())
+
+
+async def unlink_all_social_accounts(db: AsyncSession, user_id: int) -> None:
+    await db.execute(delete(SocialAccount).where(SocialAccount.user_id == user_id))
 
 
 # ── Social Account CRUD ─────────────────────────────────────────────────────
@@ -146,16 +157,12 @@ async def link_social_account(
     provider: str,
     provider_user_id: str,
     email: str | None = None,
-    access_token: str | None = None,
-    refresh_token: str | None = None,
 ) -> SocialAccount:
     account = SocialAccount(
         user_id=user_id,
         provider=provider,
         provider_user_id=provider_user_id,
         email=email,
-        access_token=access_token,
-        refresh_token=refresh_token,
     )
     db.add(account)
     await db.flush()
@@ -186,46 +193,6 @@ async def get_social_account_by_provider(
 
 
 # ── MFA CRUD ────────────────────────────────────────────────────────────────
-async def get_mfa_setup(db: AsyncSession, user_id: int) -> MFASetup | None:
-    result = await db.execute(
-        select(MFASetup).where(MFASetup.user_id == user_id, MFASetup.is_enabled.is_(True))
-    )
-    return result.scalars().first()
-
-
-async def create_mfa_setup(db: AsyncSession, user_id: int, method: str, secret: str) -> MFASetup:
-    setup = MFASetup(user_id=user_id, method=method, secret=secret)
-    db.add(setup)
-    await db.flush()
-    await db.refresh(setup)
-    return setup
-
-
-async def verify_mfa_setup(db: AsyncSession, setup_id: int) -> MFASetup | None:
-    result = await db.execute(select(MFASetup).where(MFASetup.id == setup_id))
-    setup = result.scalars().first()
-    if setup:
-        setup.is_verified = True
-        setup.is_enabled = True
-        await db.flush()
-    return setup
-
-
-async def disable_mfa(db: AsyncSession, user_id: int) -> None:
-    await db.execute(
-        update(MFASetup).where(MFASetup.user_id == user_id).values(is_enabled=False)
-    )
-    await db.flush()
-
-
-async def generate_recovery_codes(db: AsyncSession, user_id: int, count: int = 10) -> list[str]:
-    codes = [secrets.token_hex(4) for _ in range(count)]
-    for code in codes:
-        db.add(RecoveryCode(user_id=user_id, code_hash=hashlib.sha256(code.encode()).hexdigest()))
-    await db.flush()
-    return codes
-
-
 async def get_recovery_codes_remaining(db: AsyncSession, user_id: int) -> int:
     result = await db.execute(
         select(func.count()).select_from(RecoveryCode).where(
@@ -242,11 +209,13 @@ async def store_refresh_token(
     user_id: int,
     token_hash: str,
     expires_at: datetime,
+    session_id: int,
     device_info: str | None = None,
     ip_address: str | None = None,
 ) -> RefreshTokenRecord:
     record = RefreshTokenRecord(
         user_id=user_id,
+        session_id=session_id,
         token_hash=token_hash,
         expires_at=expires_at,
         device_info=device_info,
@@ -257,34 +226,26 @@ async def store_refresh_token(
     return record
 
 
-async def get_active_refresh_token(db: AsyncSession, token_hash: str) -> RefreshTokenRecord | None:
-    """Return the stored token only if it was issued by us, not revoked and not expired."""
+async def lock_refresh_token(db: AsyncSession, token_hash: str) -> RefreshTokenRecord | None:
+    """The stored token, used or not. Locked, so two requests cannot both swap it."""
     result = await db.execute(
-        select(RefreshTokenRecord).where(
-            RefreshTokenRecord.token_hash == token_hash,
-            RefreshTokenRecord.is_revoked.is_(False),
-        )
+        select(RefreshTokenRecord).where(RefreshTokenRecord.token_hash == token_hash)
+        .with_for_update().execution_options(populate_existing=True)
     )
-    record = result.scalars().first()
-    return None if record is None or is_past(record.expires_at) else record
+    return result.scalars().first()
 
 
-async def revoke_refresh_token(db: AsyncSession, token_hash: str) -> None:
-    await db.execute(
-        update(RefreshTokenRecord)
-        .where(RefreshTokenRecord.token_hash == token_hash)
-        .values(is_revoked=True, revoked_at=datetime.now(timezone.utc))
+async def end_all_sessions(db: AsyncSession, user_id: int, keep: int | None = None) -> None:
+    """Close every login of a user, except ``keep``."""
+    sessions = update(UserSession).where(UserSession.user_id == user_id, UserSession.is_active.is_(True))
+    tokens = update(RefreshTokenRecord).where(
+        RefreshTokenRecord.user_id == user_id, RefreshTokenRecord.is_revoked.is_(False),
     )
-    await db.flush()
-
-
-async def revoke_all_user_tokens(db: AsyncSession, user_id: int) -> None:
-    await db.execute(
-        update(RefreshTokenRecord)
-        .where(RefreshTokenRecord.user_id == user_id, RefreshTokenRecord.is_revoked.is_(False))
-        .values(is_revoked=True, revoked_at=datetime.now(timezone.utc))
-    )
-    await db.flush()
+    if keep is not None:
+        sessions = sessions.where(UserSession.id != keep)
+        tokens = tokens.where(RefreshTokenRecord.session_id.is_distinct_from(keep))
+    await db.execute(sessions.values(is_active=False))
+    await db.execute(tokens.values(is_revoked=True, revoked_at=datetime.now(timezone.utc)))
 
 
 # ── Session CRUD ────────────────────────────────────────────────────────────
@@ -298,6 +259,8 @@ async def create_session(
     os_name: str | None = None,
     ip_address: str | None = None,
     user_agent: str | None = None,
+    device_hash: str | None = None,
+    remember: bool = False,
 ) -> UserSession:
     session = UserSession(
         user_id=user_id,
@@ -308,6 +271,8 @@ async def create_session(
         os=os_name,
         ip_address=ip_address,
         user_agent=user_agent,
+        device_hash=device_hash,
+        remember=remember,
     )
     db.add(session)
     await db.flush()
@@ -315,34 +280,16 @@ async def create_session(
     return session
 
 
-async def get_user_sessions(db: AsyncSession, user_id: int) -> list[UserSession]:
+async def get_live_sessions(db: AsyncSession, user_id: int) -> list[UserSession]:
     result = await db.execute(
         select(UserSession)
-        .where(UserSession.user_id == user_id)
+        .where(
+            UserSession.user_id == user_id, UserSession.is_active.is_(True),
+            UserSession.expires_at > datetime.now(timezone.utc),
+        )
         .order_by(UserSession.last_activity_at.desc())
     )
     return list(result.scalars().all())
-
-
-async def revoke_session(db: AsyncSession, session_id: int, user_id: int) -> None:
-    await db.execute(
-        update(UserSession)
-        .where(UserSession.id == session_id, UserSession.user_id == user_id)
-        .values(is_active=False)
-    )
-    await db.flush()
-
-
-async def revoke_all_other_sessions(db: AsyncSession, user_id: int, current_session_id: int) -> None:
-    await db.execute(
-        update(UserSession)
-        .where(
-            UserSession.user_id == user_id,
-            UserSession.id != current_session_id,
-        )
-        .values(is_active=False)
-    )
-    await db.flush()
 
 
 # ── Audit Log CRUD ──────────────────────────────────────────────────────────
@@ -409,6 +356,7 @@ async def create_security_event(
     metadata: dict | None = None,
 ) -> SecurityEvent:
     event = SecurityEvent(
+        created_at=datetime.now(timezone.utc),  # the moment itself, not the start of the transaction
         user_id=user_id,
         event_type=event_type,
         severity=severity,
@@ -471,10 +419,9 @@ async def upsert_preferences(db: AsyncSession, user_id: int, **kwargs: Any) -> U
 
 
 # ── Role & Permission CRUD ──────────────────────────────────────────────────
-async def list_roles(db: AsyncSession, org_id: int | None = None) -> list[Role]:
+async def list_roles(db: AsyncSession, org_id: int) -> list[Role]:
     query = select(Role).options(selectinload(Role.permissions).selectinload(RolePermission.permission))
-    if org_id:
-        query = query.where((Role.org_id == org_id) | (Role.org_id.is_(None)))
+    query = query.where(Role.org_id == org_id)
     query = query.order_by(Role.name)
     result = await db.execute(query)
     return list(result.scalars().unique().all())
@@ -485,6 +432,7 @@ async def get_role_by_id(db: AsyncSession, role_id: int) -> Role | None:
         select(Role)
         .options(selectinload(Role.permissions).selectinload(RolePermission.permission))
         .where(Role.id == role_id)
+        .execution_options(populate_existing=True)
     )
     return result.scalars().first()
 
@@ -507,8 +455,7 @@ async def create_role(
             db.add(RolePermission(role_id=role.id, permission_id=pid))
         await db.flush()
 
-    await db.refresh(role)
-    return role
+    return await get_role_by_id(db, role.id)
 
 
 async def update_role(db: AsyncSession, role: Role, **kwargs: Any) -> Role:
@@ -523,8 +470,8 @@ async def update_role(db: AsyncSession, role: Role, **kwargs: Any) -> Role:
             db.add(RolePermission(role_id=role.id, permission_id=pid))
 
     await db.flush()
-    await db.refresh(role)
-    return role
+    db.expire(role)
+    return await get_role_by_id(db, role.id)
 
 
 async def delete_role(db: AsyncSession, role_id: int) -> None:
@@ -535,8 +482,22 @@ async def delete_role(db: AsyncSession, role_id: int) -> None:
 
 
 async def list_permissions(db: AsyncSession) -> list[Permission]:
-    result = await db.execute(select(Permission).order_by(Permission.resource, Permission.action))
-    return list(result.scalars().all())
+    """The permissions in app/core/permissions.py, added to the table when they are new."""
+    async def stored() -> dict[str, Permission]:
+        result = await db.execute(select(Permission).where(Permission.slug.in_(ORG_PERMISSIONS)))
+        return {p.slug: p for p in result.scalars()}
+
+    found = await stored()
+    missing = [slug for slug in ORG_PERMISSIONS if slug not in found]
+    if missing:
+        rows = [
+            {"slug": slug, "name": ORG_PERMISSIONS[slug], "description": ORG_PERMISSIONS[slug],
+             "resource": slug.split(".")[0], "action": slug.split(".")[1]}
+            for slug in missing
+        ]
+        await db.execute(insert(Permission).values(rows).on_conflict_do_nothing(index_elements=["slug"]))
+        found = await stored()
+    return [found[slug] for slug in ORG_PERMISSIONS]
 
 
 async def assign_role_to_user(
@@ -609,10 +570,16 @@ async def count_recent_invitations(db: AsyncSession, org_id: int) -> int:
     return result.scalar_one()
 
 
+async def cancel_invitations(
+    db: AsyncSession, org_id: int, emails: set[str] | None = None, invitation_id: int | None = None,
+) -> int:
+    query = update(Invitation).where(Invitation.org_id == org_id, Invitation.status == "pending")
+    query = query.where(Invitation.id == invitation_id) if invitation_id else query.where(func.lower(Invitation.email).in_(emails or ()))
+    return (await db.execute(query.values(status="canceled"))).rowcount
+
+
 async def get_invitation_by_token(db: AsyncSession, token: str) -> Invitation | None:
-    result = await db.execute(
-        select(Invitation).where(Invitation.token == token)
-    )
+    result = await db.execute(select(Invitation).where(Invitation.token == token).with_for_update())
     return result.scalars().first()
 
 
@@ -625,10 +592,10 @@ async def accept_invitation(db: AsyncSession, token: str, user_id: int) -> Invit
         await db.flush()
         return None
     invitee = await db.get(User, user_id)
-    if invitee is None or invitee.email.lower() != invitation.email.lower():
+    if invitee is None or not invitee.email or invitee.email != invitation.email.lower():
         return None
     already = await db.execute(
-        select(OrganizationMember.id).where(
+        select(OrganizationMember).where(
             OrganizationMember.org_id == invitation.org_id,
             OrganizationMember.user_id == user_id,
         )
@@ -637,6 +604,9 @@ async def accept_invitation(db: AsyncSession, token: str, user_id: int) -> Invit
         invitation.status = "accepted"
         await db.flush()
         return invitation
+
+    # The plan may have changed, or other people joined, since this was sent.
+    await ensure_seats(db, invitation.org_id, 1, count_invited=False)
 
     # Add user as org member
     member = OrganizationMember(
@@ -675,7 +645,10 @@ async def get_user_organizations(db: AsyncSession, user_id: int) -> list[Organiz
     result = await db.execute(
         select(Organization)
         .join(OrganizationMember)
-        .where(OrganizationMember.user_id == user_id)
+        .where(
+            OrganizationMember.user_id == user_id, OrganizationMember.status == "active", Organization.status == "active",
+        )
+        .order_by(OrganizationMember.id)
     )
     return list(result.scalars().all())
 
@@ -722,13 +695,14 @@ async def remove_org_member(db: AsyncSession, org_id: int, user_id: int) -> None
             OrganizationMember.user_id == user_id,
         )
     )
+    await db.execute(delete(UserRole).where(UserRole.org_id == org_id, UserRole.user_id == user_id))
     await db.flush()
 
 
-async def transfer_ownership(db: AsyncSession, org_id: int, current_owner_id: int, new_owner_id: int) -> None:
+async def transfer_ownership(db: AsyncSession, org_id: int, new_owner_id: int) -> None:
     await db.execute(
         update(OrganizationMember)
-        .where(OrganizationMember.org_id == org_id, OrganizationMember.user_id == current_owner_id)
+        .where(OrganizationMember.org_id == org_id, OrganizationMember.role == "owner")
         .values(role="admin")
     )
     await db.execute(
@@ -773,82 +747,3 @@ async def update_workspace(db: AsyncSession, ws: Workspace, **kwargs: Any) -> Wo
     await db.flush()
     await db.refresh(ws)
     return ws
-
-
-# ── Seed system roles & permissions ─────────────────────────────────────────
-SYSTEM_PERMISSIONS = [
-    ("read", "users", "Read user profiles"),
-    ("write", "users", "Update user profiles"),
-    ("create", "users", "Create new users"),
-    ("delete", "users", "Delete users"),
-    ("read", "organizations", "View organization details"),
-    ("write", "organizations", "Update organization settings"),
-    ("manage_billing", "organizations", "Manage billing settings"),
-    ("manage_users", "organizations", "Manage organization members"),
-    ("manage_modules", "organizations", "Manage module entitlements"),
-    ("manage_settings", "organizations", "Manage organization settings"),
-    ("read", "workspaces", "View workspaces"),
-    ("write", "workspaces", "Update workspaces"),
-    ("create", "workspaces", "Create workspaces"),
-    ("delete", "workspaces", "Delete workspaces"),
-    ("read", "roles", "View roles"),
-    ("write", "roles", "Update roles"),
-    ("create", "roles", "Create roles"),
-    ("delete", "roles", "Delete roles"),
-    ("export", "data", "Export data"),
-    ("import", "data", "Import data"),
-    ("approve", "content", "Approve content"),
-]
-
-SYSTEM_ROLES = [
-    ("Owner", "owner", "Full access to everything", True),
-    ("Super Admin", "super_admin", "Administrative access", True),
-    ("Organization Admin", "org_admin", "Manage organization settings and members", True),
-    ("Manager", "manager", "Manage teams and projects", True),
-    ("Marketing", "marketing", "Access marketing tools", True),
-    ("Sales", "sales", "Access sales tools", True),
-    ("Support", "support", "Access support tools", True),
-    ("Finance", "finance", "Access billing and finance", True),
-    ("Developer", "developer", "Access API and integrations", True),
-    ("Viewer", "viewer", "Read-only access", True),
-    ("Guest", "guest", "Limited read-only access", True),
-]
-
-
-async def seed_permissions(db: AsyncSession) -> list[Permission]:
-    """Create all system permissions if they don't exist."""
-    existing = await db.execute(select(Permission))
-    existing_slugs = {p.slug for p in existing.scalars().all()}
-
-    created = []
-    for action, resource, desc in SYSTEM_PERMISSIONS:
-        slug = f"{resource}.{action}"
-        if slug not in existing_slugs:
-            perm = Permission(name=f"{action.title()} {resource}", slug=slug, description=desc, resource=resource, action=action)
-            db.add(perm)
-            created.append(perm)
-
-    if created:
-        await db.flush()
-
-    result = await db.execute(select(Permission))
-    return list(result.scalars().all())
-
-
-async def seed_system_roles(db: AsyncSession) -> list[Role]:
-    """Create system roles if they don't exist."""
-    existing = await db.execute(select(Role).where(Role.is_system.is_(True)))
-    existing_slugs = {r.slug for r in existing.scalars().all()}
-
-    created = []
-    for name, slug, desc, is_sys in SYSTEM_ROLES:
-        if slug not in existing_slugs:
-            role = Role(name=name, slug=slug, description=desc, is_system=is_sys)
-            db.add(role)
-            created.append(role)
-
-    if created:
-        await db.flush()
-
-    result = await db.execute(select(Role).where(Role.is_system.is_(True)))
-    return list(result.scalars().all())

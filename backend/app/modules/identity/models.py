@@ -14,6 +14,7 @@ from sqlalchemy import (
     String,
     Text,
     JSON,
+    LargeBinary,
     UniqueConstraint,
     Index,
 )
@@ -103,6 +104,7 @@ class RefreshTokenRecord(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("user.id", ondelete="CASCADE"), nullable=False)
+    session_id = Column(Integer, ForeignKey("user_sessions.id", ondelete="CASCADE"), nullable=True, index=True)
     token_hash = Column(String(255), nullable=False, unique=True)
     device_info = Column(String(500), nullable=True)
     ip_address = Column(String(45), nullable=True)
@@ -127,6 +129,8 @@ class UserSession(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("user.id", ondelete="CASCADE"), nullable=False)
     session_token = Column(String(255), nullable=False, unique=True)
+    device_hash = Column(String(64), nullable=True)  # browser family + system the login belongs to
+    remember = Column(Boolean, nullable=False, default=False, server_default="false")
     device_type = Column(String(50), nullable=True)  # desktop, mobile, tablet
     browser = Column(String(100), nullable=True)
     os = Column(String(100), nullable=True)
@@ -171,6 +175,46 @@ class AuditLog(Base):
         Index("ix_audit_org", "org_id", "created_at"),
         Index("ix_audit_action", "action"),
     )
+
+
+# ── Platform staff ──────────────────────────────────────────────────────────
+class PlatformStaff(Base):
+    """Growthik sub-admins: staff who hold some platform permissions, chosen by a super admin."""
+
+    __tablename__ = "platform_staff"
+
+    user_id = Column(Integer, ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
+    permissions = Column(JSON, nullable=False, default=list)
+    granted_by = Column(Integer, ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    user = relationship("User", foreign_keys=[user_id])
+
+
+# ── Credits ─────────────────────────────────────────────────────────────────
+class CreditEntry(Base):
+    """Credits given to or used by an organization. The balance is the sum of the rows."""
+
+    __tablename__ = "credit_entries"
+
+    id = Column(Integer, primary_key=True)
+    org_id = Column(Integer, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
+    amount = Column(Integer, nullable=False)
+    reason = Column(String(100), nullable=False)
+    # One key can be paid once, whatever happens in parallel (e.g. "profile:42").
+    once_key = Column(String(100), nullable=True, unique=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+# ── Profile photo ───────────────────────────────────────────────────────────
+class UserAvatar(Base):
+    __tablename__ = "user_avatars"
+
+    user_id = Column(Integer, ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
+    key = Column(String(64), nullable=False, unique=True)  # unguessable address
+    content_type = Column(String(30), nullable=False)
+    data = Column(LargeBinary, nullable=False)
 
 
 # ── Security Event ──────────────────────────────────────────────────────────

@@ -15,12 +15,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import (
-    ADMIN_ROLES,
     ensure_org_access,
     get_current_active_superuser,
     get_current_active_user,
     get_current_org_id,
     get_membership,
+    org_with,
 )
 from app.database import get_db
 from app.modules.users.models import User
@@ -138,7 +138,7 @@ async def upsert_settings(
     db: AsyncSession = Depends(get_db),
 ):
     """Create or update module settings for an organization."""
-    await ensure_org_access(db, user, org_id, ADMIN_ROLES)
+    await ensure_org_access(db, user, org_id, "modules.manage")
     return await crud.upsert_module_settings(db, module_id, org_id, data, user.id)
 
 
@@ -148,7 +148,7 @@ async def create_activity(
     module_id: int,
     data: schemas.ModuleActivityCreate,
     user_id: int = Depends(get_current_user_id),
-    org_id: int = Depends(get_current_org_id),
+    org_id: int = Depends(org_with("campaigns.write")),
     db: AsyncSession = Depends(get_db),
 ):
     """Log a module activity."""
@@ -173,7 +173,7 @@ async def list_activities(
 async def create_notification(
     module_id: int,
     data: schemas.ModuleNotificationCreate,
-    org_id: int = Depends(get_current_org_id),
+    org_id: int = Depends(org_with("campaigns.write")),
     db: AsyncSession = Depends(get_db),
 ):
     """Create a module notification."""
@@ -240,7 +240,7 @@ async def upload_file(
     storage_path: str = Query(...),
     folder_id: Optional[int] = None,
     uploaded_by: int = Depends(get_current_user_id),
-    org_id: int = Depends(get_current_org_id),
+    org_id: int = Depends(org_with("campaigns.write")),
     db: AsyncSession = Depends(get_db),
 ):
     """Register an uploaded file."""
@@ -273,7 +273,7 @@ async def list_files(
 async def delete_file(
     module_id: int,
     file_id: int,
-    org_id: int = Depends(get_current_org_id),
+    org_id: int = Depends(org_with("campaigns.write")),
     db: AsyncSession = Depends(get_db),
 ):
     """Delete a module file."""
@@ -287,7 +287,7 @@ async def delete_file(
 async def create_folder(
     module_id: int,
     data: schemas.ModuleFileFolderCreate,
-    org_id: int = Depends(get_current_org_id),
+    org_id: int = Depends(org_with("campaigns.write")),
     db: AsyncSession = Depends(get_db),
 ):
     """Create a file folder."""
@@ -310,7 +310,7 @@ async def list_folders(
 async def delete_folder(
     module_id: int,
     folder_id: int,
-    org_id: int = Depends(get_current_org_id),
+    org_id: int = Depends(org_with("campaigns.write")),
     db: AsyncSession = Depends(get_db),
 ):
     """Delete a file folder."""

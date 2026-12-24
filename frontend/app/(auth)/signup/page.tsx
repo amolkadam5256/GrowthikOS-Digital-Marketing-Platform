@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { SocialButtons } from "@/components/auth/SocialButtons";
 import { signupUser } from "@/services/authService";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ export default function SignupPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [accountType, setAccountType] = useState<AccountType>("personal");
   const [orgName, setOrgName] = useState("");
@@ -46,7 +48,11 @@ export default function SignupPage() {
     setLoading(true);
     setError(null);
     try {
-      const result = await signupUser(email, password, name, {
+      const result = await signupUser({
+        email: email.trim() || undefined,
+        phone: phone.trim() || undefined,
+        password,
+        name,
         account_type: accountType,
         org_name: orgName || undefined,
       });
@@ -75,6 +81,8 @@ export default function SignupPage() {
       <p className="mb-6 mt-1 text-sm text-foreground/50">
         Join GrowthikOS to manage campaigns, reporting, and automation.
       </p>
+
+      <SocialButtons />
 
       {/* Account Type */}
       <div className="mb-4">
@@ -125,22 +133,33 @@ export default function SignupPage() {
           <label htmlFor="name" className="block text-sm font-medium text-foreground mb-1.5">Full name</label>
           <Input
             id="name" type="text" required value={name}
-            onChange={(e) => setName(e.target.value)} placeholder="John Doe"
+            onChange={(e) => setName(e.target.value)} placeholder="Your name"
           />
         </div>
 
         <div>
           <label htmlFor="email" className="block text-sm font-medium text-foreground mb-1.5">Work email</label>
           <Input
-            id="email" type="email" autoComplete="email" required value={email}
+            id="email" type="email" autoComplete="email" required={!phone.trim()} value={email}
             onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com"
           />
         </div>
 
         <div>
+          <label htmlFor="phone" className="block text-sm font-medium text-foreground mb-1.5">Mobile number</label>
+          <Input
+            id="phone" type="tel" autoComplete="tel" required={!email.trim()} value={phone} aria-describedby="phone-help"
+            onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210"
+          />
+          <p id="phone-help" className="mt-1 text-xs text-muted-foreground">
+            One of the two is enough. A forgotten password can only be reset by email.
+          </p>
+        </div>
+
+        <div>
           <label htmlFor="password" className="block text-sm font-medium text-foreground mb-1.5">Password</label>
           <Input
-            id="password" type="password" required minLength={8} value={password}
+            id="password" type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={password}
             onChange={(e) => setPassword(e.target.value)} placeholder="Minimum 8 characters"
           />
           {/* Password strength meter */}

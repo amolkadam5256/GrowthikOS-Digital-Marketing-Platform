@@ -22,14 +22,14 @@ import { ProfileMenu } from "@/components/dashboard/ProfileMenu";
 import { NotificationCenter } from "@/components/dashboard/NotificationCenter";
 import { OrganizationSwitcher } from "@/components/dashboard/OrganizationSwitcher";
 import { useSidebarStore } from "@/store/sidebarStore";
-import { useAuthStore } from "@/store";
+import { useAccessStore } from "@/store";
 
 export function GrowthikAppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   const { collapsed, mobileOpen, toggleCollapsed, setMobileOpen } =
     useSidebarStore();
-  const { user } = useAuthStore();
+  const isStaff = useAccessStore((state) => state.platform.length > 0);
 
   // Close mobile drawer on route change
   useEffect(() => {
@@ -37,7 +37,7 @@ export function GrowthikAppShell({ children }: { children: React.ReactNode }) {
   }, [pathname, setMobileOpen]);
 
   // Determine user role
-  const userRole: "user" | "admin" = user?.is_superuser ? "admin" : "user";
+  const userRole: "user" | "admin" = isStaff ? "admin" : "user";
 
   return (
     <div className="flex h-screen overflow-hidden bg-background text-foreground">
@@ -94,7 +94,7 @@ export function GrowthikAppShell({ children }: { children: React.ReactNode }) {
             {/* Left: Org switcher + Mobile menu + Breadcrumbs */}
             <div className="flex items-center gap-3 min-w-0">
               {/* Organization Switcher */}
-              <div className="hidden md:block border-r border-border pr-3">
+              <div className="md:border-r md:border-border md:pr-3">
                 <OrganizationSwitcher />
               </div>
 

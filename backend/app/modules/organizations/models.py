@@ -38,6 +38,14 @@ class Organization(Base):
     billing_address = Column(Text, nullable=True)
     tax_id = Column(String(100), nullable=True)
 
+    # ── Company facts (profile reminder) ────────────────────────────────────
+    industry = Column(String(100), nullable=True)
+    website = Column(String(255), nullable=True)
+    team_size = Column(String(30), nullable=True)
+    account_handlers = Column(Integer, nullable=True)  # people who will use GrowthikOS
+    marketing_budget = Column(String(30), nullable=True)  # monthly range
+    annual_revenue = Column(String(30), nullable=True)  # range
+
     # ── Settings ────────────────────────────────────────────────────────────
     settings = Column(JSON, nullable=True)  # arbitrary org-level settings
     max_members = Column(Integer, default=10)

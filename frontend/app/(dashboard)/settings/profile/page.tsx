@@ -2,8 +2,16 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useAuthStore } from "@/store";
-import { updateProfile, getPreferences, updatePreferences, type User, type Preferences } from "@/services/authService";
+import { CompanyForm } from "@/components/dashboard/CompanyForm";
+import { ProfileReminder } from "@/components/dashboard/ProfileReminder";
+import { readSocialResult } from "@/components/auth/SocialButtons";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useApi } from "@/hooks/useApi";
+import { useAuthStore, useOrgStore } from "@/store";
+import {
+  avatarUrl, getPreferences, getSocialAccounts, getSocialProviders, linkSocialAccount, resendVerification,
+  unlinkSocialAccount, updatePreferences, updateProfile, uploadAvatar, type Preferences,
+} from "@/services/authService";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +19,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 export default function ProfilePage() {
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
+  const org = useOrgStore((s) => s.currentOrg);
+  const [version, setVersion] = useState(0); // Reloads the reminder after a change.
+  const [failed, setFailed] = useState(false);
   const [form, setForm] = useState(() => ({
+    email: user?.email || "", birth_year: user?.birth_year?.toString() || "",
     name: user?.name || "", job_title: user?.job_title || "", department: user?.department || "",
     bio: user?.bio || "", phone: user?.phone || "", language: user?.language || "en", timezone: user?.timezone || "UTC",
   }));
@@ -21,21 +33,41 @@ export default function ProfilePage() {
 
   useEffect(() => {
     getPreferences().then(setPrefs).catch(() => {});
+    const result = readSocialResult(window.location.hash);
+    if (!result) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
+    setFailed(result.code !== "connected");
+    setMessage(result.text);
   }, []);
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const run = async (action: () => Promise<string>) => {
     setSaving(true);
     try {
-      const updated = await updateProfile(form);
-      setUser(updated);
-      setMessage("Profile updated successfully");
-      setTimeout(() => setMessage(""), 3000);
-    } catch {
-      setMessage("Failed to update profile");
-    } finally {
-      setSaving(false);
+      setMessage(await action());
+      setFailed(false);
+      setVersion((v) => v + 1);
+    } catch (err: unknown) {
+      setMessage(err instanceof Error ? err.message : "This did not work. Please try again.");
+      setFailed(true);
     }
+    setSaving(false);
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    const { email, birth_year, ...rest } = form;
+    void run(async () => {
+      setUser(await updateProfile({
+        ...rest, phone: rest.phone || null, birth_year: birth_year ? Number(birth_year) : null,
+        ...(!user?.email && email ? { email } : {}),
+      }));
+      return "Profile saved.";
+    });
+  };
+
+  const handlePhoto = (file?: File) => {
+    if (file) void run(async () => { setUser(await uploadAvatar(file)); return "Photo saved."; });
   };
 
   const handlePrefChange = async (key: string, value: unknown) => {
@@ -46,24 +78,49 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6">
       <div>
         <h1 className="heading-app text-foreground">Profile Settings</h1>
         <p className="text-sm text-foreground/50">Manage your personal information and preferences</p>
       </div>
 
       {message && (
-        <div className={`rounded-lg p-3 text-sm ${message.includes("success") ? "bg-primary/10 text-primary-400" : "bg-destructive/10 text-destructive-text"}`}>
+        <div className={`rounded-lg p-3 text-sm ${!failed ? "bg-primary/10 text-primary-400" : "bg-destructive/10 text-destructive-text"}`}>
           {message}
         </div>
       )}
+
+      <ProfileReminder key={version} showBalance />
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Profile Info */}
         <Card>
           <CardHeader><CardTitle>Personal Information</CardTitle></CardHeader>
           <CardContent>
+            <div className="mb-6 flex items-center gap-4">
+              <Avatar className="h-16 w-16">
+                <AvatarImage src={avatarUrl(user)} alt="Your photo" />
+                <AvatarFallback>{(user?.name || "?").charAt(0).toUpperCase()}</AvatarFallback>
+              </Avatar>
+              <label className="cursor-pointer text-sm font-semibold text-primary-400 focus-within:underline hover:underline">
+                {user?.avatar_url ? "Change photo" : "Add a photo"}
+                <input
+                  type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={saving}
+                  onChange={(e) => handlePhoto(e.target.files?.[0])}
+                />
+              </label>
+            </div>
             <form onSubmit={handleSave} className="space-y-4">
+              {!user?.email && (
+                <div>
+                  <label htmlFor="profile-email" className="block text-sm font-medium text-foreground mb-1">Email</label>
+                  <Input id="profile-email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="you@company.com" />
+                </div>
+              )}
+              <div>
+                <label htmlFor="birth-year" className="block text-sm font-medium text-foreground mb-1">Year of birth (optional)</label>
+                <Input id="birth-year" type="number" min={1920} max={2015} value={form.birth_year} onChange={(e) => setForm({ ...form, birth_year: e.target.value })} />
+              </div>
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1">Full Name</label>
                 <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Your name" />
@@ -90,8 +147,8 @@ export default function ProfilePage() {
                   placeholder="Tell us about yourself"
                 />
               </div>
-              <Button type="submit" disabled={saving} className="bg-primary hover:bg-primary-600 text-white">
-                {saving ? "Saving..." : "Save Changes"}
+              <Button type="submit" disabled={saving}>
+                {saving ? "Saving..." : "Save profile"}
               </Button>
             </form>
           </CardContent>
@@ -101,13 +158,31 @@ export default function ProfilePage() {
         <Card>
           <CardHeader><CardTitle>Account Information</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            <InfoRow label="Email" value={user?.email || ""} badge={user?.email_verified ? "Verified" : "Unverified"} />
+            {user?.email ? (
+              <>
+                <InfoRow label="Email" value={user.email} badge={user.email_verified ? "Verified" : "Unverified"} />
+                {!user.email_verified && (
+                  <Button variant="outline" size="sm" disabled={saving} onClick={() => run(async () => { await resendVerification(user.email!); return "We sent you a confirmation email."; })}>
+                    Send confirmation email
+                  </Button>
+                )}
+              </>
+            ) : null}
             <InfoRow label="Account Type" value={user?.account_type || "personal"} />
             <InfoRow label="Status" value={user?.status || "active"} />
             <InfoRow label="Member Since" value={user?.created_at ? new Date(user.created_at).toLocaleDateString() : ""} />
             <InfoRow label="Last Login" value={user?.last_login ? new Date(user.last_login).toLocaleString() : "Never"} />
           </CardContent>
         </Card>
+
+        {org && (
+          <Card className="lg:col-span-2">
+            <CardHeader><CardTitle>About {org.name}</CardTitle></CardHeader>
+            <CardContent><CompanyForm key={org.id} org={org} onSaved={() => setVersion((v) => v + 1)} /></CardContent>
+          </Card>
+        )}
+
+        <ConnectedAccounts run={run} busy={saving} />
 
         {/* Preferences */}
         <Card>
@@ -184,6 +259,40 @@ export default function ProfilePage() {
         </Card>
       </div>
     </div>
+  );
+}
+
+function ConnectedAccounts({ run, busy }: { run: (action: () => Promise<string>) => Promise<void>; busy: boolean }) {
+  const { data: providers } = useApi(getSocialProviders);
+  const { data: accounts, reload } = useApi(getSocialAccounts);
+  if (!providers?.length) return null;
+  return (
+    <Card>
+      <CardHeader><CardTitle>Sign in with</CardTitle></CardHeader>
+      <CardContent>
+        <ul className="divide-y divide-border">
+          {providers.map((provider) => {
+            const account = accounts?.find((a) => a.provider === provider.slug);
+            return (
+              <li key={provider.slug} className="flex items-center justify-between gap-3 py-3 text-sm">
+                <span className="min-w-0 truncate text-foreground">{provider.name}{account?.email && ` (${account.email})`}</span>
+                <Button
+                  variant="outline" size="sm" disabled={busy || !accounts}
+                  onClick={() => run(async () => {
+                    if (!account) { await linkSocialAccount(provider.slug); return "Opening..."; }
+                    await unlinkSocialAccount(provider.slug);
+                    reload();
+                    return `${provider.name} is disconnected.`;
+                  })}
+                >
+                  {account ? "Disconnect" : "Connect"}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }
 

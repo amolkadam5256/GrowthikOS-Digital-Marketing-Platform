@@ -7,6 +7,8 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, EmailStr
 
+from app.modules.identity.schemas import WebAddress
+
 
 # ─── Onboarding Progress ─────────────────────────────────────────────────────
 
@@ -199,8 +201,8 @@ class OrganizationSetupData(BaseModel):
     business_type: Optional[str] = None
     industry: Optional[str] = None
     company_size: Optional[str] = None
-    website: Optional[str] = None
-    logo_url: Optional[str] = None
+    website: WebAddress = None
+    logo_url: WebAddress = None
     primary_color: Optional[str] = None
     timezone: Optional[str] = None
     language: Optional[str] = None
@@ -211,7 +213,7 @@ class OrganizationSetupData(BaseModel):
 class WorkspaceSetupData(BaseModel):
     name: str
     description: Optional[str] = None
-    logo_url: Optional[str] = None
+    logo_url: WebAddress = None
     color: Optional[str] = None
 
 

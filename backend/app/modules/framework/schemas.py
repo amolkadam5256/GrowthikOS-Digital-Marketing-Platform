@@ -8,6 +8,8 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
+from app.modules.identity.schemas import Link
+
 
 # ── Module Registry ─────────────────────────────────────────────────────────
 class ModuleRegistryBase(BaseModel):
@@ -114,7 +116,7 @@ class ModuleNotificationBase(BaseModel):
     priority: str = "normal"
     title: str
     message: Optional[str] = None
-    action_url: Optional[str] = None
+    action_url: Link = None
     action_label: Optional[str] = None
 
 

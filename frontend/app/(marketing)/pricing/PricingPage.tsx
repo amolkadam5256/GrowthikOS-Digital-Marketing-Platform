@@ -12,12 +12,12 @@ const faqItems = [
   {
     question: "Can I switch plans later?",
     answer:
-      "Yes. You can upgrade or downgrade your plan at any time. Upgrades take effect immediately, and downgrades apply at the next billing cycle.",
+      "Yes. You can upgrade or downgrade your plan at any time. An upgrade starts when it is paid. After a downgrade, people above the new limit lose access until you upgrade again.",
   },
   {
     question: "Is there a free trial?",
     answer:
-      "Yes. All paid plans come with a 14-day free trial. No credit card required to start.",
+      "Yes. Every paid plan can be tried for 14 days, once per organization. No credit card required to start.",
   },
   {
     question: "What payment methods do you accept?",

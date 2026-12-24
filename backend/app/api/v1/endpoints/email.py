@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
-from app.core.dependencies import get_current_active_user
+from app.core.dependencies import current_org, get_current_active_user, marketing_access
 from app.modules.email import crud
 from app.modules.email.models import EmailList, EmailTemplate
 from app.modules.email.schemas import (
@@ -11,16 +11,12 @@ from app.modules.email.schemas import (
     EmailCampaignCreate, EmailCampaignInDB,
     EmailStats,
 )
-from app.modules.organizations.crud import get_user_organizations
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(marketing_access)])
 
 
 async def _get_org_id(current_user, db: AsyncSession) -> int:
-    orgs = await get_user_organizations(db, current_user.id)
-    if not orgs:
-        raise HTTPException(status_code=404, detail="No organization found for this user.")
-    return orgs[0].id
+    return await current_org(db, current_user)
 
 
 async def _ensure_own(db: AsyncSession, model, row_id: int | None, org_id: int) -> None:
@@ -72,8 +68,8 @@ async def create_email_list(
 @router.get("/contacts", response_model=list[EmailContactInDB])
 async def list_contacts(
     list_id: int | None = None,
-    skip: int = 0,
-    limit: int = 100,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=200),
     current_user=Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -136,8 +132,8 @@ async def create_template(
 
 @router.get("/campaigns", response_model=list[EmailCampaignInDB])
 async def list_campaigns(
-    skip: int = 0,
-    limit: int = 50,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
     current_user=Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):

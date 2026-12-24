@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     # ── Security ──────────────────────────────────────────────────────────────
     SECRET_KEY: str = ""
     ALLOWED_ORIGINS: str | list[str] = ["http://localhost:3000"]
+    # How many of our own proxies (load balancer, CDN) add to X-Forwarded-For.
+    TRUSTED_PROXY_COUNT: int = 0
+    RATE_LIMIT_ENABLED: bool = True
 
     @field_validator("ALLOWED_ORIGINS", mode="before")
     @classmethod
@@ -77,6 +80,18 @@ class Settings(BaseSettings):
     # ── Frontend ──────────────────────────────────────────────────────────────
     FRONTEND_URL: str = ""
 
+    # ── Social login ──────────────────────────────────────────────────────────
+    # Public address of this API, e.g. https://os.growthikmedia.com
+    API_PUBLIC_URL: str = "http://localhost:8000"
+    GOOGLE_CLIENT_ID: str = ""
+    GOOGLE_CLIENT_SECRET: str = ""
+    MICROSOFT_CLIENT_ID: str = ""
+    MICROSOFT_CLIENT_SECRET: str = ""
+    FACEBOOK_CLIENT_ID: str = ""
+    FACEBOOK_CLIENT_SECRET: str = ""
+    GITHUB_CLIENT_ID: str = ""
+    GITHUB_CLIENT_SECRET: str = ""
+
     @model_validator(mode="after")
     def require_secret_key(self) -> "Settings":
         """An empty or short key would let anyone forge login tokens."""
@@ -86,6 +101,8 @@ class Settings(BaseSettings):
             raise ValueError("SECRET_KEY must be at least 32 characters outside development.")
         if self.ENVIRONMENT != "development" and self.SMTP_HOST and self.SMTP_SECURITY == "none":
             raise ValueError("SMTP_SECURITY must be starttls or ssl outside development.")
+        if self.ENVIRONMENT != "development" and (self.DEBUG or "*" in self.ALLOWED_ORIGINS):
+            raise ValueError("Outside development, set DEBUG=false and list exact ALLOWED_ORIGINS.")
         return self
 
     @property

@@ -3,6 +3,8 @@
 from __future__ import annotations
 from typing import Optional, Any
 from pydantic import BaseModel
+
+from app.modules.identity.schemas import Link
 from datetime import datetime
 
 
@@ -89,7 +91,7 @@ class NotificationCreate(BaseModel):
     type: str = "info"
     title: str
     message: str
-    action_url: Optional[str] = None
+    action_url: Link = None
 
 
 class NotificationInDB(BaseModel):

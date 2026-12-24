@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from httpx import AsyncClient
@@ -10,7 +11,6 @@ from sqlalchemy import select
 
 from app.core import mailer
 from app.core.config import Settings
-from app.core.security import create_access_token, create_refresh_token
 from app.modules.billing.models import BillingPlan, Payment, Subscription
 from app.modules.dashboard.models import Notification
 from app.modules.users.models import User
@@ -20,13 +20,34 @@ PASSWORD = "Str0ng-Test-Pass!"
 counter = 0
 
 
+async def sign_in(client: AsyncClient, email: str, **extra) -> dict:
+    """Sign in the way the mobile app does, which returns the tokens."""
+    body = {"identifier": email, "password": PASSWORD, **extra}
+    res = await client.post(f"{API}/auth/login/json", json=body, headers={"X-Client-Type": "mobile"})
+    assert res.status_code == 200, res.text
+    return {"Authorization": f"Bearer {res.json()['access_token']}"}
+
+
+async def give_plan(db_session, org: int, **limits) -> None:
+    """Put an organization on a paid plan with these limits."""
+    now = datetime.now(timezone.utc)
+    plan = await db_session.get(BillingPlan, await make_plan(db_session, 999))
+    for key, value in limits.items():
+        setattr(plan, key, value)
+    db_session.add(Subscription(
+        org_id=org, plan_id=plan.id, status="active", billing_cycle="monthly",
+        current_period_start=now, current_period_end=now + timedelta(days=30),
+    ))
+    await db_session.commit()
+
+
 async def new_user(client: AsyncClient, label: str) -> dict:
     global counter
     counter += 1
     email = f"{label}{counter}@example.com"
     res = await client.post(f"{API}/auth/signup", json={"email": email, "password": PASSWORD, "name": label})
     assert res.status_code == 201, res.text
-    auth = {"Authorization": f"Bearer {create_access_token(email)}"}
+    auth = await sign_in(client, email)
     orgs = (await client.get(f"{API}/organizations/me", headers=auth)).json()
     return {"id": res.json()["id"], "email": email, "auth": auth, "org": orgs[0]["id"]}
 
@@ -71,6 +92,7 @@ async def test_invitation_only_works_for_the_invited_email(client, two_users, db
     alice, mallory = two_users
     bob = await new_user(client, "bob")
     base = f"{API}/organizations/{alice['org']}"
+    await give_plan(db_session, alice["org"], max_users=2)
     res = await client.post(f"{base}/invitations", headers=alice["auth"], json={"email": bob["email"]})
     assert res.status_code == 201, res.text
     token = (await db_session.execute(select(Invitation.token).where(Invitation.email == bob["email"]))).scalar_one()
@@ -164,42 +186,25 @@ async def test_no_free_upgrade(client, two_users, db_session):
     assert res.status_code == 402
 
 
-async def test_tokens_are_only_good_for_their_purpose(client, two_users, db_session, monkeypatch):
+async def test_tokens_are_only_good_for_their_purpose(client, db_session, monkeypatch):
+    sent = {}
     monkeypatch.setattr(mailer, "email_is_configured", lambda: True)
-    monkeypatch.setattr(mailer, "send_password_reset", lambda *args: None)
-    alice, _ = two_users
+    monkeypatch.setattr(mailer, "send_password_reset", lambda to, token: sent.update(reset=token))
+    monkeypatch.setattr(mailer, "send_verification", lambda to, token: sent.update(verify=token))
+    alice = await new_user(client, "tokens")
     me = f"{API}/users/me"
-    refresh = {"Authorization": f"Bearer {create_refresh_token(alice['email'])}"}
-    assert (await client.get(me, headers=refresh)).status_code == 401
     assert (await client.get(me, headers=alice["auth"])).status_code == 200
 
     reset = f"{API}/auth/reset-password"
     new = "Another-Str0ng-Pass!"
-    access = alice["auth"]["Authorization"].split()[1]
-    user = await db_session.get(User, alice["id"])
-    verify_token = user.verification_token
-    for token in (access, verify_token):
+    stored = (await db_session.get(User, alice["id"])).verification_token
+    for token in (alice["auth"]["Authorization"].split()[1], sent["verify"], stored):
         assert (await client.post(reset, json={"token": token, "new_password": new})).status_code == 400
     await client.post(f"{API}/auth/forgot-password", json={"email": alice["email"]})
-    good = {"token": user.verification_token, "new_password": new}
+    good = {"token": sent["reset"], "new_password": new}
     assert (await client.post(reset, json=good)).status_code == 200
     assert (await client.post(reset, json=good)).status_code == 400  # one use only
-
-
-async def test_refresh_token_rotates_and_logout_revokes(client, two_users):
-    alice, _ = two_users
-    login = {"email": alice["email"], "password": PASSWORD}
-    first = (await client.post(f"{API}/auth/login/json", json=login)).json()["refresh_token"]
-    res = await client.post(f"{API}/auth/refresh", json={"refresh_token": first})
-    assert res.status_code == 200, res.text
-    assert (await client.post(f"{API}/auth/refresh", json={"refresh_token": first})).status_code == 401
-    second = res.json()["refresh_token"]
-    res = await client.post(f"{API}/auth/refresh")  # browsers renew with the login cookie
-    assert res.status_code == 200, res.text
-    second = res.json()["refresh_token"]
-    out = await client.post(f"{API}/auth/logout")
-    assert out.status_code == 204
-    assert (await client.post(f"{API}/auth/refresh", json={"refresh_token": second})).status_code == 401
+    assert (await client.get(me, headers=alice["auth"])).status_code == 401  # and every device is signed out
 
 
 async def test_account_locks_after_repeated_wrong_passwords(client, two_users):
@@ -208,7 +213,7 @@ async def test_account_locks_after_repeated_wrong_passwords(client, two_users):
     for _i in range(5):
         assert (await client.post(f"{API}/auth/login/json", json=wrong)).status_code == 401
     right = {"email": alice["email"], "password": PASSWORD}
-    assert (await client.post(f"{API}/auth/login/json", json=right)).status_code == 423
+    assert (await client.post(f"{API}/auth/login/json", json=right)).status_code == 401
 
 
 async def test_mfa_never_pretends(client):

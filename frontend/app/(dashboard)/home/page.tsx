@@ -4,6 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowRight, CreditCard, Mail, MessageCircle, Settings, UserPlus, Users } from "lucide-react";
+import { ProfileReminder } from "@/components/dashboard/ProfileReminder";
 import { LiveStats } from "@/components/dashboard/LiveStats";
 import { ErrorNote } from "@/components/shared/ErrorNote";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6">
+      <ProfileReminder />
       <OnboardingChecklist />
 
       <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 md:flex-row md:items-center md:justify-between">

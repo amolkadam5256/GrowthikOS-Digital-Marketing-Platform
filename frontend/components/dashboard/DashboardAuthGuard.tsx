@@ -1,104 +1,108 @@
 "use client";
 
-import { useEffect, useState, type PropsWithChildren } from "react";
+import { useCallback, useEffect, useState, type PropsWithChildren } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { useAuthStore, useOnboardingStore, useOrgStore } from "@/store";
-import { getCurrentUser, getUserOrganizations, logoutUser } from "@/services/authService";
+import { Button } from "@/components/ui/button";
+import { useAccessStore, useAuthStore, useOnboardingStore, useOrgStore } from "@/store";
+import { adminService } from "@/services/adminService";
+import { ApiError, SIGNED_OUT } from "@/services/api";
+import { clearLocalAccount, getCurrentUser, getOrganizationAccess, getUserOrganizations, logoutUser } from "@/services/authService";
 import * as onboardingApi from "@/services/onboardingService";
 
+type State = "checking" | "ready" | "offline" | { blocked: string };
+
+/**
+ * Nothing of the workspace is drawn before the server confirms the login.
+ * A copied link in another browser therefore ends on the sign-in page.
+ */
 export default function DashboardAuthGuard({ children }: PropsWithChildren) {
   const router = useRouter();
   const pathname = usePathname();
-  const user = useAuthStore((state) => state.user);
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  const setUser = useAuthStore((state) => state.setUser);
-  const { isCompleted, skipped, setProgress } = useOnboardingStore();
+  const [state, setState] = useState<State>("checking");
 
-  const allowLocalAuth =
-    process.env.NODE_ENV !== "production" &&
-    (isAuthenticated || Boolean(user));
+  const leave = useCallback(() => {
+    clearLocalAccount();
+    // A full page load, so no data of the old login stays in memory.
+    window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+  }, []);
 
-  // The saved login is restored after the first render, so readiness is derived
-  // from the store and not fixed by the initial value.
-  const [sessionValid, setSessionValid] = useState(false);
-  const ready = allowLocalAuth || sessionValid;
-  const onboardingRoute = pathname === "/onboarding";
-
-  useEffect(() => {
-    if (allowLocalAuth && !isAuthenticated && user) setUser(user);
-  }, [allowLocalAuth, isAuthenticated, setUser, user]);
-
-  // Check the session once. `user` must stay out of the dependencies: the check
-  // stores a new user object, which would start the check again without end.
-  useEffect(() => {
-    if (ready) return;
-
-    let cancelled = false;
-
-    async function validateSession() {
-      try {
-        const currentUser = await getCurrentUser();
-        if (!cancelled) {
-          setUser(currentUser);
-          setSessionValid(true);
-        }
-      } catch {
-        if (!cancelled) {
-          logoutUser();
-          router.replace("/login");
-        }
-      }
+  const check = useCallback(async () => {
+    try {
+      const [user, orgs] = await Promise.all([getCurrentUser(), getUserOrganizations()]);
+      useAuthStore.getState().setUser(user);
+      const { currentOrg, setCurrentOrg, setOrganizations } = useOrgStore.getState();
+      const org = orgs.find((one) => one.id === currentOrg?.id) ?? orgs[0] ?? null;
+      setOrganizations(orgs);
+      setCurrentOrg(org);
+      if (!org) return setState({ blocked: "No active organization is connected to this account." });
+      const { setAccess, setPlatform } = useAccessStore.getState();
+      adminService.me().then((me) => setPlatform(me.permissions, me.is_superuser), () => {});
+      setAccess(await getOrganizationAccess(org.id));
+      setState("ready");
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) return leave();
+      if (error instanceof ApiError && error.status < 500) return setState({ blocked: error.message });
+      setState("offline");
     }
+  }, [leave]);
 
-    validateSession();
-    return () => {
-      cancelled = true;
+  useEffect(() => {
+    // Signing out in one tab signs out the others, too.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === "growthikos-auth" && !event.newValue) leave();
     };
-  }, [ready, router, setUser]);
+    window.addEventListener(SIGNED_OUT, leave);
+    window.addEventListener("storage", onStorage);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the state changes only after the server answered
+    void check();
+    return () => {
+      window.removeEventListener(SIGNED_OUT, leave);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [check, leave]);
 
-  // Team and organization pages work on the current organization.
-  const userId = user?.id;
+  // First visit: open the setup guide.
+  const { isCompleted, skipped, setProgress } = useOnboardingStore();
   useEffect(() => {
-    if (!ready || !userId) return;
-    getUserOrganizations().then(
-      (orgs) => {
-        const { currentOrg, setCurrentOrg, setOrganizations } = useOrgStore.getState();
-        setOrganizations(orgs);
-        setCurrentOrg(orgs.find((org) => org.id === currentOrg?.id) ?? orgs[0] ?? null);
-      },
-      () => {}, // Offline: keep what was saved.
-    );
-  }, [ready, userId]);
-
-  // First-login detection: redirect to onboarding if not completed
-  useEffect(() => {
-    if (!ready || !user || onboardingRoute) return;
-    if (isCompleted || skipped) return;
-
-    async function checkOnboarding() {
-      try {
-        const progress = await onboardingApi.getProgress();
+    if (state !== "ready" || isCompleted || skipped || pathname === "/onboarding") return;
+    onboardingApi.getProgress().then(
+      (progress) => {
         setProgress(progress);
-        if (!progress.is_completed && !progress.skipped && progress.current_step === 0) {
-          router.replace("/onboarding");
-        }
-      } catch {
-        // Backend may not be available; skip redirect
-      }
-    }
-    checkOnboarding();
-  }, [ready, user, isCompleted, skipped, onboardingRoute, router, setProgress]);
+        if (!progress.is_completed && !progress.skipped && progress.current_step === 0) router.replace("/onboarding");
+      },
+      () => {},
+    );
+  }, [state, isCompleted, skipped, pathname, router, setProgress]);
 
-  if (!ready) {
+  if (state === "ready") return <>{children}</>;
+  if (state === "checking") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background text-foreground">
-        <div className="rounded-2xl border border-border bg-card p-8 text-center shadow-2xl">
-          <p className="text-lg font-semibold">Checking authentication...</p>
-          <p className="mt-2 text-sm text-muted-foreground">Redirecting to login if your session is missing.</p>
-        </div>
+      <div className="flex min-h-screen items-center justify-center bg-background" role="status" aria-label="Opening your workspace">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-primary motion-reduce:animate-none" />
       </div>
     );
   }
+  return <Notice state={state} retry={check} />;
+}
 
-  return <>{children}</>;
+function Notice({ state, retry }: { state: "offline" | { blocked: string }; retry: () => void }) {
+  const { currentOrg, organizations, setCurrentOrg } = useOrgStore();
+  const others = organizations.filter((org) => org.id !== currentOrg?.id);
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background p-4 text-foreground">
+      <div className="w-full max-w-md space-y-4 rounded-xl border border-border bg-card p-8 text-center">
+        <h1 className="heading-card">{state === "offline" ? "The server cannot be reached" : "This workspace is not open to you"}</h1>
+        <p className="text-sm text-muted-foreground">
+          {state === "offline" ? "Check your internet connection, then try again." : state.blocked}
+        </p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button onClick={retry}>Try again</Button>
+          {state !== "offline" && others.map((org) => (
+            <Button key={org.id} variant="outline" onClick={() => { setCurrentOrg(org); retry(); }}>Open {org.name}</Button>
+          ))}
+          <Button variant="ghost" onClick={() => void logoutUser()}>Sign out</Button>
+        </div>
+      </div>
+    </div>
+  );
 }

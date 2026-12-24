@@ -320,43 +320,6 @@ export async function getTemplates(): Promise<WorkspaceTemplate[]> {
   return apiFetch<WorkspaceTemplate[]>("/api/v1/onboarding/templates");
 }
 
-// ─── Invitations ────────────────────────────────────────────────────────────
-
-export async function getInvitations(): Promise<TeamInvitation[]> {
-  return apiFetch<TeamInvitation[]>("/api/v1/onboarding/invitations");
-}
-
-export async function createInvitation(
-  email: string,
-  role = "member",
-): Promise<TeamInvitation> {
-  return apiFetch<TeamInvitation>("/api/v1/onboarding/invitations", {
-    method: "POST",
-    body: JSON.stringify({ email, role }),
-  });
-}
-
-export async function bulkCreateInvitations(
-  invitations: { email: string; role: string }[],
-): Promise<TeamInvitation[]> {
-  return apiFetch<TeamInvitation[]>("/api/v1/onboarding/invitations/bulk", {
-    method: "POST",
-    body: JSON.stringify({ invitations }),
-  });
-}
-
-export async function resendInvitation(id: number): Promise<TeamInvitation> {
-  return apiFetch<TeamInvitation>(`/api/v1/onboarding/invitations/${id}/resend`, {
-    method: "POST",
-  });
-}
-
-export async function cancelInvitation(id: number): Promise<TeamInvitation> {
-  return apiFetch<TeamInvitation>(`/api/v1/onboarding/invitations/${id}/cancel`, {
-    method: "POST",
-  });
-}
-
 // ─── Overview ───────────────────────────────────────────────────────────────
 
 export async function getOverview(): Promise<OnboardingOverview> {

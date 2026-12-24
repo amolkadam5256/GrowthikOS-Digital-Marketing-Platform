@@ -101,6 +101,13 @@ export function MarketingFooter() {
                   {company.email}
                 </a>
               </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-2 pt-2">
+                {company.social.map((profile) => (
+                  <a key={profile.href} href={profile.href} target="_blank" rel="noopener noreferrer" className="transition hover:text-foreground">
+                    {profile.label}
+                  </a>
+                ))}
+              </div>
             </div>
           </div>
 

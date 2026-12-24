@@ -15,5 +15,4 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
         process_time = time.time() - start_time
         # Path only: query strings can hold tokens or personal data.
         logger.info("%s %s %s %.0fms", request.method, request.url.path, response.status_code, process_time * 1000)
-        response.headers["X-Process-Time"] = str(process_time)
         return response

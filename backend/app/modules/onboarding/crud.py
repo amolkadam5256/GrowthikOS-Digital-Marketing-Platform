@@ -67,9 +67,7 @@ async def update_progress(
 
 
 async def advance_step(db: AsyncSession, user_id: int, step: int, completed: bool = True) -> OnboardingProgress | None:
-    progress = await get_progress(db, user_id)
-    if not progress:
-        return None
+    progress = await get_progress(db, user_id) or await create_progress(db, user_id)
     progress.current_step = step
     flags = dict(progress.step_flags or {})  # a new dict, or the change is not saved
     step_names = ["welcome", "org_setup", "workspace", "team_invite", "module_selection", "config", "sample_data", "tour"]

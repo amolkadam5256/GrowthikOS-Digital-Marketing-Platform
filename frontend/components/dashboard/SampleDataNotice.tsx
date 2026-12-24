@@ -9,7 +9,6 @@ import { Info } from "lucide-react";
  */
 const sampleScreens = [
   "/tools",
-  "/dashboard/admin",
   "/dashboard/module",
   "/dashboard/overview",
 ];

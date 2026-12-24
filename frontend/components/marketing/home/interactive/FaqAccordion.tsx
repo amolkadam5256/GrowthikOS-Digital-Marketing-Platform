@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { faqItems } from "../data";
+import { productFaq } from "@/lib/faq";
 
 export function FaqAccordion() {
   const [openIndex, setOpenIndex] = useState(0);
 
   return (
     <div className="border-t border-border">
-      {faqItems.map((item, index) => {
+      {productFaq.map((item, index) => {
         const isOpen = openIndex === index;
 
         return (
@@ -41,11 +41,9 @@ export function FaqAccordion() {
               </span>
             </button>
 
-            {isOpen ? (
-              <p className="max-w-3xl px-12 pb-7 text-sm leading-7 text-muted-foreground">
-                {item.answer}
-              </p>
-            ) : null}
+            <p hidden={!isOpen} className="max-w-3xl px-12 pb-7 text-sm leading-7 text-muted-foreground">
+              {item.answer}
+            </p>
           </div>
         );
       })}

@@ -1,15 +1,17 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { getSecurityDashboard, getSessions, revokeSession, changePassword, getMFAStatus, type SecurityDashboard, type Session } from "@/services/authService";
+import { getSecurityDashboard, getSessions, revokeSession, revokeOtherSessions, changePassword, type SecurityDashboard, type Session } from "@/services/authService";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAuthStore } from "@/store";
 
 export default function SecurityPage() {
   const [dashboard, setDashboard] = useState<SecurityDashboard | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loading, setLoading] = useState(true);
+  const hasPassword = useAuthStore((state) => state.user?.has_password !== false);
   const [changePw, setChangePw] = useState({ current: "", new1: "", new2: "" });
   const [pwMsg, setPwMsg] = useState("");
   const [pwLoading, setPwLoading] = useState(false);
@@ -33,7 +35,8 @@ export default function SecurityPage() {
       await changePassword(changePw.current, changePw.new1);
       setPwMsg("Password changed successfully");
       setChangePw({ current: "", new1: "", new2: "" });
-    } catch { setPwMsg("Failed to change password"); }
+      setSessions((prev) => prev.filter((s) => s.is_current));
+    } catch (err: unknown) { setPwMsg(err instanceof Error ? err.message : "Could not change the password."); }
     finally { setPwLoading(false); }
   };
 
@@ -63,10 +66,12 @@ export default function SecurityPage() {
           <CardContent>
             <form onSubmit={handleChangePassword} className="space-y-4">
               {pwMsg && <div className={`rounded-lg p-3 text-sm ${pwMsg.includes("success") ? "bg-primary/10 text-primary-400" : "bg-destructive/10 text-destructive-text"}`}>{pwMsg}</div>}
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1">Current Password</label>
-                <Input type="password" value={changePw.current} onChange={(e) => setChangePw({ ...changePw, current: e.target.value })} required />
-              </div>
+              {hasPassword && (
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-1">Current Password</label>
+                  <Input type="password" autoComplete="current-password" value={changePw.current} onChange={(e) => setChangePw({ ...changePw, current: e.target.value })} required />
+                </div>
+              )}
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1">New Password</label>
                 <Input type="password" value={changePw.new1} onChange={(e) => setChangePw({ ...changePw, new1: e.target.value })} required minLength={8} />
@@ -109,7 +114,19 @@ export default function SecurityPage() {
 
       {/* Active Sessions */}
       <Card>
-        <CardHeader><CardTitle>Active Sessions</CardTitle></CardHeader>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>Signed-in devices</CardTitle>
+            {sessions.length > 1 && (
+              <Button
+                variant="outline" size="sm"
+                onClick={async () => { await revokeOtherSessions(); setSessions((prev) => prev.filter((s) => s.is_current)); }}
+              >
+                Sign out all other devices
+              </Button>
+            )}
+          </div>
+        </CardHeader>
         <CardContent>
           <div className="space-y-3">
             {sessions.length === 0 ? (
@@ -121,16 +138,16 @@ export default function SecurityPage() {
                     <div className={`h-3 w-3 rounded-full ${session.is_active ? "bg-primary" : "bg-muted"}`} />
                     <div>
                       <p className="text-sm font-medium text-foreground">
-                        {session.browser || "Unknown Browser"} on {session.os || "Unknown OS"}
+                        {session.browser || "Unknown Browser"} on {session.os || "Unknown OS"}{session.is_current && " (this device)"}
                       </p>
                       <p className="text-xs text-foreground/50">
                         {session.ip_address || "Unknown IP"} · {session.device_type || "desktop"} · Last active: {new Date(session.last_activity_at).toLocaleString()}
                       </p>
                     </div>
                   </div>
-                  {session.is_active && (
+                  {!session.is_current && (
                     <Button variant="ghost" size="sm" onClick={() => handleRevoke(session.id)} className="text-destructive-text hover:text-destructive-text">
-                      Revoke
+                      Sign out
                     </Button>
                   )}
                 </div>

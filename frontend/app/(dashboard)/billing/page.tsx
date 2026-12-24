@@ -7,18 +7,24 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useApi } from "@/hooks/useApi";
+import { whatsappLink } from "@/lib/company";
 import { formatINR } from "@/lib/pricing";
-import { getUserOrganizations } from "@/services/authService";
 import { billingDashboard, billingPlans, invoices, subscriptions, type BillingPlan } from "@/services/billingService";
+import { getOrganizationAccess } from "@/services/authService";
+import { useAccessStore, useCan, useOrgStore } from "@/store";
 
 const load = async () => {
-  const [overview, plans, invoiceList, orgs] = await Promise.all([
+  const [overview, plans, invoiceList] = await Promise.all([
     billingDashboard.get(),
     billingPlans.list(),
     invoices.list(),
-    getUserOrganizations(),
   ]);
-  return { overview, plans, invoiceList, org: orgs[0] };
+  const { subscription } = overview;
+  // Trials and cancelled plans count until their last day.
+  const end = subscription?.status === "trialing" ? subscription.trial_end : subscription?.current_period_end;
+  const live = !!subscription && (["active", "past_due", "paused"].includes(subscription.status)
+    || (["trialing", "canceled"].includes(subscription.status) && !!end && new Date(end).getTime() > Date.now()));
+  return { overview, plans, invoiceList, live, end };
 };
 
 const usageLabels: Record<string, string> = {
@@ -33,6 +39,9 @@ const date = (value?: string | null) =>
 
 export default function BillingPage() {
   const { data, error, loading, reload } = useApi(load);
+  const orgId = useOrgStore((state) => state.currentOrg?.id);
+  const canManage = useCan("billing.manage");
+  const setAccess = useAccessStore((state) => state.setAccess);
   const [yearly, setYearly] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -51,7 +60,7 @@ export default function BillingPage() {
   };
 
   const subscription = data?.overview.subscription ?? null;
-  const live = subscription !== null && subscription.status !== "canceled";
+  const live = data?.live ?? false;
   const currentPlan = live ? data?.overview.current_plan : null;
 
   const handleCancel = () => {
@@ -72,8 +81,8 @@ export default function BillingPage() {
           <section className="grid gap-4 sm:grid-cols-3">
             <StatCard
               label="Current plan"
-              value={currentPlan?.name ?? "No plan"}
-              detail={live ? `${subscription.status}, until ${date(subscription.current_period_end)}` : "Pick a plan below"}
+              value={currentPlan?.name ?? "Free"}
+              detail={live && subscription ? `${subscription.status}, until ${date(data.end)}` : "1 person, 1 device"}
             />
             <StatCard label="Paid so far" value={formatINR(data.overview.total_spent)} />
             <StatCard label="Amount due" value={formatINR(data.overview.outstanding_amount)} />
@@ -110,7 +119,10 @@ export default function BillingPage() {
               </div>
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
-              Online payment is not connected yet, so paid plans cannot be bought here.
+              Try one paid plan free for 14 days. Online payment is not connected yet, so to buy a plan{" "}
+              <a className="font-semibold text-primary-400 hover:underline" target="_blank" rel="noopener noreferrer" href={whatsappLink("I want to buy a GrowthikOS plan.")}>
+                write to us on WhatsApp
+              </a>.
             </p>
             {data.plans.length === 0 ? (
               <EmptyState className="py-10" title="No plans have been added yet" />
@@ -121,10 +133,13 @@ export default function BillingPage() {
                     key={plan.id}
                     plan={plan}
                     yearly={yearly}
-                    current={currentPlan?.id === plan.id}
+                    current={currentPlan ? currentPlan.id === plan.id : plan.slug === "free"}
                     onChoose={
-                      !live && data.org && plan.price_monthly === 0 && plan.price_yearly === 0
-                        ? () => run(() => subscriptions.create({ org_id: data.org.id, plan_id: plan.id }))
+                      canManage && orgId && data.overview.trial_available && plan.is_trial
+                        ? () => run(async () => {
+                            await subscriptions.create({ org_id: orgId, plan_id: plan.id, billing_cycle: yearly ? "yearly" : "monthly" });
+                            setAccess(await getOrganizationAccess(orgId));
+                          })
                         : undefined
                     }
                     busy={busy}
@@ -132,7 +147,7 @@ export default function BillingPage() {
                 ))}
               </div>
             )}
-            {live && (
+            {live && canManage && subscription?.status !== "canceled" && (
               <Button className="mt-4" size="sm" variant="outline" disabled={busy} onClick={handleCancel}>Cancel plan</Button>
             )}
           </section>
@@ -188,12 +203,14 @@ function PlanCard({ plan, yearly, current, onChoose, busy }: {
       </p>
       <p className="mt-2 text-sm text-muted-foreground">{plan.description}</p>
       <ul className="mb-5 mt-4 space-y-1 text-sm text-muted-foreground">
+        <li>{plan.max_users} {plan.max_users === 1 ? "person" : "people"}, {plan.max_devices_per_user} {plan.max_devices_per_user === 1 ? "device" : "devices"} each</li>
+        <li>{plan.max_workspaces} {plan.max_workspaces === 1 ? "workspace" : "workspaces"}</li>
         <li>{plan.whatsapp_limit.toLocaleString()} WhatsApp messages/month</li>
         <li>{plan.email_limit.toLocaleString()} emails/month</li>
         {plan.ai_credits_limit > 0 && <li>{plan.ai_credits_limit.toLocaleString()} AI credits</li>}
       </ul>
       <Button size="sm" variant="outline" className="mt-auto w-full" disabled={!onChoose || busy} onClick={onChoose}>
-        {current ? "Current plan" : onChoose ? "Choose plan" : "Not available"}
+        {current ? "Current plan" : onChoose ? `Try free for ${plan.trial_days} days` : "Not available"}
       </Button>
     </article>
   );

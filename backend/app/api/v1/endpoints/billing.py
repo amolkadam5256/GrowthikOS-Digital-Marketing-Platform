@@ -20,20 +20,21 @@ import logging
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import (
-    ADMIN_ROLES,
+    current_org,
     ensure_org_access,
     get_current_active_superuser,
     get_current_active_user,
-    get_current_org_id,
+    require_platform,
 )
 from app.core.config import get_settings
 from app.database.session import get_db
 from app.modules.billing import crud, schemas
-from app.modules.billing.models import Payment
+from app.modules.billing.entitlements import lock_user
+from app.modules.billing.models import BillingPlan, Payment
 from app.modules.billing.gateways import (
     stripe_service,
     razorpay_service,
@@ -45,7 +46,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 settings = get_settings()
 
-BILLING_ROLES = ADMIN_ROLES
+BILLING = "billing.manage"
 
 
 # ─── Plans ─────────────────────────────────────────────────────────────────────
@@ -94,6 +95,14 @@ async def update_plan(
     return plan
 
 
+def _price(plan: BillingPlan, cycle: str) -> float:
+    """Price of one period. A paid plan without a price for this cycle is not for sale."""
+    price = plan.price_yearly if cycle == "yearly" else plan.price_monthly
+    if price <= 0 and max(plan.price_monthly, plan.price_yearly) > 0:
+        raise HTTPException(status_code=400, detail=f"This plan has no {cycle} price.")
+    return price
+
+
 # ─── Subscriptions ─────────────────────────────────────────────────────────────
 
 @router.get("/subscriptions/me", response_model=schemas.SubscriptionWithPlan)
@@ -102,7 +111,7 @@ async def get_my_subscription(
     db: AsyncSession = Depends(get_db),
 ):
     """Get the current user's organization subscription."""
-    org_id = await get_current_org_id(user, db)
+    org_id = await current_org(db, user, "billing.read")
     sub = await crud.get_subscription_by_org(db, org_id)
     if not sub:
         raise HTTPException(status_code=404, detail="No active subscription found")
@@ -121,18 +130,20 @@ async def create_subscription(
 ):
     """Create a new subscription for an organization."""
     plan = await crud.get_plan_by_id(db, sub_in.plan_id)
-    if not plan:
+    if not plan or not plan.is_active:
         raise HTTPException(status_code=404, detail="Plan not found")
-    await ensure_org_access(db, user, sub_in.org_id, BILLING_ROLES)
+    await ensure_org_access(db, user, sub_in.org_id, BILLING)
+    price = _price(plan, sub_in.billing_cycle)
+    await lock_user(db, user.id)
 
     # Validate coupon if provided
     coupon = None
     if sub_in.coupon_code:
-        valid, coupon, _, error = await crud.validate_coupon(db, sub_in.coupon_code, sub_in.org_id, sub_in.plan_id)
+        valid, coupon, _, error = await crud.validate_coupon(db, sub_in.coupon_code, sub_in.org_id, plan.id, price)
         if not valid:
             raise HTTPException(status_code=400, detail=error or "Invalid coupon")
 
-    return await crud.create_subscription(db, sub_in)
+    return await crud.create_subscription(db, sub_in, user.id)
 
 
 @router.patch("/subscriptions/{sub_id}", response_model=schemas.SubscriptionInDB)
@@ -146,15 +157,19 @@ async def update_subscription(
     existing = await crud.get_subscription_by_id(db, sub_id)
     if not existing:
         raise HTTPException(status_code=404, detail="Subscription not found")
-    await ensure_org_access(db, user, existing.org_id, BILLING_ROLES)
+    await ensure_org_access(db, user, existing.org_id, BILLING)
+    changes = sub_in.model_dump(exclude_unset=True, exclude_none=True)
+    if changes.keys() & {"plan_id", "billing_cycle"} and await crud.has_open_invoice(db, existing):
+        # Otherwise a monthly invoice could pay for a year.
+        raise HTTPException(status_code=409, detail="Pay the open invoice first, or cancel and start again.")
     if sub_in.plan_id is not None and sub_in.plan_id != existing.plan_id and not user.is_superuser:
         current = await crud.get_plan_by_id(db, existing.plan_id)
         target = await crud.get_plan_by_id(db, sub_in.plan_id)
-        if not target:
+        if not target or not target.is_active:
             raise HTTPException(status_code=404, detail="Plan not found")
-        if not current or target.price_monthly > current.price_monthly:
+        if not current or target.price_monthly > current.price_monthly or target.price_yearly > current.price_yearly:
             raise HTTPException(status_code=402, detail="Upgrades need a new subscription and payment.")
-    sub = await crud.update_subscription(db, sub_id, sub_in)
+    sub = await crud.update_subscription(db, sub_id, schemas.SubscriptionUpdate(**changes))
     if not sub:
         raise HTTPException(status_code=404, detail="Subscription not found")
     return sub
@@ -170,7 +185,7 @@ async def cancel_subscription(
     existing = await crud.get_subscription_by_id(db, sub_id)
     if not existing:
         raise HTTPException(status_code=404, detail="Subscription not found")
-    await ensure_org_access(db, user, existing.org_id, BILLING_ROLES)
+    await ensure_org_access(db, user, existing.org_id, BILLING)
     sub = await crud.cancel_subscription(db, sub_id)
     if not sub:
         raise HTTPException(status_code=404, detail="Subscription not found")
@@ -206,7 +221,7 @@ async def resume_subscription(
 @router.get("/subscriptions", response_model=list[schemas.SubscriptionInDB])
 async def list_subscriptions(
     status_filter: Optional[str] = Query(None, alias="status"),
-    admin: User = Depends(get_current_active_superuser),
+    admin: User = Depends(require_platform("billing.read")),
     db: AsyncSession = Depends(get_db),
 ):
     """List all subscriptions (admin only)."""
@@ -224,9 +239,9 @@ async def list_invoices(
 ):
     """List invoices for the user's organization."""
     if org_id is None:
-        org_id = await get_current_org_id(user, db)
+        org_id = await current_org(db, user, "billing.read")
     else:
-        await ensure_org_access(db, user, org_id)
+        await ensure_org_access(db, user, org_id, "billing.read")
     return await crud.list_invoices(db, org_id=org_id, status=status_filter)
 
 
@@ -239,7 +254,7 @@ async def get_invoice(
     invoice = await crud.get_invoice_by_id(db, invoice_id)
     if not invoice:
         raise HTTPException(status_code=404, detail="Invoice not found")
-    await ensure_org_access(db, user, invoice.org_id)
+    await ensure_org_access(db, user, invoice.org_id, "billing.read")
     return invoice
 
 
@@ -250,7 +265,7 @@ async def generate_invoice(
     db: AsyncSession = Depends(get_db),
 ):
     """Generate an invoice for the current subscription period."""
-    await ensure_org_access(db, user, inv_in.org_id, BILLING_ROLES)
+    await ensure_org_access(db, user, inv_in.org_id, BILLING)
     # An invoice for a subscription is always priced from that subscription's plan.
     if inv_in.subscription_id:
         sub = await crud.get_subscription_by_id(db, inv_in.subscription_id)
@@ -258,27 +273,35 @@ async def generate_invoice(
             raise HTTPException(status_code=404, detail="Subscription not found")
     else:
         sub = await crud.get_subscription_by_org(db, inv_in.org_id)
-    plan_id = sub.plan_id if sub else inv_in.plan_id
-    plan = await crud.get_plan_by_id(db, plan_id) if plan_id else None
-    if not plan:
-        raise HTTPException(status_code=400, detail="No plan found for invoice generation")
+    if not sub:
+        raise HTTPException(status_code=400, detail="Choose a plan first.")
+    # Locked, so the plan and the cycle cannot change while the invoice is made.
+    await db.refresh(sub, with_for_update=True)
+    plan = await crud.get_plan_by_id(db, sub.plan_id)
+    price = _price(plan, sub.billing_cycle)
 
-    coupon = None
+    coupon, discount = None, 0.0
     if inv_in.coupon_code:
-        valid, coupon, _, error = await crud.validate_coupon(db, inv_in.coupon_code, inv_in.org_id, inv_in.plan_id)
+        valid, coupon, discount, error = await crud.validate_coupon(db, inv_in.coupon_code, inv_in.org_id, plan.id, price)
         if not valid:
             raise HTTPException(status_code=400, detail=error or "Invalid coupon")
 
     tax_rate = await crud.get_applicable_tax_rate(db)
-    return await crud.create_invoice(
+    invoice = await crud.create_invoice(
         db,
         org_id=inv_in.org_id,
-        subscription_id=inv_in.subscription_id,
+        subscription_id=sub.id,
         plan=plan,
-        billing_cycle=inv_in.billing_cycle or "monthly",
+        billing_cycle=sub.billing_cycle,
         coupon=coupon,
+        discount=discount,
         tax_rate=tax_rate,
     )
+    if coupon:
+        await crud.redeem_coupon(db, coupon.id, inv_in.org_id, user.id, invoice.id, discount)
+    if invoice.amount_due <= 0:  # Fully covered by the coupon, so there is nothing to pay.
+        await crud.mark_invoice_paid(db, invoice.id, 0)
+    return invoice
 
 
 # ─── Payments ──────────────────────────────────────────────────────────────────
@@ -288,7 +311,7 @@ async def list_payments(
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
-    org_id = await get_current_org_id(user, db)
+    org_id = await current_org(db, user, "billing.read")
     return await crud.list_payments(db, org_id=org_id)
 
 
@@ -302,7 +325,7 @@ async def create_payment_intent(
     invoice = await crud.get_invoice_by_id(db, req.invoice_id)
     if not invoice:
         raise HTTPException(status_code=404, detail="Invoice not found")
-    await ensure_org_access(db, user, invoice.org_id, BILLING_ROLES)
+    await ensure_org_access(db, user, invoice.org_id, BILLING)
     if invoice.amount_due <= 0:
         raise HTTPException(status_code=400, detail="Invoice has no amount due")
 
@@ -368,6 +391,8 @@ async def create_payment_intent(
 
 async def _confirm_payment(db: AsyncSession, payment: Payment, gateway_payment_id: str) -> None:
     """Record a payment the gateway has confirmed. Safe to call twice (callback + webhook)."""
+    await db.flush()
+    await db.refresh(payment, with_for_update=True)  # The callback and the webhook may arrive together.
     if payment.status == "succeeded":
         return
     await crud.update_payment_status(db, payment.id, "succeeded", gateway_payment_id=gateway_payment_id)
@@ -397,7 +422,7 @@ async def verify_payment(
     payment = await crud.get_payment_by_id(db, payment_id)
     if not payment:
         raise HTTPException(status_code=404, detail="Payment not found")
-    await ensure_org_access(db, user, payment.org_id, BILLING_ROLES)
+    await ensure_org_access(db, user, payment.org_id, BILLING)
 
     if payment.payment_gateway == "razorpay":
         verified = (
@@ -424,7 +449,7 @@ async def list_payment_methods(
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
-    org_id = await get_current_org_id(user, db)
+    org_id = await current_org(db, user, "billing.read")
     return await crud.list_payment_methods(db, org_id)
 
 
@@ -434,7 +459,7 @@ async def add_payment_method(
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
-    org_id = await get_current_org_id(user, db)
+    org_id = await current_org(db, user, "billing.manage")
     return await crud.create_payment_method(db, org_id, pm_in)
 
 
@@ -444,7 +469,7 @@ async def remove_payment_method(
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
-    org_id = await get_current_org_id(user, db)
+    org_id = await current_org(db, user, "billing.manage")
     deleted = await crud.delete_payment_method(db, pm_id, org_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Payment method not found")
@@ -507,7 +532,7 @@ async def list_licenses(
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
-    org_id = await get_current_org_id(user, db)
+    org_id = await current_org(db, user, "billing.read")
     return await crud.list_licenses(db, org_id=org_id)
 
 
@@ -520,7 +545,7 @@ async def activate_license(
     license_obj = await crud.get_license_by_key(db, req.license_key)
     if not license_obj:
         raise HTTPException(status_code=404, detail="License not found")
-    await ensure_org_access(db, user, license_obj.org_id, BILLING_ROLES)
+    await ensure_org_access(db, user, license_obj.org_id, BILLING)
     if license_obj.status != "active":
         # pending = unpaid, suspended/expired = turned off by us: a key alone cannot undo that
         if not user.is_superuser:
@@ -552,7 +577,7 @@ async def get_usage_dashboard(
     db: AsyncSession = Depends(get_db),
 ):
     """Get usage dashboard for the current organization."""
-    org_id = await get_current_org_id(user, db)
+    org_id = await current_org(db, user, "billing.read")
 
     sub = await crud.get_subscription_by_org(db, org_id)
     plan = None
@@ -612,7 +637,7 @@ async def get_billing_dashboard(
     db: AsyncSession = Depends(get_db),
 ):
     """Get complete billing dashboard overview for the organization."""
-    org_id = await get_current_org_id(user, db)
+    org_id = await current_org(db, user, "billing.read")
 
     sub = await crud.get_subscription_by_org(db, org_id)
     plan = None
@@ -655,6 +680,7 @@ async def get_billing_dashboard(
         recent_invoices=[schemas.InvoiceInDB.model_validate(inv) for inv in recent_invoices],
         total_spent=total_spent,
         outstanding_amount=outstanding,
+        trial_available=not await crud.trial_used(db, org_id, user.id),
     )
 
 
@@ -730,7 +756,7 @@ async def razorpay_webhook(request: Request, db: AsyncSession = Depends(get_db))
 
 @router.get("/admin/stats", response_model=schemas.BillingStats)
 async def get_billing_stats(
-    admin: User = Depends(get_current_active_superuser),
+    admin: User = Depends(require_platform("billing.read")),
     db: AsyncSession = Depends(get_db),
 ):
     """Get billing statistics (admin only)."""
@@ -740,7 +766,7 @@ async def get_billing_stats(
 
 @router.get("/admin/revenue", response_model=schemas.RevenueMetrics)
 async def get_revenue_metrics(
-    admin: User = Depends(get_current_active_superuser),
+    admin: User = Depends(require_platform("billing.read")),
     db: AsyncSession = Depends(get_db),
 ):
     """Get revenue metrics (admin only)."""
@@ -750,7 +776,7 @@ async def get_revenue_metrics(
 
 @router.get("/admin/transactions", response_model=list[schemas.TransactionInDB])
 async def list_transactions(
-    admin: User = Depends(get_current_active_superuser),
+    admin: User = Depends(require_platform("billing.read")),
     db: AsyncSession = Depends(get_db),
 ):
     return await crud.list_transactions(db)
@@ -782,7 +808,7 @@ async def list_credit_notes(
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
-    org_id = await get_current_org_id(user, db)
+    org_id = await current_org(db, user, "billing.read")
     return await crud.list_credit_notes(db, org_id=org_id)
 
 

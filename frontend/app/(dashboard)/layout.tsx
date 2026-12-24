@@ -5,6 +5,7 @@ import { GrowthikAppShell } from "@/components/dashboard/GrowthikAppShell";
 export const metadata: Metadata = {
   title: "Workspace",
   description: "Authenticated GrowthikOS dashboard for customers and admins.",
+  robots: { index: false, follow: false },
 };
 
 export default function DashboardLayout({

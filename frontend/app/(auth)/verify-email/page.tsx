@@ -5,7 +5,10 @@ import Link from "next/link";
 import { CheckCircle, Mail, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ErrorNote } from "@/components/shared/ErrorNote";
+import { Field } from "@/components/shared/Field";
 import { useLinkToken } from "@/hooks/useLinkToken";
+import { ApiError } from "@/services/api";
 import { resendVerification, verifyEmail } from "@/services/authService";
 
 export default function VerifyEmailPage() {
@@ -16,6 +19,8 @@ export default function VerifyEmailPage() {
   const [email, setEmail] = useState("");
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  const [password, setPassword] = useState("");
+  const [needsPassword, setNeedsPassword] = useState(false);
 
   useEffect(() => {
     // The link works once, so it must not be sent twice.
@@ -23,9 +28,26 @@ export default function VerifyEmailPage() {
     started.current = true;
     verifyEmail(token).then(
       () => setVerified(true),
-      (err: unknown) => setError(err instanceof Error ? err.message : "We could not confirm your email."),
+      (err: unknown) => {
+        if (err instanceof ApiError && err.code === "password_needed") setNeedsPassword(true);
+        else setError(err instanceof Error ? err.message : "We could not confirm your email.");
+      },
     );
   }, [token]);
+
+  const handlePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    setSending(true);
+    setError(null);
+    try {
+      await verifyEmail(token, password);
+      setVerified(true);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "We could not confirm your email.");
+    }
+    setSending(false);
+  };
 
   const handleResend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,6 +75,26 @@ export default function VerifyEmailPage() {
           <Link href="/login">Sign in to GrowthikOS</Link>
         </Button>
       </div>
+    );
+  }
+
+  if (needsPassword) {
+    return (
+      <form className="space-y-4" onSubmit={handlePassword}>
+        <div>
+          <h1 className="heading-app text-foreground">One last check</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Enter the password of your GrowthikOS account. If you did not create one, close this page.
+          </p>
+        </div>
+        <ErrorNote>{error}</ErrorNote>
+        <Field label="Password">
+          {(id) => (
+            <Input id={id} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          )}
+        </Field>
+        <Button type="submit" disabled={sending} className="w-full">{sending ? "Checking..." : "Confirm my email"}</Button>
+      </form>
     );
   }
 

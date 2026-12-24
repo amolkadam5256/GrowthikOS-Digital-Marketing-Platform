@@ -5,6 +5,7 @@ import { getRequestLocale } from "@/i18n/server";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
 import { CommandPalette } from "@/components/providers/CommandPalette";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { siteUrl } from "@/lib/site";
 import { Toaster } from "@/components/ui/toaster";
 import "./globals.css";
 
@@ -27,9 +28,7 @@ export const metadata: Metadata = {
   },
   description:
     "GrowthikOS brings SEO, ads, CRM, email, WhatsApp, automation and reporting into one marketing platform.",
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
-  ),
+  metadataBase: new URL(siteUrl),
   openGraph: {
     type: "website",
     locale: "en_IN",

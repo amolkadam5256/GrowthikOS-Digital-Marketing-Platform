@@ -3,3 +3,53 @@
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
+
+# GrowthikOS development rules
+
+GrowthikOS is a marketing workspace sold by Growthik Media, meant for `os.growthikmedia.com`. What is built, what is missing and what comes next: [docs/ROADMAP.md](docs/ROADMAP.md). Read it before adding a feature.
+
+## Where things go
+
+- `frontend/app`: pages only. `(marketing)` is public, `(auth)` is sign-in, `(dashboard)` needs a login.
+- `frontend/components/<area>`: UI. `frontend/services`: every call to the backend goes through `api.ts`. `frontend/lib`: plain data (`company.ts` contacts, `pricing.ts` plans, `site.ts` address and structured data, `faq.ts`).
+- `backend/app/api/v1/endpoints`: routes. `backend/app/modules/<name>`: models, schemas, crud. `backend/app/core/permissions.py`: every right. `backend/app/modules/billing/entitlements.py`: every plan limit.
+- A database change always comes with an Alembic migration that works up and down.
+
+## Security
+
+- The server decides. Hiding a button is not protection.
+- Every organization route uses `require_org("<right>")`; every Growthik staff route uses a platform right. Another organization's data answers 404, never 403.
+- Every new thing a plan counts (people, devices, workspaces, messages) is checked in `entitlements.py`, inside the same transaction and with the row locked.
+- No plan is "unlimited". Every limit is a number.
+- Login lives in httpOnly cookies. Never put a token in localStorage, a URL or a log.
+- Secrets live only in `backend/.env` and `frontend/.env.local`. The GitHub repository is public: scan changes before every commit.
+- New links and addresses from people use the `WebAddress` or `Link` type, so `javascript:` cannot get in.
+- A new outside service must be added to the content policy in `frontend/next.config.ts`.
+
+## Design
+
+- Dark only, brand red `#d90b1c`, Geist font, tokens from `frontend/app/globals.css`. No other colors or fonts.
+- Icons from Lucide only. Reuse `components/ui` and `components/shared` before writing something new.
+- Every screen must work at 375, 768 and 1366 pixels wide, without sideways scrolling.
+- Illustrations: one style in the whole product, from the sources in the roadmap.
+
+## Honesty
+
+- No invented customers, numbers, reviews or certificates. Unconfirmed claims stay behind `SHOW_UNCONFIRMED_CLAIMS`.
+- A feature that does not work yet is marked "Soon" on the pricing page, or its screen is listed in `SampleDataNotice.tsx`. Remove the mark in the same change that makes it work.
+
+## Before saying "done"
+
+Backend, from `backend/` (needs a Postgres database only for tests, it is emptied):
+
+```bash
+TEST_DATABASE_URL=postgresql+asyncpg://USER@127.0.0.1:PORT/TEST_DB venv/bin/python -m pytest -q
+```
+
+Frontend, from `frontend/`:
+
+```bash
+npx tsc --noEmit && npx eslint app components lib services store && npx next build
+```
+
+Then open the changed screen in a browser. A change to login, rights, seats or payments also needs a test that tries to break it, in `backend/tests/integration/test_security.py`.

@@ -45,4 +45,4 @@ async def test_login_wrong_credentials(client: AsyncClient):
     }
     response = await client.post("/api/v1/auth/login", data=login_payload)
     assert response.status_code == 401
-    assert response.json()["detail"] == "Incorrect email or password"
+    assert response.json()["detail"].startswith("Wrong email, mobile number or password.")

@@ -17,14 +17,22 @@ from __future__ import annotations
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.dependencies import get_current_active_user
+from app.core.dependencies import current_org, get_current_active_user
 from app.database.session import get_db
 from app.modules.onboarding import crud, schemas
+from app.modules.billing.entitlements import ensure_workspace_room
+from app.modules.organizations.models import Organization
 from app.modules.users.models import User
 
 router = APIRouter()
+
+
+async def _my_org(db: AsyncSession, user: User) -> Organization:
+    """Setup changes the organization, so only people who may manage it can run it."""
+    return await db.get(Organization, await current_org(db, user, "organization.manage"))
 
 
 # ─── Progress ────────────────────────────────────────────────────────────────
@@ -103,24 +111,23 @@ async def wizard_org_setup(
     db: AsyncSession = Depends(get_db),
 ):
     """Submit organization setup wizard step."""
-    from app.modules.organizations.crud import get_or_create_default_organization
     from app.modules.organizations.models import Organization
 
-    org = await get_or_create_default_organization(db, user.id, user.name)
+    org = await _my_org(db, user)
     if data.name:
         org.name = data.name
     if data.timezone:
         org.timezone = data.timezone
-    if data.locale:
+    if data.language:
         org.locale = data.language
     if data.logo_url:
         org.logo_url = data.logo_url
     if data.primary_color:
-        branding = org.branding or {}
+        branding = dict(org.branding or {})
         branding["primary_color"] = data.primary_color
         org.branding = branding
     if data.business_type or data.industry or data.company_size or data.website:
-        settings = org.settings or {}
+        settings = dict(org.settings or {})
         if data.business_type:
             settings["business_type"] = data.business_type
         if data.industry:
@@ -136,9 +143,6 @@ async def wizard_org_setup(
         org.settings = settings
 
     await db.flush()
-    progress = await crud.get_progress(db, user.id)
-    if not progress:
-        progress = await crud.create_progress(db, user.id, org.id)
     return await crud.advance_step(db, user.id, step=2, completed=True)
 
 
@@ -149,19 +153,22 @@ async def wizard_workspace_setup(
     db: AsyncSession = Depends(get_db),
 ):
     """Submit workspace setup wizard step."""
-    from app.modules.organizations.crud import get_or_create_default_organization
     from app.modules.organizations.models import Workspace
 
-    org = await get_or_create_default_organization(db, user.id, user.name)
-    workspace = Workspace(
-        org_id=org.id,
-        name=data.name,
-        description=data.description,
-        logo_url=data.logo_url,
-        is_default=True,
-        settings={"color": data.color} if data.color else None,
-    )
-    db.add(workspace)
+    org = await _my_org(db, user)
+    # Running the setup again changes the first workspace. It never adds another one.
+    workspace = (await db.execute(
+        select(Workspace).where(Workspace.org_id == org.id, Workspace.is_default.is_(True), Workspace.status == "active").limit(1)
+    )).scalar_one_or_none()
+    if workspace is None:
+        await ensure_workspace_room(db, org.id)
+        workspace = Workspace(org_id=org.id, is_default=True)
+        db.add(workspace)
+    workspace.name = data.name
+    workspace.description = data.description
+    workspace.logo_url = data.logo_url
+    if data.color:
+        workspace.settings = {**(workspace.settings or {}), "color": data.color}
     await db.flush()
 
     return await crud.advance_step(db, user.id, step=3, completed=True)
@@ -174,10 +181,10 @@ async def wizard_module_selection(
     db: AsyncSession = Depends(get_db),
 ):
     """Submit module selection wizard step."""
-    from app.modules.organizations.crud import get_or_create_default_organization, get_module_by_name
+    from app.modules.organizations.crud import get_module_by_name
     from app.modules.organizations.models import OrganizationModule, Module
 
-    org = await get_or_create_default_organization(db, user.id, user.name)
+    org = await _my_org(db, user)
     for slug in data.selected_modules:
         module = await get_module_by_name(db, slug)
         if module:
@@ -203,10 +210,9 @@ async def wizard_initial_config(
     db: AsyncSession = Depends(get_db),
 ):
     """Submit initial configuration wizard step."""
-    from app.modules.organizations.crud import get_or_create_default_organization
 
-    org = await get_or_create_default_organization(db, user.id, user.name)
-    settings = org.settings or {}
+    org = await _my_org(db, user)
+    settings = dict(org.settings or {})
     if data.date_format:
         settings["date_format"] = data.date_format
     if data.time_format:
@@ -220,7 +226,7 @@ async def wizard_initial_config(
     if data.business_hours:
         settings["business_hours"] = data.business_hours
     if data.brand_settings:
-        branding = org.branding or {}
+        branding = dict(org.branding or {})
         branding.update(data.brand_settings)
         org.branding = branding
     org.settings = settings
@@ -241,8 +247,7 @@ async def wizard_sample_data(
     if not progress:
         progress = await crud.create_progress(db, user.id)
     if data.enable:
-        from app.modules.organizations.crud import get_or_create_default_organization
-        org = await get_or_create_default_organization(db, user.id, user.name)
+        org = await _my_org(db, user)
         settings = org.settings or {}
         settings["sample_data_enabled"] = True
         settings["sample_data_categories"] = data.categories or ["contacts", "campaigns", "reports"]
@@ -405,33 +410,8 @@ async def get_my_invitations(
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
-    from app.modules.organizations.crud import get_or_create_default_organization
-    org = await get_or_create_default_organization(db, user.id, user.name)
+    org = await _my_org(db, user)
     return await crud.get_invitations(db, org.id)
-
-
-@router.post("/invitations", response_model=schemas.TeamInvitationInDB, status_code=201)
-async def create_my_invitation(
-    data: schemas.TeamInvitationCreate,
-    user: User = Depends(get_current_active_user),
-    db: AsyncSession = Depends(get_db),
-):
-    from app.modules.organizations.crud import get_or_create_default_organization
-    org = await get_or_create_default_organization(db, user.id, user.name)
-    return await crud.create_invitation(db, org.id, user.id, data.email, data.role)
-
-
-@router.post("/invitations/bulk", response_model=list[schemas.TeamInvitationInDB], status_code=201)
-async def bulk_create_invitations(
-    data: schemas.TeamInvitationBulkCreate,
-    user: User = Depends(get_current_active_user),
-    db: AsyncSession = Depends(get_db),
-):
-    from app.modules.organizations.crud import get_or_create_default_organization
-    org = await get_or_create_default_organization(db, user.id, user.name)
-    invitations = [{"email": i.email, "role": i.role} for i in data.invitations]
-    return await crud.bulk_create_invitations(db, org.id, user.id, invitations)
-
 
 @router.post("/invitations/{invitation_id}/resend", response_model=schemas.TeamInvitationInDB)
 async def resend_invitation(
@@ -439,8 +419,7 @@ async def resend_invitation(
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
-    from app.modules.organizations.crud import get_or_create_default_organization
-    org = await get_or_create_default_organization(db, user.id, user.name)
+    org = await _my_org(db, user)
     inv = await crud.resend_invitation(db, invitation_id, org.id)
     if not inv:
         raise HTTPException(status_code=404, detail="Invitation not found or already processed")
@@ -453,8 +432,7 @@ async def cancel_invitation(
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
-    from app.modules.organizations.crud import get_or_create_default_organization
-    org = await get_or_create_default_organization(db, user.id, user.name)
+    org = await _my_org(db, user)
     inv = await crud.cancel_invitation(db, invitation_id, org.id)
     if not inv:
         raise HTTPException(status_code=404, detail="Invitation not found or already processed")
@@ -483,8 +461,7 @@ async def get_onboarding_overview(
     recent = await crud.get_recent_modules(db, user.id)
     tours = await crud.get_tours(db, user.id)
 
-    from app.modules.organizations.crud import get_or_create_default_organization
-    org = await get_or_create_default_organization(db, user.id, user.name)
+    org = await _my_org(db, user)
     invitations = await crud.get_invitations(db, org.id)
 
     return schemas.OnboardingOverview(

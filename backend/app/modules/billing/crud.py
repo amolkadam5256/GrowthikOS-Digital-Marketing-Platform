@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from sqlalchemy import func, select, update, delete
+from sqlalchemy import Integer, cast, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.billing.models import (
@@ -97,12 +97,23 @@ async def get_subscription_by_id(db: AsyncSession, sub_id: int) -> Subscription 
     return result.scalars().first()
 
 
-async def create_subscription(db: AsyncSession, sub_in: SubscriptionCreate) -> Subscription:
+async def trial_used(db: AsyncSession, org_id: int, user_id: int | None) -> bool:
+    """One free trial per organization and per person, or a new organization would mean a new trial."""
+    earlier = await db.execute(
+        select(Subscription.id).where(
+            or_(Subscription.org_id == org_id, Subscription.created_by == user_id), Subscription.trial_end.is_not(None),
+        ).limit(1)
+    )
+    return earlier.scalar_one_or_none() is not None
+
+
+async def create_subscription(db: AsyncSession, sub_in: SubscriptionCreate, user_id: int | None = None) -> Subscription:
     now = datetime.now(timezone.utc)
     trial_days = 0
     plan = await get_plan_by_id(db, sub_in.plan_id)
     if plan and plan.is_trial:
-        trial_days = plan.trial_days
+        if not await trial_used(db, sub_in.org_id, user_id):
+            trial_days = plan.trial_days
 
     period_start = now
     if trial_days > 0:
@@ -116,6 +127,7 @@ async def create_subscription(db: AsyncSession, sub_in: SubscriptionCreate) -> S
 
     db_sub = Subscription(
         **sub_in.model_dump(exclude={"coupon_code"}),
+        created_by=user_id,
         status="incomplete" if needs_payment else "trialing" if trial_days > 0 else "active",
         current_period_start=period_start,
         current_period_end=period_end,
@@ -143,13 +155,25 @@ async def create_subscription(db: AsyncSession, sub_in: SubscriptionCreate) -> S
 
 
 async def activate_subscription(db: AsyncSession, sub_id: int) -> None:
-    """Turn on a subscription (and its license) that was waiting for payment."""
-    db_sub = await get_subscription_by_id(db, sub_id)
-    if db_sub is None or db_sub.status != "incomplete":
+    """Add one paid period, after any time that is already paid or on trial."""
+    result = await db.execute(
+        select(Subscription).where(Subscription.id == sub_id).with_for_update().execution_options(populate_existing=True)
+    )
+    db_sub = result.scalars().first()
+    if db_sub is None:
         return
+    now = datetime.now(timezone.utc)
+    trial_end = db_sub.trial_end if db_sub.status == "trialing" else None
+    start = max(now, db_sub.paid_until or now, trial_end or now)
+    db_sub.paid_until = start + timedelta(days=365 if db_sub.billing_cycle == "yearly" else 30)
+    db_sub.current_period_start = start
+    db_sub.current_period_end = db_sub.paid_until
     db_sub.status = "active"
+    db_sub.canceled_at = None
+    db_sub.cancel_at_period_end = False
     await db.execute(
-        update(License).where(License.subscription_id == sub_id, License.status == "pending").values(status="active")
+        update(License).where(License.subscription_id == sub_id, License.status == "pending")
+        .values(status="active", expires_at=db_sub.paid_until)
     )
 
 
@@ -164,11 +188,22 @@ async def update_subscription(db: AsyncSession, sub_id: int, sub_in: Subscriptio
     return db_sub
 
 
+async def has_open_invoice(db: AsyncSession, sub: Subscription) -> bool:
+    await db.refresh(sub, with_for_update=True)
+    found = await db.execute(select(Invoice.id).where(Invoice.subscription_id == sub.id, Invoice.status == "open").limit(1))
+    return found.scalar_one_or_none() is not None
+
+
 async def cancel_subscription(db: AsyncSession, sub_id: int) -> Subscription | None:
     db_sub = await get_subscription_by_id(db, sub_id)
     if not db_sub:
         return None
-    db_sub.status = "canceled"
+    # What was never paid for ends now. Paid time and a running trial last to their end.
+    now = datetime.now(timezone.utc)
+    left = max(db_sub.paid_until or now, (db_sub.trial_end if db_sub.status == "trialing" else None) or now)
+    if db_sub.status != "canceled":
+        db_sub.status = "canceled" if left > now else "expired"
+        db_sub.current_period_end = left
     db_sub.canceled_at = datetime.now(timezone.utc)
     db_sub.cancel_at_period_end = True
     await db.flush()
@@ -206,14 +241,17 @@ async def list_subscriptions(db: AsyncSession, status: str | None = None) -> lis
 
 # ─── Invoice CRUD ──────────────────────────────────────────────────────────────
 
+INVOICE_LOCK = 724001  # any fixed number, used for nothing else
+
+
 async def generate_invoice_number(db: AsyncSession) -> str:
     now = datetime.now(timezone.utc)
     prefix = f"INV-{now.year}-{now.month:02d}"
-    result = await db.execute(
-        select(func.count(Invoice.id)).where(Invoice.invoice_number.like(f"{prefix}%"))
-    )
-    count = result.scalar() or 0
-    return f"{prefix}-{count + 1:03d}"
+    # Numbers must follow each other without gaps, so invoices are numbered one at a time.
+    await db.execute(select(func.pg_advisory_xact_lock(INVOICE_LOCK)))
+    number = cast(func.substr(Invoice.invoice_number, len(prefix) + 2), Integer)
+    last = (await db.execute(select(func.max(number)).where(Invoice.invoice_number.like(f"{prefix}-%")))).scalar() or 0
+    return f"{prefix}-{last + 1:03d}"
 
 
 async def create_invoice(
@@ -223,6 +261,7 @@ async def create_invoice(
     plan: BillingPlan,
     billing_cycle: str = "monthly",
     coupon: Coupon | None = None,
+    discount: float = 0.0,
     tax_rate: float = 18.0,
 ) -> Invoice:
     invoice_number = await generate_invoice_number(db)
@@ -230,15 +269,6 @@ async def create_invoice(
 
     price = plan.price_yearly if billing_cycle == "yearly" else plan.price_monthly
     subtotal = price
-
-    discount = 0.0
-    if coupon:
-        if coupon.discount_type == "percentage":
-            discount = subtotal * (coupon.discount_value / 100.0)
-            if coupon.max_discount:
-                discount = min(discount, coupon.max_discount)
-        else:
-            discount = coupon.discount_value
 
     after_discount = subtotal - discount
     tax_amount = after_discount * (tax_rate / 100.0)
@@ -283,10 +313,15 @@ async def get_invoice_by_id(db: AsyncSession, invoice_id: int) -> Invoice | None
 
 
 async def mark_invoice_paid(db: AsyncSession, invoice_id: int, amount: float) -> Invoice | None:
-    db_invoice = await get_invoice_by_id(db, invoice_id)
+    db_invoice = (await db.execute(
+        select(Invoice).where(Invoice.id == invoice_id).with_for_update().execution_options(populate_existing=True)
+    )).scalars().first()
     if not db_invoice:
         return None
     db_invoice.amount_paid += amount
+    if db_invoice.status == "paid":  # Paid twice: keep the record, give no second period.
+        await db.flush()
+        return db_invoice
     db_invoice.amount_due = max(0, db_invoice.total_amount - db_invoice.amount_paid)
     if db_invoice.amount_due <= 0:
         db_invoice.status = "paid"
@@ -396,7 +431,8 @@ async def list_coupons(db: AsyncSession, active_only: bool = False) -> list[Coup
 
 
 async def get_coupon_by_code(db: AsyncSession, code: str) -> Coupon | None:
-    result = await db.execute(select(Coupon).where(Coupon.code == code))
+    # Locked until the invoice is saved, so the last use goes to one invoice only.
+    result = await db.execute(select(Coupon).where(Coupon.code == code).with_for_update())
     return result.scalars().first()
 
 
@@ -449,13 +485,13 @@ async def validate_coupon(
         return False, coupon, 0.0, "You have already used this coupon"
 
     # Check plan applicability
-    if coupon.applicable_plans and plan_id:
-        plan = await get_plan_by_id(db, plan_id)
-        if plan and plan.slug not in coupon.applicable_plans:
+    if coupon.applicable_plans:
+        plan = await get_plan_by_id(db, plan_id) if plan_id else None
+        if plan is None or plan.slug not in coupon.applicable_plans:
             return False, coupon, 0.0, "Coupon not applicable to this plan"
 
     # Check minimum amount
-    if coupon.min_amount and amount and amount < coupon.min_amount:
+    if coupon.min_amount and amount is not None and amount < coupon.min_amount:
         return False, coupon, 0.0, f"Minimum amount required: {coupon.min_amount}"
 
     # Calculate discount
@@ -467,6 +503,7 @@ async def validate_coupon(
                 discount = min(discount, coupon.max_discount)
         else:
             discount = coupon.discount_value
+        discount = min(max(discount, 0.0), amount)
 
     return True, coupon, discount, None
 

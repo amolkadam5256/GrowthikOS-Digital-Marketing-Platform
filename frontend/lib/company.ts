@@ -17,6 +17,12 @@ export const company = {
   addressShort: "Akshay Palace CHS, Warje, Pune 411058",
   mapsUrl:
     "https://www.google.com/maps/search/?api=1&query=Akshay+Palace+CHS+Warje+Malwadi+Road+Pune+411058",
+  social: [
+    { label: "LinkedIn", href: "https://www.linkedin.com/company/growthikmedia" },
+    { label: "Instagram", href: "https://www.instagram.com/growthikmedia" },
+    { label: "Facebook", href: "https://www.facebook.com/growthikmedia" },
+    { label: "YouTube", href: "https://www.youtube.com/@growthikmedia" },
+  ],
   hours: [
     { days: "Monday - Friday", time: "10 AM - 7 PM" },
     { days: "Saturday", time: "10 AM - 4 PM" },

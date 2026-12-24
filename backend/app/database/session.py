@@ -6,7 +6,10 @@ settings = get_settings()
 
 engine = create_async_engine(
     settings.DATABASE_URL,
-    echo=settings.DEBUG,
+    # Never echo: the log would hold password hashes and tokens.
+    hide_parameters=True,
+    pool_size=10,
+    max_overflow=10,
     future=True,
     pool_pre_ping=True,
 )

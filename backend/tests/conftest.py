@@ -1,5 +1,7 @@
 import os
 
+os.environ["RATE_LIMIT_ENABLED"] = "false"  # test_security.py switches it on where it matters
+
 import pytest
 from typing import AsyncGenerator
 from httpx import AsyncClient, ASGITransport

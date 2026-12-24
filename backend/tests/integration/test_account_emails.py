@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from app.core.config import get_settings
 from app.modules.users.models import User
+from tests.integration.test_access_control import give_plan
 
 API = "/api/v1/auth"
 PASSWORD = "Str0ng-Test-Pass!"
@@ -68,7 +69,10 @@ async def test_verification_email_confirms_the_address(client, db_session, inbox
     assert len(inbox) == 1 and inbox[0]["To"] == email
     token = link_token(inbox[0], "/verify-email")
 
-    assert (await client.post(f"{API}/verify-email", json={"token": token})).status_code == 200
+    # The link alone is not enough: a stranger may have used this address to sign up.
+    alone = await client.post(f"{API}/verify-email", json={"token": token})
+    assert alone.status_code == 403 and alone.json()["detail"]["code"] == "password_needed"
+    assert (await client.post(f"{API}/verify-email", json={"token": token, "password": PASSWORD})).status_code == 200
     user = (await db_session.execute(select(User).where(User.email == email))).scalar_one()
     assert user.email_verified
     assert (await client.post(f"{API}/verify-email", json={"token": token})).status_code == 400
@@ -123,8 +127,8 @@ async def test_mail_server_failure_does_not_break_signup(client, inbox, monkeypa
 
 async def test_invitation_email_lets_the_invited_person_join(client, db_session, inbox):
     async def sign_in(email):
-        res = await client.post(f"{API}/login/json", json={"email": email, "password": PASSWORD})
-        client.cookies.clear()
+        login = {"email": email, "password": PASSWORD}
+        res = await client.post(f"{API}/login/json", json=login, headers={"X-Client-Type": "mobile"})
         return {"Authorization": f"Bearer {res.json()['access_token']}"}
 
     orgs = "/api/v1/organizations"
@@ -134,6 +138,7 @@ async def test_invitation_email_lets_the_invited_person_join(client, db_session,
     boss, guest, stranger = [await sign_in(f"{n}@example.com") for n in ("boss", "guest", "stranger")]
     org = (await client.get(f"{orgs}/me", headers=boss)).json()[0]["id"]
     invite = {"email": "guest@example.com", "role": "member"}
+    await give_plan(db_session, org, max_users=100)
 
     # Unconfirmed accounts cannot make the server email strangers.
     assert (await client.post(f"{orgs}/{org}/invitations", headers=boss, json=invite)).status_code == 403

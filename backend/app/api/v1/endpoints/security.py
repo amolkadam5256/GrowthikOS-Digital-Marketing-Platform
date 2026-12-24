@@ -7,6 +7,7 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.client import client_ip
 from app.database import get_db
 from app.modules.identity import crud
 from app.modules.identity.schemas import (
@@ -17,14 +18,11 @@ from app.modules.identity.schemas import (
     SessionResponse,
 )
 from app.modules.users.models import User
-from app.core.dependencies import get_current_active_user
+from app.core.dependencies import end_session, ensure_org_access, get_current_active_user, get_current_session
+from app.modules.identity.models import UserSession
 from app.utils.helpers import is_past
 
 router = APIRouter()
-
-
-def _get_ip(request: Request) -> str:
-    return request.headers.get("x-forwarded-for", request.client.host if request.client else "unknown")
 
 
 # ── Security Center ─────────────────────────────────────────────────────────
@@ -35,7 +33,7 @@ async def security_dashboard(
 ):
     """Get security dashboard overview."""
     events = await crud.get_security_events(db, user.id, limit=20)
-    sessions = await crud.get_user_sessions(db, user.id)
+    sessions = await crud.get_live_sessions(db, user.id)
     remaining = await crud.get_recovery_codes_remaining(db, user.id)
 
     failed_count = sum(1 for e in events if e.event_type == "failed_login" and not e.resolved)
@@ -92,11 +90,14 @@ async def resolve_security_event(
 @router.get("/sessions", response_model=list[SessionResponse])
 async def list_sessions(
     user: User = Depends(get_current_active_user),
+    current: UserSession = Depends(get_current_session),
     db: AsyncSession = Depends(get_db),
 ):
-    """List all active sessions."""
-    sessions = await crud.get_user_sessions(db, user.id)
-    return [SessionResponse.model_validate(s) for s in sessions]
+    """List the devices this account is signed in on."""
+    sessions = [SessionResponse.model_validate(s) for s in await crud.get_live_sessions(db, user.id)]
+    for session in sessions:
+        session.is_current = session.id == current.id
+    return sessions
 
 
 @router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -107,28 +108,31 @@ async def revoke_session(
     db: AsyncSession = Depends(get_db),
 ):
     """Revoke a specific session."""
-    await crud.revoke_session(db, session_id, user.id)
+    session = await db.get(UserSession, session_id)
+    if session is None or session.user_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Session not found")
+    await end_session(db, session_id)
     await crud.create_audit_log(
         db, user_id=user.id, action="session.revoked",
         description=f"Session {session_id} revoked",
-        ip_address=_get_ip(request),
+        ip_address=client_ip(request),
     )
     return None
 
 
 @router.post("/sessions/revoke-others", status_code=status.HTTP_204_NO_CONTENT)
 async def revoke_other_sessions(
-    current_session_id: int,
     request: Request,
+    current: UserSession = Depends(get_current_session),
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
     """Revoke all sessions except the current one."""
-    await crud.revoke_all_other_sessions(db, user.id, current_session_id)
+    await crud.end_all_sessions(db, user.id, keep=current.id)
     await crud.create_audit_log(
         db, user_id=user.id, action="session.revoke_others",
         description="All other sessions revoked",
-        ip_address=_get_ip(request),
+        ip_address=client_ip(request),
     )
     return None
 
@@ -143,9 +147,11 @@ async def list_audit_logs(
     limit: int = Query(default=50, le=200),
     offset: int = Query(default=0, ge=0),
 ):
-    """List audit logs (user-scoped or org-scoped)."""
+    """Your own activity, or the whole organization's with ``org_id`` and the right to see it."""
+    if org_id is not None:
+        await ensure_org_access(db, user, org_id, "audit.read")
     logs = await crud.get_audit_logs(
-        db, user_id=user.id, org_id=org_id, action=action,
+        db, user_id=None if org_id is not None else user.id, org_id=org_id, action=action,
         limit=limit, offset=offset,
     )
     return [AuditLogResponse.model_validate(log) for log in logs]

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Users, Plus, X, Send, Loader2 } from "lucide-react";
 import { ErrorNote } from "@/components/shared/ErrorNote";
-import { bulkInvite, getUserOrganizations } from "@/services/authService";
+import { bulkInvite } from "@/services/authService";
+import { useAccessStore, useOrgStore } from "@/store";
 import { cn } from "@/lib/utils";
 
 interface TeamInviteStepProps {
@@ -19,6 +20,10 @@ export function TeamInviteStep({ onNext, onAdvance }: TeamInviteStepProps) {
   const [sent, setSent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const orgId = useOrgStore((state) => state.currentOrg?.id);
+  const seats = useAccessStore((state) => state.access?.seats);
+  const free = seats ? seats.limit - seats.used - seats.invited : 1;
+
   const addRow = () => setInvitees((rows) => [...rows, { email: "", role: "member" }]);
   const removeRow = (idx: number) => setInvitees((rows) => rows.filter((_, i) => i !== idx));
   const updateRow = (idx: number, field: keyof Invitee, value: string) =>
@@ -26,12 +31,11 @@ export function TeamInviteStep({ onNext, onAdvance }: TeamInviteStepProps) {
 
   const handleSend = async () => {
     const valid = invitees.filter((i) => i.email.trim());
-    if (!valid.length) return;
+    if (!valid.length || !orgId) return;
     setLoading(true);
     setError(null);
     try {
-      const [org] = await getUserOrganizations();
-      const results = await bulkInvite(org.id, valid);
+      const results = await bulkInvite(orgId, valid);
       onAdvance();
       setSent(
         results[0].email_sent
@@ -64,6 +68,11 @@ export function TeamInviteStep({ onNext, onAdvance }: TeamInviteStepProps) {
           <p className="text-sm font-medium text-primary-400">Invitations saved</p>
           <p className="text-xs text-foreground/50">{sent}</p>
         </div>
+      ) : free < 1 ? (
+        <p className="rounded-xl border border-border bg-muted p-6 text-center text-sm text-muted-foreground">
+          Your {seats?.plan} plan is for {seats?.limit === 1 ? "one person" : `${seats?.limit} people`}, and every seat is taken.
+          You can invite people after upgrading the plan.
+        </p>
       ) : (
         <div className="space-y-3">
           <ErrorNote>{error}</ErrorNote>
@@ -82,6 +91,8 @@ export function TeamInviteStep({ onNext, onAdvance }: TeamInviteStepProps) {
                 className="rounded-lg border border-border bg-muted px-2 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
               >
                 <option value="member">Member</option>
+                <option value="viewer">Viewer</option>
+                <option value="sub_admin">Sub-admin</option>
                 <option value="admin">Admin</option>
               </select>
               {invitees.length > 1 && (
@@ -94,6 +105,7 @@ export function TeamInviteStep({ onNext, onAdvance }: TeamInviteStepProps) {
 
           <button
             onClick={addRow}
+            disabled={invitees.length >= free}
             className="flex items-center gap-1 text-xs text-primary-400 hover:text-primary-300 transition-colors"
           >
             <Plus className="h-3 w-3" /> Add another
@@ -102,7 +114,7 @@ export function TeamInviteStep({ onNext, onAdvance }: TeamInviteStepProps) {
       )}
 
       <div className="flex gap-2">
-        {!sent && (
+        {!sent && free > 0 && (
           <button
             onClick={handleSend}
             disabled={loading || !invitees.some((i) => i.email.trim())}

@@ -39,7 +39,7 @@ import { cn } from "@/lib/utils";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { useSidebarStore } from "@/store/sidebarStore";
 import { useNotificationStore } from "@/store";
-import { useModuleStore } from "@/store";
+import { useAccessStore, useModuleStore } from "@/store";
 import {
   getAllModules,
   getModule,
@@ -50,16 +50,17 @@ import { allTools, getTool, type ToolDefinition } from "@/features/tools/toolReg
 import { logoutUser } from "@/services/authService";
 
 // ── Static nav items (always present) ──────────────────────────────────────
-const staticNav = [
+const staticNav: { label: string; href: string; icon: LucideIcon; needs?: string }[] = [
   { label: "Home", href: "/home", icon: Home },
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Billing", href: "/billing", icon: CreditCard },
+  { label: "Team", href: "/dashboard/team", icon: Users },
+  { label: "Billing", href: "/billing", icon: CreditCard, needs: "billing.read" },
   { label: "Settings", href: "/settings", icon: Settings2 },
 ];
 
 // Admin-only nav
 const adminNav = [
-  { label: "Super Admin", href: "/dashboard/admin", icon: Sparkles },
+  { label: "Growthik admin", href: "/dashboard/admin", icon: Sparkles },
 ];
 
 // Quick actions
@@ -120,6 +121,7 @@ export function AppSidebar({
 
   const { notifications, unreadCount } = useNotificationStore();
   const { availableModules } = useModuleStore();
+  const rights = useAccessStore((state) => state.access?.permissions);
 
   // All registered modules (from registry)
   const allModules = useMemo(() => getAllModules(), []);
@@ -174,13 +176,12 @@ export function AppSidebar({
   }
 
   function handleLogout() {
-    logoutUser();
-    router.replace("/login");
+    void logoutUser();
   }
 
   // ── Active route helper ────────────────────────────────────────────────
   function isActive(href: string) {
-    if (href === "/home") return pathname === "/home";
+    if (href === "/home" || href === "/dashboard") return pathname === href;
     return pathname.startsWith(href);
   }
 
@@ -275,7 +276,7 @@ export function AppSidebar({
 
         {/* ── Static Nav ── */}
         <div className="mb-3 space-y-0.5">
-          {staticNav.map((item) => (
+          {staticNav.filter((item) => !item.needs || rights?.includes(item.needs)).map((item) => (
             <SideTooltip key={item.href} label={item.label}>
               <NavLink
                 href={item.href}

@@ -1,54 +1,40 @@
-"""Phase 5 – Authentication API endpoints.
-
-Covers: email/password login, registration, social auth,
-MFA, magic link, OTP, password reset, token refresh, logout.
-"""
+"""Sign up, sign in, renew, sign out, passwords and email confirmation."""
 
 from __future__ import annotations
 
-import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Body, Cookie, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import mailer
+from app.core.client import client_ip, device_fingerprint, normalize_email, normalize_phone, parse_device, user_agent
 from app.core.config import get_settings
-from app.core.dependencies import get_current_user
-from app.core.security import (
-    create_access_token,
-    create_refresh_token,
-    decode_token,
-    hash_password,
-    verify_password,
-)
+from app.core.dependencies import end_session, get_current_active_user, get_current_session, report_stolen_login
+from app.core.security import check_password, create_access_token, create_refresh_token, decode_token, hash_token
 from app.database import get_db
+from app.modules.billing.entitlements import lock_user, user_limits
 from app.modules.identity import crud
+from app.modules.identity.models import UserSession
 from app.modules.identity.schemas import (
     ChangePasswordRequest,
     ForgotPasswordRequest,
     LoginRequest,
-    MagicLinkRequest,
-    MagicLinkVerify,
+    LoginResponse,
     MFAStatusResponse,
     MFAVerifyRequest,
-    OTPRequest,
-    OTPVerify,
     PasswordStrengthResponse,
-    RecoveryCodesResponse,
     RefreshRequest,
     RegisterRequest,
     RegisterResponse,
+    ResendVerificationRequest,
     ResetPasswordRequest,
-    SocialAccountResponse,
-    SocialLinkRequest,
-    TokenResponse,
     UserProfileResponse,
     VerifyEmailRequest,
-    ResendVerificationRequest,
 )
 from app.modules.users.models import User
 from app.utils.helpers import is_past
@@ -60,182 +46,161 @@ EMAIL_UNAVAILABLE = "Email is not set up on this server yet. Please contact supp
 EMAIL_COOLDOWN = timedelta(seconds=60)
 RESET_LIFETIME = timedelta(hours=1)
 VERIFY_LIFETIME = timedelta(hours=24)
+SHORT_LOGIN = timedelta(days=1)
+# Two tabs can renew at the same moment with the same cookie.
+RENEW_OVERLAP = timedelta(seconds=30)
+MAX_WRONG_HERE = 5  # wrong passwords per account from one address in 15 minutes
+MAX_WRONG_EVERYWHERE = 50  # and from all addresses together
 MFA_UNAVAILABLE = "Two-factor authentication is not available yet."
+MAX_SESSIONS = 20
 
 
-# ── Helpers ─────────────────────────────────────────────────────────────────
-def _set_auth_cookies(response: Response, access_token: str, refresh_token: str) -> None:
-    secure = settings.ENVIRONMENT == "production"
-    cookie_kwargs = {"httponly": True, "secure": secure, "samesite": "lax", "path": "/"}
+# ── Cookies ─────────────────────────────────────────────────────────────────
+def cookie_options() -> dict:
+    return {"httponly": True, "secure": not settings.is_development, "samesite": "lax", "path": "/"}
+
+
+def _set_auth_cookies(response: Response, access_token: str, refresh_token: str | None, remember: bool) -> None:
     response.set_cookie(
-        "access_token", access_token,
-        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60, **cookie_kwargs,
+        "access_token", access_token, max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60, **cookie_options(),
     )
-    response.set_cookie(
-        "refresh_token", refresh_token,
-        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60, **cookie_kwargs,
-    )
+    if refresh_token:
+        lifetime = _login_lifetime(remember)
+        response.set_cookie("refresh_token", refresh_token, max_age=int(lifetime.total_seconds()), **cookie_options())
 
 
 def _clear_auth_cookies(response: Response) -> None:
-    cookie_kwargs = {
-        "httponly": True, "secure": settings.ENVIRONMENT == "production",
-        "samesite": "lax", "path": "/",
-    }
-    response.delete_cookie("access_token", **cookie_kwargs)
-    response.delete_cookie("refresh_token", **cookie_kwargs)
+    response.delete_cookie("access_token", **cookie_options())
+    response.delete_cookie("refresh_token", **cookie_options())
 
 
-def _get_ip(request: Request) -> str:
-    return request.headers.get("x-forwarded-for", request.client.host if request.client else "unknown")
+def _login_lifetime(remember: bool) -> timedelta:
+    return timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS) if remember else SHORT_LOGIN
 
 
-def _get_ua(request: Request) -> str:
-    return request.headers.get("user-agent", "")
+def _is_app(request: Request) -> bool:
+    """The mobile app keeps tokens in the phone's secure storage; web pages never see them."""
+    return request.headers.get("x-client-type") == "mobile"
 
 
-def _parse_device(ua: str) -> tuple[str | None, str | None, str | None]:
-    """Simple device/browser/os detection from user-agent."""
-    device_type = "desktop"
-    if "mobile" in ua.lower() or "android" in ua.lower():
-        device_type = "mobile"
-    elif "tablet" in ua.lower() or "ipad" in ua.lower():
-        device_type = "tablet"
-
-    browser = None
-    if "Chrome" in ua:
-        browser = "Chrome"
-    elif "Firefox" in ua:
-        browser = "Firefox"
-    elif "Safari" in ua:
-        browser = "Safari"
-    elif "Edge" in ua:
-        browser = "Edge"
-
-    os_name = None
-    if "Windows" in ua:
-        os_name = "Windows"
-    elif "Mac" in ua:
-        os_name = "macOS"
-    elif "Linux" in ua:
-        os_name = "Linux"
-    elif "Android" in ua:
-        os_name = "Android"
-    elif "iOS" in ua or "iPhone" in ua:
-        os_name = "iOS"
-
-    return device_type, browser, os_name
-
-
-async def _create_token_pair(
-    db: AsyncSession,
-    user: User,
-    response: Response,
-    request: Request,
-    remember_me: bool = False,
-) -> TokenResponse:
-    """Create access + refresh tokens, store session, set cookies."""
-    access_token = create_access_token(subject=user.email)
-    refresh_token = create_refresh_token(subject=user.email)
-    _set_auth_cookies(response, access_token, refresh_token)
-
-    # Store session
-    ua = _get_ua(request)
-    device_type, browser, os_name = _parse_device(ua)
-    expires = datetime.now(timezone.utc) + timedelta(
-        days=settings.REFRESH_TOKEN_EXPIRE_DAYS if remember_me else 1
-    )
-    session_token = secrets.token_urlsafe(32)
-    await crud.create_session(
-        db, user.id, session_token, expires,
-        device_type=device_type, browser=browser, os_name=os_name,
-        ip_address=_get_ip(request), user_agent=ua,
-    )
-
-    # Store refresh token record
-    token_hash = hashlib.sha256(refresh_token.encode()).hexdigest()
-    await crud.store_refresh_token(
-        db, user.id, token_hash, expires,
-        device_info=f"{browser or 'Unknown'} on {os_name or 'Unknown'}",
-        ip_address=_get_ip(request),
-    )
-
-    # Record login
-    await crud.record_login(db, user, ip_address=_get_ip(request))
-
-    # Audit log
-    await crud.create_audit_log(
-        db, user_id=user.id, action="auth.login",
-        description=f"User {user.email} logged in",
-        ip_address=_get_ip(request), user_agent=ua,
-    )
-
-    return TokenResponse(
-        access_token=access_token,
-        refresh_token=refresh_token,
-        user=UserProfileResponse.model_validate(user),
-        requires_mfa=user.mfa_enabled,
-    )
-
-
-async def _get_current_user_optional(
-    request: Request,
-    access_token: str | None = Cookie(default=None),
-    db: AsyncSession = Depends(get_db),
-) -> User | None:
-    """Current user from cookie or header, or None if not signed in."""
+# ── Starting a login ────────────────────────────────────────────────────────
+async def _session_of_cookie(db: AsyncSession, request: Request) -> int | None:
+    """Session this browser already holds, so signing in again replaces it."""
     try:
-        user = await get_current_user(request, access_token, db)
-    except HTTPException:
+        return int(decode_token(request.cookies.get("refresh_token", "")).get("sid"))
+    except (TypeError, ValueError):
         return None
-    return user if user.is_active else None
 
 
-async def _authenticate(db: AsyncSession, user: User | None, password: str | None, request: Request, error: str) -> User:
-    """Check a password, counting failures so an account locks after repeated misses."""
-    if user and is_locked(user):
-        raise HTTPException(status.HTTP_423_LOCKED, "Account temporarily locked. Try again later.")
-
-    if not user or not password or not verify_password(password, user.hashed_password):
-        if user:
-            await crud.increment_failed_login(db, user)
-            await crud.create_security_event(
-                db, user_id=user.id, event_type="failed_login",
-                severity="warning", description="Incorrect password",
-                ip_address=_get_ip(request), user_agent=_get_ua(request),
-            )
-            # get_db rolls back when we raise, which would lose the failure count.
-            await db.commit()
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, error)
-
-    if not user.is_active:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Account is deactivated")
+async def start_login(
+    db: AsyncSession, user: User, request: Request, response: Response,
+    *, remember: bool = False, sign_out_others: bool = False,
+) -> LoginResponse:
+    """Open a session if the plan has a free device, and hand out the tokens."""
+    if not user.is_active or user.status == "suspended":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This account is suspended. Please contact support.")
     if user.mfa_enabled:
         # There is no working second step yet, so never let one be skipped silently.
         raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, MFA_UNAVAILABLE)
+
+    # One login at a time per account, or two could both take the last free device.
+    await db.execute(select(User.id).where(User.id == user.id).with_for_update())
+    fingerprint = device_fingerprint(request)
+    own = await _session_of_cookie(db, request)
+    active = await crud.get_live_sessions(db, user.id)
+    for session in active:
+        if session.id == own and session.device_hash == fingerprint:
+            await end_session(db, session.id)
+            active = [s for s in active if s.id != own]  # Only a login that really ended is free again.
+
+    limits = await user_limits(db, user.id)
+    allowed = MAX_SESSIONS if user.is_superuser else limits.devices
+    if len(active) >= allowed:
+        if not sign_out_others:
+            where = ", ".join(sorted({f"{s.browser or 'Unknown'} on {s.os or 'unknown'}" for s in active}))
+            places = "1 device" if allowed == 1 else f"{allowed} devices"
+            raise HTTPException(status.HTTP_409_CONFLICT, {
+                "code": "device_limit",
+                "message": f"Your {limits.plan} plan allows {places} at a time. You are signed in on: {where}.",
+            })
+        for session in active:
+            await end_session(db, session.id)
+
+    ua = user_agent(request)
+    device, browser, os_name = parse_device(ua)
+    expires = datetime.now(timezone.utc) + _login_lifetime(remember)
+    session = await crud.create_session(
+        db, user.id, secrets.token_urlsafe(32), expires, device_type=device, browser=browser, os_name=os_name,
+        ip_address=client_ip(request), user_agent=ua, device_hash=fingerprint, remember=remember,
+    )
+    access = create_access_token(user.id, session.id)
+    refresh = create_refresh_token(user.id, session.id, expires)
+    await crud.store_refresh_token(
+        db, user.id, hash_token(refresh), expires, session_id=session.id,
+        device_info=f"{browser} on {os_name}", ip_address=client_ip(request),
+    )
+    await crud.record_login(db, user, ip_address=client_ip(request))
+    await crud.create_audit_log(
+        db, user_id=user.id, action="auth.login", description=f"Signed in with {browser} on {os_name}",
+        ip_address=client_ip(request), user_agent=ua,
+    )
+    result = LoginResponse(user=UserProfileResponse.model_validate(user))
+    if _is_app(request):
+        result.access_token, result.refresh_token = access, refresh
+    else:
+        _set_auth_cookies(response, access, refresh, remember)
+    return result
+
+
+async def find_user(db: AsyncSession, name: str) -> User | None:
+    """Account for an email address or a mobile number."""
+    if "@" in name:
+        return await crud.get_user_by_email(db, normalize_email(name))
+    phone = normalize_phone(name)
+    return await crud.get_user_by_phone(db, phone) if phone else None
+
+
+async def _authenticate(db: AsyncSession, name: str, password: str, request: Request, error: str) -> User:
+    """Check a password. Every refusal looks the same, so nobody learns which accounts exist."""
+    user = await find_user(db, name)
+    correct = await check_password(password, user.hashed_password if user else None)
+    refused = HTTPException(status.HTTP_401_UNAUTHORIZED, f"{error} After several wrong tries, wait 15 minutes or reset your password.")
+    if user is None:
+        raise refused
+    # One guess at a time, so guesses sent at the same moment all count.
+    await db.execute(select(User).where(User.id == user.id).with_for_update().execution_options(populate_existing=True))
+    here, everywhere = await crud.count_failed_logins(db, user, client_ip(request))
+    if here >= MAX_WRONG_HERE or everywhere >= MAX_WRONG_EVERYWHERE:
+        raise refused
+    if not correct:
+        await crud.create_security_event(
+            db, user_id=user.id, event_type="failed_login", severity="warning", description="Incorrect password",
+            ip_address=client_ip(request), user_agent=user_agent(request),
+        )
+        # get_db rolls back when we raise, which would lose the failure count.
+        await db.commit()
+        raise refused
     return user
 
 
-def is_locked(user: User) -> bool:
-    return user.locked_until is not None and not is_past(user.locked_until)
-
-
-def _new_token(purpose: str) -> str:
-    """One-time token tied to a purpose, so an email link cannot reset a password."""
-    return f"{purpose}.{secrets.token_urlsafe(32)}"
+# ── One-time links ──────────────────────────────────────────────────────────
+def _stored(token: str) -> str:
+    """Only a fingerprint is saved: a stolen database must not contain working links."""
+    return f"{token.split('.', 1)[0]}.{hash_token(token)}"
 
 
 def _issue_token(user: User, purpose: str, lifetime: timedelta) -> str | None:
     """Store a new one-time token, or return None if one was sent moments ago.
 
     The pause stops anyone from flooding a person's inbox through this server.
+    The purpose is part of the token, so a confirmation link cannot reset a password.
     """
     expires = user.verification_token_expires
     if (user.verification_token or "").startswith(f"{purpose}.") and expires is not None:
         if not is_past(expires - lifetime + EMAIL_COOLDOWN):
             return None
-    token = _new_token(purpose)
-    user.verification_token = token
+    token = f"{purpose}.{secrets.token_urlsafe(32)}"
+    user.verification_token = _stored(token)
     user.verification_token_expires = datetime.now(timezone.utc) + lifetime
     return token
 
@@ -243,7 +208,7 @@ def _issue_token(user: User, purpose: str, lifetime: timedelta) -> str | None:
 async def _user_for_token(db: AsyncSession, token: str, purpose: str, error: str) -> User:
     if not token.startswith(f"{purpose}."):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, error)
-    result = await db.execute(select(User).where(User.verification_token == token))
+    result = await db.execute(select(User).where(User.verification_token == _stored(token)))
     user = result.scalars().first()
     if user is None or user.verification_token_expires is None or is_past(user.verification_token_expires):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, error)
@@ -253,74 +218,52 @@ async def _user_for_token(db: AsyncSession, token: str, purpose: str, error: str
 # ── Registration ────────────────────────────────────────────────────────────
 @router.post("/signup", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED)
 async def signup(body: RegisterRequest, request: Request, background: BackgroundTasks, db: AsyncSession = Depends(get_db)):
-    """Enterprise registration with support for personal, org, company, agency accounts."""
-    existing = await crud.get_user_by_email(db, body.email)
-    if existing:
+    """Create an account with an email address, a mobile number, or both."""
+    if body.email and await crud.get_user_by_email(db, body.email):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "A user with this email already exists.")
+    if body.phone and await crud.get_user_by_phone(db, body.phone):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "A user with this mobile number already exists.")
+    try:
+        user = await crud.create_user(
+            db, email=body.email, password=body.password, name=body.name, phone=body.phone, account_type=body.account_type,
+        )
+    except IntegrityError:  # The same person pressed twice.
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This account already exists.") from None
 
-    user = await crud.create_user(
-        db, email=body.email, password=body.password, name=body.name,
-        phone=body.phone, account_type=body.account_type,
-    )
-
-    # Create organization
-    org_name = body.org_name or f"{body.name}'s Workspace"
-    await crud.create_organization(db, name=org_name, creator_id=user.id)
-
-    token = _issue_token(user, "verify", VERIFY_LIFETIME)
-    await db.flush()
-
-    # Audit
+    await crud.create_organization(db, name=body.org_name or f"{body.name}'s Workspace", creator_id=user.id)
     await crud.create_audit_log(
-        db, user_id=user.id, action="auth.signup",
-        description=f"New {body.account_type} account created: {body.email}",
-        ip_address=_get_ip(request), user_agent=_get_ua(request),
+        db, user_id=user.id, action="auth.signup", description=f"New {body.account_type} account created",
+        ip_address=client_ip(request), user_agent=user_agent(request),
     )
-
-    result = RegisterResponse(id=user.id, email=user.email, name=user.name)
-    if not mailer.email_is_configured():
-        result.message = "Account created."
+    result = RegisterResponse(id=user.id, email=user.email, name=user.name, message="Account created.")
+    if not user.email or not mailer.email_is_configured():
         return result
+    token = _issue_token(user, "verify", VERIFY_LIFETIME)
     # Save first: the email must never go out for an account that was not stored.
     await db.commit()
     background.add_task(mailer.send_verification, result.email, token)
+    result.message = "Account created. Please verify your email."
     return result
 
 
 # ── Login ───────────────────────────────────────────────────────────────────
 @router.post("/login")
 async def login(
-    response: Response,
-    request: Request,
-    form_data: OAuth2PasswordRequestForm = Depends(),
-    db: AsyncSession = Depends(get_db),
+    response: Response, request: Request, form_data: OAuth2PasswordRequestForm = Depends(), db: AsyncSession = Depends(get_db),
 ):
-    """Standard OAuth2 password flow login."""
-    user = await crud.get_user_by_email(db, form_data.username)
-    user = await _authenticate(db, user, form_data.password, request, "Incorrect email or password")
-    token_data = await _create_token_pair(db, user, response, request)
-    return {"user": {"id": user.id, "email": user.email, "name": user.name}, "requires_mfa": token_data.requires_mfa}
+    """Standard form login. The username is an email address or a mobile number."""
+    user = await _authenticate(db, form_data.username, form_data.password, request, "Wrong email, mobile number or password.")
+    return await start_login(db, user, request, response)
 
 
-@router.post("/login/json")
-async def login_json(
-    body: LoginRequest,
-    response: Response,
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-):
-    """JSON-based login supporting email, username, or phone."""
-    user = None
-    if body.email:
-        user = await crud.get_user_by_email(db, body.email)
-    elif body.username:
-        user = await crud.get_user_by_username(db, body.username)
-    elif body.phone:
-        user = await crud.get_user_by_phone(db, body.phone)
-
-    user = await _authenticate(db, user, body.password, request, "Invalid credentials")
-    token_data = await _create_token_pair(db, user, response, request, body.remember_me)
-    return token_data
+@router.post("/login/json", response_model=LoginResponse)
+async def login_json(body: LoginRequest, response: Response, request: Request, db: AsyncSession = Depends(get_db)):
+    """Sign in with an email address or a mobile number."""
+    name = body.identifier or body.email or body.phone or ""
+    user = await _authenticate(db, name, body.password, request, "Wrong email, mobile number or password.")
+    return await start_login(
+        db, user, request, response, remember=body.remember_me, sign_out_others=body.sign_out_others,
+    )
 
 
 # ── Token Refresh ───────────────────────────────────────────────────────────
@@ -332,68 +275,88 @@ async def refresh_token(
     cookie_token: str | None = Cookie(default=None, alias="refresh_token"),
     db: AsyncSession = Depends(get_db),
 ):
-    """Refresh access token using a valid refresh token, from the body or the login cookie."""
+    """Swap a refresh token for a new pair. Each one works once."""
+    refused = HTTPException(status.HTTP_401_UNAUTHORIZED, "Please sign in again.")
     token = body.refresh_token if body else cookie_token
     if not token:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid refresh token")
+        raise refused
     try:
         payload = decode_token(token)
         if payload.get("type") != "refresh":
             raise ValueError("Not a refresh token")
-        email = payload.get("sub")
-    except ValueError:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid refresh token")
+        await lock_user(db, int(payload["sub"]))  # Before the token, in the same order as a new login.
+    except (KeyError, TypeError, ValueError):
+        raise refused from None
 
-    user = await crud.get_user_by_email(db, email)
-    if not user or not user.is_active:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "User not found")
+    record = await crud.lock_refresh_token(db, hash_token(token))
+    session = await db.get(UserSession, record.session_id) if record and record.session_id else None
+    if session is None or not session.is_active or is_past(session.expires_at):
+        raise refused
+    if session.device_hash != device_fingerprint(request):
+        await report_stolen_login(db, session, request, "A login was renewed from a different browser or device, so it was closed.")
+        raise refused
+    user = await db.get(User, session.user_id)
+    if user is None or not user.is_active or user.status == "suspended":
+        raise refused
 
-    # Only a token we issued, that is neither revoked nor expired, may be swapped
-    token_hash = hashlib.sha256(token.encode()).hexdigest()
-    if await crud.get_active_refresh_token(db, token_hash) is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid refresh token")
-    await crud.revoke_refresh_token(db, token_hash)
+    if record.is_revoked:
+        if record.revoked_at is None or is_past(record.revoked_at + RENEW_OVERLAP):
+            # Used twice: somebody has a copy, and we cannot tell who is who.
+            await report_stolen_login(db, session, request, "An old login key was used again, so the login was closed.")
+            raise refused
+        if body:
+            raise refused
+        # Another tab renewed a moment ago and its cookie is already in the browser.
+        _set_auth_cookies(response, create_access_token(user.id, session.id), None, session.remember)
+        return {"message": "Login renewed."}
 
-    # Issue new pair
-    access_token = create_access_token(subject=user.email)
-    new_refresh = create_refresh_token(subject=user.email)
-    _set_auth_cookies(response, access_token, new_refresh)
+    if not user.is_superuser:
+        # After a downgrade only the newest logins that fit the plan go on.
+        allowed = (await user_limits(db, user.id)).devices
+        newest = sorted((s.id for s in await crud.get_live_sessions(db, user.id)), reverse=True)[:allowed]
+        if session.id not in newest:
+            await end_session(db, session.id)
+            await db.commit()  # The refusal that follows would roll this back.
+            raise refused
 
-    new_hash = hashlib.sha256(new_refresh.encode()).hexdigest()
-    expires = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
-    await crud.store_refresh_token(db, user.id, new_hash, expires, ip_address=_get_ip(request))
-
-    return {"access_token": access_token, "refresh_token": new_refresh, "token_type": "bearer"}
+    record.is_revoked = True
+    record.revoked_at = datetime.now(timezone.utc)
+    expires = datetime.now(timezone.utc) + _login_lifetime(session.remember)
+    session.expires_at = expires
+    access = create_access_token(user.id, session.id)
+    fresh = create_refresh_token(user.id, session.id, expires)
+    await crud.store_refresh_token(
+        db, user.id, hash_token(fresh), expires, session_id=session.id, ip_address=client_ip(request),
+    )
+    if body:  # The app sent its own token, so it gets the new one back.
+        return {"access_token": access, "refresh_token": fresh, "token_type": "bearer"}
+    _set_auth_cookies(response, access, fresh, session.remember)
+    return {"message": "Login renewed."}
 
 
 # ── Logout ──────────────────────────────────────────────────────────────────
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(
-    response: Response,
-    refresh_token: str | None = Cookie(default=None),
-    db: AsyncSession = Depends(get_db),
+    response: Response, request: Request, cookie_token: str | None = Cookie(default=None, alias="refresh_token"),
+    body: RefreshRequest | None = None, db: AsyncSession = Depends(get_db),
 ):
-    """Logout current session."""
-    if refresh_token:
-        await crud.revoke_refresh_token(db, hashlib.sha256(refresh_token.encode()).hexdigest())
+    """End this login. Its access token stops working too."""
+    token = body.refresh_token if body else cookie_token
+    record = await crud.lock_refresh_token(db, hash_token(token)) if token else None
+    if record and record.session_id:
+        await end_session(db, record.session_id)
     _clear_auth_cookies(response)
 
 
 @router.post("/logout-all", status_code=status.HTTP_204_NO_CONTENT)
 async def logout_all_devices(
-    response: Response,
-    request: Request,
-    user: User | None = Depends(_get_current_user_optional),
-    db: AsyncSession = Depends(get_db),
+    response: Response, request: Request, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db),
 ):
-    """Logout from all devices."""
-    if user:
-        await crud.revoke_all_user_tokens(db, user.id)
-        await crud.create_audit_log(
-            db, user_id=user.id, action="auth.logout_all",
-            description="User logged out from all devices",
-            ip_address=_get_ip(request),
-        )
+    """Sign out everywhere."""
+    await crud.end_all_sessions(db, user.id)
+    await crud.create_audit_log(
+        db, user_id=user.id, action="auth.logout_all", description="Signed out on all devices", ip_address=client_ip(request),
+    )
     _clear_auth_cookies(response)
 
 
@@ -407,9 +370,8 @@ async def forgot_password(body: ForgotPasswordRequest, request: Request, backgro
     if user and user.is_active and (token := _issue_token(user, "reset", RESET_LIFETIME)):
         email = user.email
         await crud.create_audit_log(
-            db, user_id=user.id, action="auth.forgot_password",
-            description="Password reset requested",
-            ip_address=_get_ip(request),
+            db, user_id=user.id, action="auth.forgot_password", description="Password reset requested",
+            ip_address=client_ip(request),
         )
         await db.commit()
         background.add_task(mailer.send_password_reset, email, token)
@@ -418,19 +380,19 @@ async def forgot_password(body: ForgotPasswordRequest, request: Request, backgro
 
 @router.post("/reset-password")
 async def reset_password(body: ResetPasswordRequest, request: Request, db: AsyncSession = Depends(get_db)):
-    """Reset password using a one-time token from the forgot-password flow."""
+    """Set a new password with the one-time token from the email. Signs out every device."""
     user = await _user_for_token(db, body.token, "reset", "Invalid or expired reset token")
     await crud.update_password(db, user, body.new_password)
     user.verification_token = None
     user.verification_token_expires = None
-    user.locked_until = None
-    user.failed_login_attempts = 0
+    if not user.email_verified:
+        # Until now anybody could have opened this account with this address. Their other ways in must not survive.
+        await crud.unlink_all_social_accounts(db, user.id)
     # The link was delivered to this address, so it is confirmed too.
     user.email_verified = True
-    await crud.revoke_all_user_tokens(db, user.id)
+    await crud.end_all_sessions(db, user.id)
     await crud.create_audit_log(
-        db, user_id=user.id, action="auth.reset_password",
-        description="Password was reset", ip_address=_get_ip(request),
+        db, user_id=user.id, action="auth.reset_password", description="Password was reset", ip_address=client_ip(request),
     )
     return {"message": "Password has been reset successfully."}
 
@@ -439,196 +401,90 @@ async def reset_password(body: ResetPasswordRequest, request: Request, db: Async
 async def change_password(
     body: ChangePasswordRequest,
     request: Request,
-    user: User = Depends(_get_current_user_optional),
+    user: User = Depends(get_current_active_user),
+    session: UserSession = Depends(get_current_session),
     db: AsyncSession = Depends(get_db),
 ):
-    """Change password for authenticated user."""
-    if not user:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
-    if not verify_password(body.current_password, user.hashed_password):
+    """Change the password, or set the first one after signing up with Google and others."""
+    if user.has_password and not await check_password(body.current_password, user.hashed_password):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Current password is incorrect")
-
-    # Check password history
-    if await crud.check_password_history(db, user.id, body.new_password):
+    if await crud.password_was_used(db, user, body.new_password):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Password was used recently. Choose a different one.")
 
     await crud.update_password(db, user, body.new_password)
+    # Whoever knew the old password is signed out; this device stays.
+    await crud.end_all_sessions(db, user.id, keep=session.id)
     await crud.create_audit_log(
-        db, user_id=user.id, action="auth.change_password",
-        description="Password changed", ip_address=_get_ip(request),
+        db, user_id=user.id, action="auth.change_password", description="Password changed", ip_address=client_ip(request),
     )
     await crud.create_security_event(
-        db, user_id=user.id, event_type="password_changed",
-        severity="info", ip_address=_get_ip(request),
+        db, user_id=user.id, event_type="password_changed", severity="info", ip_address=client_ip(request),
     )
-    return {"message": "Password changed successfully."}
+    return {"message": "Password changed. Other devices were signed out."}
 
 
 @router.post("/password-strength")
 async def check_password_strength(password: str = Body(..., embed=True, max_length=200)):
     """Check password strength. The password is sent in the body so it never lands in logs."""
-    score = 0
-    suggestions: list[str] = []
-
-    if len(password) >= 8:
-        score += 1
-    else:
-        suggestions.append("Use at least 8 characters")
-    if any(c.isupper() for c in password):
-        score += 1
-    else:
-        suggestions.append("Add uppercase letters")
-    if any(c.islower() for c in password):
-        score += 1
-    else:
-        suggestions.append("Add lowercase letters")
-    if any(c.isdigit() for c in password):
-        score += 1
-    else:
-        suggestions.append("Add numbers")
-    if any(not c.isalnum() for c in password):
-        score += 1
-    else:
-        suggestions.append("Add special characters")
-
-    labels = ["weak", "weak", "fair", "good", "strong", "very_strong"]
-    return PasswordStrengthResponse(score=min(score, 4), label=labels[min(score, 4)], suggestions=suggestions)
+    checks = [
+        (len(password) >= 8, "Use at least 8 characters"),
+        (any(c.isupper() for c in password), "Add uppercase letters"),
+        (any(c.islower() for c in password), "Add lowercase letters"),
+        (any(c.isdigit() for c in password), "Add numbers"),
+        (any(not c.isalnum() for c in password), "Add special characters"),
+    ]
+    score = min(sum(ok for ok, _ in checks), 4)
+    labels = ["weak", "weak", "fair", "good", "strong"]
+    return PasswordStrengthResponse(score=score, label=labels[score], suggestions=[tip for ok, tip in checks if not ok])
 
 
-# ── MFA ─────────────────────────────────────────────────────────────────────
+# ── MFA: not built yet, so it says so instead of pretending ─────────────────
 @router.post("/mfa/setup")
-async def setup_mfa(
-    request: Request,
-    user: User = Depends(_get_current_user_optional),
-    db: AsyncSession = Depends(get_db),
-):
-    """Initialize MFA setup. Not built yet, so it says so instead of pretending."""
-    if not user:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
+async def setup_mfa(user: User = Depends(get_current_active_user)):
     raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, MFA_UNAVAILABLE)
 
 
 @router.post("/mfa/verify")
 async def verify_mfa(body: MFAVerifyRequest):
-    """Verify an MFA code. Rejects every code until real TOTP checking exists."""
     raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, MFA_UNAVAILABLE)
 
 
 @router.get("/mfa/status")
-async def mfa_status(
-    user: User = Depends(_get_current_user_optional),
-    db: AsyncSession = Depends(get_db),
-):
-    """Get MFA status for current user."""
-    if not user:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
+async def mfa_status(user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
     remaining = await crud.get_recovery_codes_remaining(db, user.id)
-    return MFAStatusResponse(
-        enabled=user.mfa_enabled,
-        method=user.mfa_type,
-        recovery_codes_remaining=remaining,
-    )
-
-
-@router.post("/mfa/disable")
-async def disable_mfa(
-    request: Request,
-    user: User = Depends(_get_current_user_optional),
-    db: AsyncSession = Depends(get_db),
-):
-    """Disable MFA for current user."""
-    if not user:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
-    await crud.disable_mfa(db, user.id)
-    user.mfa_enabled = False
-    user.mfa_secret = None
-    user.mfa_type = None
-    await db.flush()
-    await crud.create_audit_log(
-        db, user_id=user.id, action="mfa.disabled",
-        description="MFA disabled", ip_address=_get_ip(request),
-    )
-    return {"message": "MFA disabled"}
-
-
-@router.post("/mfa/recovery-codes")
-async def generate_recovery_codes_endpoint(
-    request: Request,
-    user: User = Depends(_get_current_user_optional),
-    db: AsyncSession = Depends(get_db),
-):
-    """Generate new recovery codes (invalidates previous ones)."""
-    if not user:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
-    codes = await crud.generate_recovery_codes(db, user.id)
-    return RecoveryCodesResponse(codes=codes)
-
-
-# ── Social Auth ─────────────────────────────────────────────────────────────
-@router.get("/social/accounts")
-async def list_social_accounts(
-    user: User = Depends(_get_current_user_optional),
-    db: AsyncSession = Depends(get_db),
-):
-    """List linked social accounts."""
-    if not user:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
-    accounts = await crud.get_social_accounts(db, user.id)
-    return [SocialAccountResponse.model_validate(a) for a in accounts]
-
-
-@router.post("/social/link")
-async def link_social(
-    body: SocialLinkRequest,
-    user: User = Depends(_get_current_user_optional),
-    db: AsyncSession = Depends(get_db),
-):
-    """Link a social account."""
-    if not user:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
-    account = await crud.link_social_account(
-        db, user.id, body.provider, body.provider_user_id,
-        email=body.email, access_token=body.access_token,
-    )
-    await crud.create_audit_log(
-        db, user_id=user.id, action="social.linked",
-        description=f"Linked {body.provider} account",
-    )
-    return SocialAccountResponse.model_validate(account)
-
-
-@router.delete("/social/{provider}")
-async def unlink_social(
-    provider: str,
-    user: User = Depends(_get_current_user_optional),
-    db: AsyncSession = Depends(get_db),
-):
-    """Unlink a social account."""
-    if not user:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
-    await crud.unlink_social_account(db, user.id, provider)
-    await crud.create_audit_log(
-        db, user_id=user.id, action="social.unlinked",
-        description=f"Unlinked {provider} account",
-    )
-    return {"message": f"{provider} account unlinked"}
+    return MFAStatusResponse(enabled=user.mfa_enabled, method=user.mfa_type, recovery_codes_remaining=remaining)
 
 
 # ── Email Verification ──────────────────────────────────────────────────────
 @router.post("/verify-email")
-async def verify_email(body: VerifyEmailRequest, db: AsyncSession = Depends(get_db)):
-    """Verify email using token."""
+async def verify_email(
+    body: VerifyEmailRequest, request: Request, access_token: str | None = Cookie(default=None), db: AsyncSession = Depends(get_db),
+):
+    """Confirm an address with the token from the email, plus proof that the same person made the account.
+
+    Without the proof, a stranger could sign up with your address and wait for you to press the link.
+    """
     user = await _user_for_token(db, body.token, "verify", "Invalid or expired verification token")
+    if body.password:
+        await _authenticate(db, user.email, body.password, request, "Wrong password.")
+    else:
+        try:
+            session = await get_current_session(request, access_token, db)
+        except HTTPException:
+            session = None
+        if session is None or session.user_id != user.id:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, {
+                "code": "password_needed", "message": "Enter the password of this account to confirm the address.",
+            })
     user.email_verified = True
     user.verification_token = None
     user.verification_token_expires = None
-    await db.flush()
     return {"message": "Email verified successfully"}
 
 
 @router.post("/verify-email/resend")
 async def resend_verification(body: ResendVerificationRequest, background: BackgroundTasks, db: AsyncSession = Depends(get_db)):
-    """Resend email verification."""
+    """Send the confirmation email again."""
     if not mailer.email_is_configured():
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, EMAIL_UNAVAILABLE)
     user = await crud.get_user_by_email(db, body.email)
@@ -637,36 +493,3 @@ async def resend_verification(body: ResendVerificationRequest, background: Backg
         await db.commit()
         background.add_task(mailer.send_verification, email, token)
     return {"message": "If the email exists, a verification link has been sent."}
-
-
-# ── Magic Link ──────────────────────────────────────────────────────────────
-@router.post("/magic-link")
-async def send_magic_link(body: MagicLinkRequest, request: Request, db: AsyncSession = Depends(get_db)):
-    """Send a magic link for passwordless login."""
-    user = await crud.get_user_by_email(db, body.email)
-    if user:
-        token = _new_token("magic")
-        user.verification_token = token
-        user.verification_token_expires = datetime.now(timezone.utc) + timedelta(minutes=15)
-        await db.flush()
-    return {"message": "If the email exists, a magic link has been sent."}
-
-
-@router.post("/magic-link/verify")
-async def verify_magic_link(
-    body: MagicLinkVerify,
-    response: Response,
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-):
-    """Verify magic link token and login."""
-    user = await _user_for_token(db, body.token, "magic", "Invalid or expired magic link")
-    if not user.is_active:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Account is deactivated")
-    if user.mfa_enabled:
-        raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, MFA_UNAVAILABLE)
-
-    user.verification_token = None
-    user.email_verified = True
-    token_data = await _create_token_pair(db, user, response, request)
-    return token_data

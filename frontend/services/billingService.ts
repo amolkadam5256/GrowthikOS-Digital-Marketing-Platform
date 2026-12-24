@@ -19,6 +19,7 @@ export interface BillingPlan {
   currency: string;
   billing_cycle: string;
   max_users: number;
+  max_devices_per_user: number;
   max_workspaces: number;
   max_organizations: number;
   storage_limit_gb: number;
@@ -176,6 +177,7 @@ export interface BillingDashboardOverview {
   recent_invoices: Invoice[];
   total_spent: number;
   outstanding_amount: number;
+  trial_available: boolean;
 }
 
 export interface BillingStats {

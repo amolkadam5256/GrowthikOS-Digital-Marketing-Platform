@@ -13,7 +13,7 @@ from app.core.security import hash_password
 load_dotenv()
 settings = get_settings()
 
-ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@example.com")
+ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@example.com").strip().lower()
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 
 async def seed_admin():
@@ -34,6 +34,7 @@ async def seed_admin():
                     name="Growthik Admin",
                     is_active=True,
                     is_superuser=True,
+                    email_verified=True,
                 )
                 session.add(db_user)
                 await session.flush()

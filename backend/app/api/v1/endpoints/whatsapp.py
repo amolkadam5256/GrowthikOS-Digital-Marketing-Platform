@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
-from app.core.dependencies import get_current_active_user
+from app.core.dependencies import current_org, get_current_active_user, marketing_access
 from app.modules.whatsapp import crud
 from app.modules.whatsapp.models import WhatsAppContact, WhatsAppConversation, WhatsAppTemplate
 from app.modules.whatsapp.schemas import (
@@ -17,17 +17,12 @@ from app.modules.whatsapp.schemas import (
     WhatsAppConversationNoteCreate,
     WhatsAppConversationNoteInDB,
 )
-from app.modules.organizations.crud import get_user_organizations
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(marketing_access)])
 
 
 async def _get_org_id(current_user, db: AsyncSession) -> int:
-    """Helper: return the first org_id for the current user."""
-    orgs = await get_user_organizations(db, current_user.id)
-    if not orgs:
-        raise HTTPException(status_code=404, detail="No organization found for this user.")
-    return orgs[0].id
+    return await current_org(db, current_user)
 
 
 async def _ensure_own(db: AsyncSession, model, row_id: int | None, org_id: int) -> None:
@@ -54,8 +49,8 @@ async def whatsapp_stats(
 
 @router.get("/contacts", response_model=list[WhatsAppContactInDB])
 async def list_contacts(
-    skip: int = 0,
-    limit: int = 100,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=200),
     current_user=Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -117,8 +112,8 @@ async def create_template(
 
 @router.get("/broadcasts", response_model=list[WhatsAppBroadcastInDB])
 async def list_broadcasts(
-    skip: int = 0,
-    limit: int = 50,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
     current_user=Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -157,8 +152,8 @@ async def get_broadcast(
 
 @router.get("/conversations", response_model=list[WhatsAppConversationInDB])
 async def list_conversations(
-    skip: int = 0,
-    limit: int = 50,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
     current_user=Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -212,8 +207,8 @@ async def update_conversation(
 @router.get("/conversations/{conversation_id}/messages", response_model=list[WhatsAppConversationMessageInDB])
 async def list_conversation_messages(
     conversation_id: int,
-    skip: int = 0,
-    limit: int = 100,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=200),
     current_user=Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { logoutUser } from "@/services/authService";
 
 const navItems = [
@@ -13,11 +13,9 @@ const navItems = [
 
 export function DashboardNav() {
   const pathname = usePathname();
-  const router = useRouter();
 
   const handleLogout = () => {
-    logoutUser();
-    router.replace("/login");
+    void logoutUser();
   };
 
   return (

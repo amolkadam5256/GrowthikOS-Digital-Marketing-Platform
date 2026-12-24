@@ -52,7 +52,8 @@ class BillingPlan(Base):
     billing_cycle = Column(String(20), nullable=False, default="monthly")  # monthly, yearly, lifetime
 
     # Limits
-    max_users = Column(Integer, default=5)
+    max_users = Column(Integer, default=1)
+    max_devices_per_user = Column(Integer, nullable=False, default=1, server_default="1")
     max_workspaces = Column(Integer, default=2)
     max_organizations = Column(Integer, default=1)
     storage_limit_gb = Column(Float, default=5.0)
@@ -106,6 +107,9 @@ class Subscription(Base):
     current_period_end = Column(DateTime(timezone=True), nullable=True)
     trial_start = Column(DateTime(timezone=True), nullable=True)
     trial_end = Column(DateTime(timezone=True), nullable=True)
+    # End of the time that was really paid for. Only a confirmed payment moves it.
+    paid_until = Column(DateTime(timezone=True), nullable=True)
+    created_by = Column(Integer, ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
     canceled_at = Column(DateTime(timezone=True), nullable=True)
     paused_at = Column(DateTime(timezone=True), nullable=True)
     resumed_at = Column(DateTime(timezone=True), nullable=True)

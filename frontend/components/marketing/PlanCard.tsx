@@ -106,6 +106,9 @@ export function PlanCard({
             <span className={feature.included ? "text-foreground/85" : "text-muted-foreground"}>
               {!feature.included && <span className="sr-only">Not included: </span>}
               {feature.label}
+              {feature.soon && (
+                <span className="ml-2 rounded border border-border px-1.5 py-0.5 text-2xs text-muted-foreground">Soon</span>
+              )}
             </span>
           </li>
         ))}

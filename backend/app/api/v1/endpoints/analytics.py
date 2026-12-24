@@ -1,10 +1,10 @@
-import asyncio
-import random
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends
 
-router = APIRouter()
+from app.core.dependencies import get_current_active_user
+
+router = APIRouter(dependencies=[Depends(get_current_active_user)])
 
 
 def analytics_snapshot() -> dict[str, object]:
@@ -101,22 +101,3 @@ def analytics_snapshot() -> dict[str, object]:
 @router.get("/overview")
 def get_analytics_overview() -> dict[str, object]:
     return analytics_snapshot()
-
-
-@router.websocket("/ws")
-async def analytics_stream(websocket: WebSocket) -> None:
-    await websocket.accept()
-    try:
-        while True:
-            await websocket.send_json(
-                {
-                    "active_visitors": random.randint(180, 420),
-                    "events_per_minute": random.randint(900, 1800),
-                    "conversion_rate": round(random.uniform(6.8, 8.4), 2),
-                    "campaign_health": random.choice(["Healthy", "Scaling", "Watch"]),
-                    "generated_at": datetime.now(timezone.utc).isoformat(),
-                }
-            )
-            await asyncio.sleep(2)
-    except WebSocketDisconnect:
-        return

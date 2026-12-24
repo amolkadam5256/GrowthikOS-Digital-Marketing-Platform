@@ -94,6 +94,8 @@ async def create_task(db: AsyncSession, org_id: int, user_id: int, data: TaskIte
 
 async def update_task(db: AsyncSession, task: TaskItem, data: TaskItemUpdate) -> TaskItem:
     updates = data.model_dump(exclude_unset=True)
+    if updates.get("title", "") is None:  # A task keeps its title.
+        del updates["title"]
     for key, value in updates.items():
         setattr(task, key, value)
     await db.flush()
