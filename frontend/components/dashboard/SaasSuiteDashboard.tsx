@@ -236,7 +236,7 @@ function AdminPanel() {
             </div>
             {organizations.map((org) => (
               <div key={org.name} className="grid grid-cols-[1.2fr_0.8fr_0.7fr_0.7fr_0.7fr] border-t border-border px-4 py-4 text-sm text-muted-foreground">
-                <span className="font-bold text-foreground">{org.name}</span><span>{org.plan}</span><span>{org.status}</span><span>{org.whatsapp}</span><span>{org.email}</span>
+                <span className="font-bold text-foreground" translate="no">{org.name}</span><span>{org.plan}</span><span>{org.status}</span><span>{org.whatsapp}</span><span>{org.email}</span>
               </div>
             ))}
           </div>
@@ -246,7 +246,7 @@ function AdminPanel() {
       <Panel title="Admin Controls" icon={Settings2}>
         <div className="space-y-3">
           {["Enable module access", "Review failed webhooks", "Export billing usage", "Open support tickets", "Edit white-label settings"].map((action) => (
-            <button key={action} type="button" className="flex w-full items-center justify-between rounded-lg border border-border bg-card/70 px-4 py-3 text-left text-sm font-bold text-foreground transition hover:border-primary">
+            <button key={action} type="button" className="flex w-full items-center justify-between rounded-lg border border-border bg-card/70 px-4 py-3 text-start text-sm font-bold text-foreground transition hover:border-primary">
               {action}
               <Radio className="h-4 w-4 text-primary-300" aria-hidden="true" />
             </button>
@@ -315,7 +315,7 @@ function ModuleSummary({
           href={module.href}
           className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-bold text-white transition hover:bg-primary-600"
         >
-          Open {module.name.split(" ")[0]}
+          {`Open ${module.name.split(" ")[0]}`}
         </Link>
       )}
     </article>

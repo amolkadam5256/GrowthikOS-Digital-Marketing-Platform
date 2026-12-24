@@ -38,7 +38,7 @@ export default function DashboardPage() {
                 {active && (
                   <Button asChild size="sm" className="mt-auto self-start">
                     <Link href={`/tools/${tool.slug}`}>
-                      Open {tool.shortName} <ArrowRight className="ml-1 h-4 w-4" aria-hidden="true" />
+                      {`Open ${tool.shortName}`} <ArrowRight className="ms-1 h-4 w-4" aria-hidden="true" />
                     </Link>
                   </Button>
                 )}

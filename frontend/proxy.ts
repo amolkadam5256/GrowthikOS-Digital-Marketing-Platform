@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-import { defaultLocale, isLocale } from "./i18n/config";
+import { defaultLocale, fullLocales, isLocale, LANGUAGE_COOKIE } from "./i18n/config";
 
 /**
  * Global proxy — runs on every matched request at the edge.
@@ -19,17 +19,27 @@ import { defaultLocale, isLocale } from "./i18n/config";
  */
 export function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
-  const locale = request.nextUrl.pathname.split("/")[1];
-  requestHeaders.set(
-    "x-growthik-locale",
-    locale && isLocale(locale) ? locale : defaultLocale
-  );
+  // The address decides the language, then the visitor's last choice.
+  const segment = request.nextUrl.pathname.split("/")[1];
+  const fromAddress = segment && isLocale(segment) ? segment : null;
+  const remembered = fullLocales.find((code) => code === request.cookies.get(LANGUAGE_COOKIE)?.value);
+  requestHeaders.set("x-growthik-locale", fromAddress ?? remembered ?? defaultLocale);
 
   const response = NextResponse.next({
     request: {
       headers: requestHeaders,
     },
   });
+
+  // Someone who opens /mr keeps Marathi on the next pages. Background loading of links must not change it.
+  if (
+    fromAddress && fromAddress !== remembered && fullLocales.includes(fromAddress)
+    && request.headers.get("sec-fetch-dest") === "document"
+  ) {
+    response.cookies.set(LANGUAGE_COOKIE, fromAddress, {
+      path: "/", maxAge: 31536000, sameSite: "lax", secure: request.nextUrl.protocol === "https:",
+    });
+  }
 
   // Security headers applied at the edge (before the page is rendered)
   response.headers.set("X-DNS-Prefetch-Control", "on");

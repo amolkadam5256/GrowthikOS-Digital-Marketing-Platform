@@ -79,7 +79,7 @@ export default function PartnersPage() {
         </p>
         <Link href="/contact" className="inline-block mt-8">
           <Button className="bg-primary hover:bg-primary-600 text-white">
-            Become a Partner <ArrowRight className="ml-2 h-4 w-4" />
+            Become a Partner <ArrowRight className="ms-2 h-4 w-4" />
           </Button>
         </Link>
       </section>

@@ -158,7 +158,7 @@ export default function BillingPage() {
               <EmptyState className="py-10" title="No invoices yet" />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm text-foreground">
+                <table className="w-full text-start text-sm text-foreground">
                   <thead className="text-xs text-muted-foreground">
                     <tr className="border-b border-border">
                       {["Invoice", "Date", "Total", "Due", "Status"].map((label) => (

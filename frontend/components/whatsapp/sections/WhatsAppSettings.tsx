@@ -294,7 +294,7 @@ export default function WhatsAppSettings() {
                     <span
                       className={cn(
                         "absolute top-0.5 h-5 w-5 rounded-full bg-white transition",
-                        evt.enabled ? "left-5.5" : "left-0.5",
+                        evt.enabled ? "start-5.5" : "start-0.5",
                       )}
                     />
                   </button>
@@ -320,7 +320,7 @@ export default function WhatsAppSettings() {
                   <p className="text-xs text-muted-foreground">Require 2FA for WhatsApp API access</p>
                 </div>
                 <button className="relative h-6 w-11 rounded-full bg-primary transition">
-                  <span className="absolute top-0.5 left-5.5 h-5 w-5 rounded-full bg-white transition" />
+                  <span className="absolute top-0.5 start-5.5 h-5 w-5 rounded-full bg-white transition" />
                 </button>
               </div>
               <div className="flex items-center justify-between rounded-lg border border-border bg-surface p-4">

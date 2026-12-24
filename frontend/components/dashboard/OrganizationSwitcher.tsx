@@ -29,8 +29,8 @@ export function OrganizationSwitcher() {
           <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-muted text-foreground">
             <Building2 className="h-3.5 w-3.5" />
           </div>
-          <div className="hidden min-w-0 text-left sm:block">
-            <p className="truncate text-xs font-semibold text-foreground">
+          <div className="hidden min-w-0 text-start sm:block">
+            <p className="truncate text-xs font-semibold text-foreground" translate={currentOrg ? "no" : undefined}>
               {currentOrg?.name || "Select organization"}
             </p>
           </div>
@@ -65,7 +65,7 @@ export function OrganizationSwitcher() {
                 </span>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{org.name}</p>
+                <p className="truncate text-sm font-medium" translate="no">{org.name}</p>
               </div>
               {currentOrg?.id === org.id && (
                 <Check className="h-4 w-4 text-primary-400" />
@@ -77,7 +77,7 @@ export function OrganizationSwitcher() {
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild className="cursor-pointer">
           <Link href="/dashboard/organization">
-            <Settings className="mr-2 h-4 w-4" />
+            <Settings className="me-2 h-4 w-4" />
             Manage workspaces
           </Link>
         </DropdownMenuItem>

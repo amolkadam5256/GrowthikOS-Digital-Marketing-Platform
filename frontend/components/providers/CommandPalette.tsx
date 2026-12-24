@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { asShown } from "@/i18n/client";
 import { usePathname, useRouter } from "next/navigation";
 import { CreditCard, FileText, LifeBuoy, LogIn, Mail, UserPlus, type LucideIcon } from "lucide-react";
 import {
@@ -76,13 +77,13 @@ export function CommandPalette() {
             {group.entries.map((entry) => (
               <CommandItem
                 key={entry.href}
-                value={`${group.heading} ${entry.label}`}
+                value={`${group.heading} ${entry.label} ${asShown(entry.label)}`}
                 onSelect={() => {
                   setOpen(false);
                   router.push(entry.href);
                 }}
               >
-                <entry.icon className="mr-2 h-4 w-4 text-primary-400" aria-hidden="true" />
+                <entry.icon className="me-2 h-4 w-4 text-primary-400" aria-hidden="true" />
                 {entry.label}
               </CommandItem>
             ))}

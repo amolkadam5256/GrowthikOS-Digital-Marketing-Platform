@@ -33,10 +33,10 @@ export default function WhatsAppTemplates() {
         { name: "body", label: "Message", type: "textarea", required: true, placeholder: "Hi {{1}}, ..." },
       ]}
       columns={[
-        { label: "Name", render: (t) => t.name },
+        { label: "Name", own: true, render: (t) => t.name },
         { label: "Category", render: (t) => t.category.toLowerCase() },
         { label: "Language", render: (t) => t.language },
-        { label: "Message", render: (t) => t.body },
+        { label: "Message", own: true, render: (t) => t.body },
         { label: "Status", render: (t) => t.status.toLowerCase() },
       ]}
     />

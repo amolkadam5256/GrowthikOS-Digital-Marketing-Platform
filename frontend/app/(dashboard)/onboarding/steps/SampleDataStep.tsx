@@ -67,7 +67,7 @@ export function SampleDataStep({ onNext, onAdvance }: SampleDataStepProps) {
           <span
             className={cn(
               "absolute top-0.5 h-5 w-5 rounded-full bg-background transition-transform",
-              enable ? "left-[22px]" : "left-0.5",
+              enable ? "left-[22px]" : "start-0.5",
             )}
           />
         </button>
@@ -81,7 +81,7 @@ export function SampleDataStep({ onNext, onAdvance }: SampleDataStepProps) {
               key={cat.key}
               onClick={() => toggle(cat.key)}
               className={cn(
-                "flex w-full items-center gap-3 rounded-xl border p-3 text-left transition",
+                "flex w-full items-center gap-3 rounded-xl border p-3 text-start transition",
                 selected.has(cat.key)
                   ? "border-primary bg-primary/10"
                   : "border-border bg-muted hover:border-primary/30",

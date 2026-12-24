@@ -19,6 +19,7 @@ import { AppSidebar } from "@/components/dashboard/AppSidebar";
 import { SidebarBreadcrumbs } from "@/components/dashboard/SidebarBreadcrumbs";
 import { CommandPalette } from "@/components/dashboard/CommandPalette";
 import { ProfileMenu } from "@/components/dashboard/ProfileMenu";
+import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { NotificationCenter } from "@/components/dashboard/NotificationCenter";
 import { OrganizationSwitcher } from "@/components/dashboard/OrganizationSwitcher";
 import { useSidebarStore } from "@/store/sidebarStore";
@@ -68,7 +69,7 @@ export function GrowthikAppShell({ children }: { children: React.ReactNode }) {
               animate={{ x: 0 }}
               exit={{ x: -300 }}
               transition={{ type: "spring", stiffness: 350, damping: 35 }}
-              className="fixed inset-y-0 left-0 z-[101] lg:hidden"
+              className="fixed inset-y-0 start-0 z-[101] lg:hidden"
             >
               <AppSidebar
                 userRole={userRole}
@@ -76,7 +77,7 @@ export function GrowthikAppShell({ children }: { children: React.ReactNode }) {
               />
               <button
                 onClick={() => setMobileOpen(false)}
-                className="absolute -right-10 top-4 grid h-8 w-8 place-items-center rounded-full bg-foreground/10 backdrop-blur text-foreground/60 hover:text-foreground"
+                className="absolute -end-10 top-4 grid h-8 w-8 place-items-center rounded-full bg-foreground/10 backdrop-blur text-foreground/60 hover:text-foreground"
                 aria-label="Close sidebar"
               >
                 <X className="h-4 w-4" />
@@ -94,7 +95,7 @@ export function GrowthikAppShell({ children }: { children: React.ReactNode }) {
             {/* Left: Org switcher + Mobile menu + Breadcrumbs */}
             <div className="flex items-center gap-3 min-w-0">
               {/* Organization Switcher */}
-              <div className="md:border-r md:border-border md:pr-3">
+              <div className="md:border-e md:border-border md:pe-3">
                 <OrganizationSwitcher />
               </div>
 
@@ -149,6 +150,8 @@ export function GrowthikAppShell({ children }: { children: React.ReactNode }) {
                   ⌘K
                 </kbd>
               </button>
+
+              <LanguageSwitcher className="h-9 w-9 border border-border bg-muted" />
 
               {/* Notifications */}
               <NotificationCenter />

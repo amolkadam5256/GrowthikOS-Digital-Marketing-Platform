@@ -86,7 +86,7 @@ export function Stepper({
               <div
                 className={cn(
                   isVertical
-                    ? "ml-4 h-8 w-0.5"
+                    ? "ms-4 h-8 w-0.5"
                     : "mx-2 h-0.5 flex-1",
                   isComplete ? "bg-primary" : "bg-surface-strong",
                 )}

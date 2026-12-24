@@ -22,7 +22,7 @@ export function WorkflowBuilder() {
             {i < flow.length - 1 && (
               <>
                 <ArrowDown className="absolute -bottom-7 left-1/2 h-4 w-4 -translate-x-1/2 text-muted-foreground lg:hidden" aria-hidden="true" />
-                <ArrowRight className="absolute -right-6 top-1/2 hidden h-4 w-4 -translate-y-1/2 text-muted-foreground lg:block" aria-hidden="true" />
+                <ArrowRight className="absolute -end-6 top-1/2 hidden h-4 w-4 -translate-y-1/2 text-muted-foreground lg:block" aria-hidden="true" />
               </>
             )}
           </li>

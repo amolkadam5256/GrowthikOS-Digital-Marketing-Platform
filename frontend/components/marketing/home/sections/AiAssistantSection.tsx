@@ -36,13 +36,13 @@ export function AiAssistantSection() {
         </FadeIn>
 
         <FadeIn>
-          <div className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-background lg:ml-auto lg:mr-0">
+          <div className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-background lg:ms-auto lg:me-0">
             <div className="flex items-center gap-2 border-b border-border p-4 text-sm font-semibold">
               <Sparkles className="h-4 w-4 text-primary-400" aria-hidden="true" /> Growthik AI
-              <span className="ml-auto text-xs font-normal text-muted-foreground">Example chat</span>
+              <span className="ms-auto text-xs font-normal text-muted-foreground">Example chat</span>
             </div>
             <div className="space-y-4 p-4 text-sm leading-6 sm:p-6">
-              <p className="ml-auto max-w-[85%] rounded-xl rounded-tr-sm bg-primary px-4 py-3 text-white">
+              <p className="ms-auto max-w-[85%] rounded-xl rounded-tr-sm bg-primary px-4 py-3 text-white">
                 Review our SEO this quarter and suggest keywords for the next one.
               </p>
               <div className="max-w-[90%] rounded-xl rounded-tl-sm border border-border bg-card px-4 py-3 text-foreground/85">
@@ -53,7 +53,7 @@ export function AiAssistantSection() {
                 </ul>
                 <p className="mt-2">Shall I draft an outline for the first one?</p>
               </div>
-              <p className="ml-auto w-fit rounded-xl rounded-tr-sm bg-primary px-4 py-3 text-white">
+              <p className="ms-auto w-fit rounded-xl rounded-tr-sm bg-primary px-4 py-3 text-white">
                 Yes, go ahead.
               </p>
             </div>

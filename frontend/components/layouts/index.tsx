@@ -94,7 +94,7 @@ export function SplitLayout({
       </div>
       <div
         className={cn(
-          "flex w-1/2 flex-col justify-center border-l border-border bg-card p-16 text-foreground",
+          "flex w-1/2 flex-col justify-center border-s border-border bg-card p-16 text-foreground",
           hideRightOnMobile && "hidden lg:flex",
           rightClassName,
         )}

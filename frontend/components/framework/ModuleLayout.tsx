@@ -153,7 +153,7 @@ function ModuleSidebar({
   currentPath: string;
 }) {
   return (
-    <aside className="hidden w-56 shrink-0 border-r lg:block">
+    <aside className="hidden w-56 shrink-0 border-e lg:block">
       <nav className="flex flex-col gap-0.5 p-3" aria-label={`${manifest.name} navigation`}>
         {navItems.map((item) => {
           const href = `${manifest.route}/${item.slug}`;
@@ -173,7 +173,7 @@ function ModuleSidebar({
               <item.icon className="h-4 w-4 shrink-0" />
               <span className="truncate">{item.label}</span>
               {item.badge && (
-                <span className="ml-auto rounded-full bg-primary/10 px-1.5 py-0.5 text-2xs font-bold text-primary-400">
+                <span className="ms-auto rounded-full bg-primary/10 px-1.5 py-0.5 text-2xs font-bold text-primary-400">
                   {item.badge}
                 </span>
               )}

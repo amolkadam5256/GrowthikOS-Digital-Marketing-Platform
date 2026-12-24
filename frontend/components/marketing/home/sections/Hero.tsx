@@ -61,7 +61,7 @@ export function Hero({ copy = defaultCopy }: { copy?: HeroCopy }) {
 function DashboardPreview() {
   return (
     <div className="mx-auto grid max-w-5xl overflow-hidden rounded-2xl border border-border bg-card shadow-2xl md:grid-cols-[168px_1fr]">
-      <div className="hidden border-r border-border p-4 md:block">
+      <div className="hidden border-e border-border p-4 md:block">
         <p className="px-2 text-xs text-muted-foreground">Workspace</p>
         <ul className="mt-3 space-y-1 text-sm">
           {nav.map((item, i) => (

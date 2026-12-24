@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { Logo } from "@/components/brand/Logo";
 
 // Links in account emails carry one-time codes, so these pages stay out of search engines.
@@ -16,15 +17,18 @@ export default function AuthLayout({
       <div className="flex flex-1 flex-col justify-center px-6 py-12 lg:px-16">
         <div className="mx-auto w-full max-w-md">
           {/* Logo */}
-          <Link href="/" className="mb-10 inline-block">
-            <Logo />
-          </Link>
+          <div className="mb-10 flex items-center justify-between">
+            <Link href="/">
+              <Logo />
+            </Link>
+            <LanguageSwitcher />
+          </div>
           {children}
         </div>
       </div>
 
       {/* Right: Brand Story (hidden on mobile) */}
-      <div className="hidden lg:flex lg:w-1/2 flex-col justify-center border-l border-border bg-card p-16">
+      <div className="hidden lg:flex lg:w-1/2 flex-col justify-center border-s border-border bg-card p-16">
         <div className="max-w-lg">
           <h2 className="heading-section text-foreground">
             The all-in-one marketing platform built for growing businesses

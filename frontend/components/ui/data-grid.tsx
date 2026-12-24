@@ -206,7 +206,7 @@ export function KanbanBoard<T extends { id: string }>({
               <div className="h-2 w-2 rounded-full" style={{ backgroundColor: col.color }} />
             )}
             <span className="text-sm font-semibold">{col.title}</span>
-            <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+            <span className="ms-auto rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
               {col.items.length}
             </span>
           </div>

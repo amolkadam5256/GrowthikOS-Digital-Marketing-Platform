@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useRef } from "react";
+import { asShown } from "@/i18n/client";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -178,6 +179,7 @@ export function CommandPalette() {
     return allCommands.filter(
       (item) =>
         item.label.toLowerCase().includes(q) ||
+        asShown(item.label).toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q) ||
         item.keywords?.some((kw) => kw.toLowerCase().includes(q)),
     );
@@ -296,7 +298,7 @@ export function CommandPalette() {
                         }}
                         onMouseEnter={() => setSelectedIndex(itemIndex)}
                         className={cn(
-                          "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition",
+                          "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start transition",
                           isSelected
                             ? "bg-primary/10"
                             : "hover:bg-accent",

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
+import { SocialLinks } from "@/components/marketing/SocialLinks";
 import { company } from "@/lib/company";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { Globe, Mail, MapPin, Phone } from "lucide-react";
 
 const productLinks = [
   { label: "WhatsApp", href: "/products/whatsapp" },
@@ -87,27 +88,29 @@ export function MarketingFooter() {
             <div className="mt-6 space-y-2 text-sm text-muted-foreground">
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-primary-400" />
-                <span>{company.addressShort}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Phone className="h-4 w-4 text-primary-400" />
-                <a href={company.phone.href} className="transition hover:text-foreground">
-                  {company.phone.label}
+                <a href={company.mapsUrl} target="_blank" rel="noopener noreferrer" className="transition hover:text-foreground">
+                  {company.addressShort}
                 </a>
               </div>
+              {[company.phone, company.phoneAlt].map((phone) => (
+                <div key={phone.href} className="flex items-center gap-2">
+                  <Phone className="h-4 w-4 text-primary-400" />
+                  <a href={phone.href} className="transition hover:text-foreground"><bdi dir="ltr">{phone.label}</bdi></a>
+                </div>
+              ))}
+              {[company.email, company.emailAlt].map((email) => (
+                <div key={email} className="flex items-center gap-2">
+                  <Mail className="h-4 w-4 text-primary-400" />
+                  <a href={`mailto:${email}`} className="transition hover:text-foreground">{email}</a>
+                </div>
+              ))}
               <div className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-primary-400" />
-                <a href={`mailto:${company.email}`} className="transition hover:text-foreground">
-                  {company.email}
+                <Globe className="h-4 w-4 text-primary-400" />
+                <a href={company.website.href} target="_blank" rel="noopener noreferrer" className="transition hover:text-foreground">
+                  {company.website.label}
                 </a>
               </div>
-              <div className="flex flex-wrap gap-x-4 gap-y-2 pt-2">
-                {company.social.map((profile) => (
-                  <a key={profile.href} href={profile.href} target="_blank" rel="noopener noreferrer" className="transition hover:text-foreground">
-                    {profile.label}
-                  </a>
-                ))}
-              </div>
+              <SocialLinks links={company.social} className="pt-2" />
             </div>
           </div>
 

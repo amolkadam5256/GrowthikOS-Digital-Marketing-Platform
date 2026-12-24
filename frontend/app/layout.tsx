@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { isRtlLocale, localeMeta } from "@/i18n/config";
+import { defaultLocale, fullLocales, isRtlLocale, localeMeta } from "@/i18n/config";
 import { getRequestLocale } from "@/i18n/server";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
 import { CommandPalette } from "@/components/providers/CommandPalette";
+import { Translator } from "@/components/providers/Translator";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { siteUrl } from "@/lib/site";
 import { Toaster } from "@/components/ui/toaster";
@@ -46,15 +47,18 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const locale = await getRequestLocale();
+  const translated = locale !== defaultLocale && fullLocales.includes(locale);
 
   return (
     <html
       lang={localeMeta[locale].intlLocale}
       dir={isRtlLocale(locale) ? "rtl" : "ltr"}
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased${translated ? " i18n-wait" : ""}`}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
+        {translated && <link rel="preload" href={`/i18n/${locale}.json`} as="fetch" crossOrigin="anonymous" />}
+        {translated && <Translator locale={locale} />}
         <ThemeProvider>
           <SmoothScroll>
             {children}

@@ -100,7 +100,7 @@ export function QuickActionCard({
     <button
       onClick={onClick}
       className={cn(
-        "group flex flex-col items-start gap-2 rounded-2xl border border-border bg-card p-4 text-left transition-all hover:border-primary/30 hover:bg-primary/[0.03]",
+        "group flex flex-col items-start gap-2 rounded-2xl border border-border bg-card p-4 text-start transition-all hover:border-primary/30 hover:bg-primary/[0.03]",
         className,
       )}
     >

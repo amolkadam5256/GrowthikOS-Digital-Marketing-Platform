@@ -72,16 +72,16 @@ export default function WhatsAppInbox() {
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card" style={{ height: "calc(100vh - 140px)" }}>
       <div className="flex h-full">
-        <aside className="flex w-80 shrink-0 flex-col border-r border-border bg-background">
+        <aside className="flex w-80 shrink-0 flex-col border-e border-border bg-background">
           <div className="border-b border-border p-3">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
                 placeholder="Search conversations..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-lg border border-border bg-card py-2 pl-9 pr-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary/50"
+                className="w-full rounded-lg border border-border bg-card py-2 ps-9 pe-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary/50"
               />
             </div>
           </div>
@@ -103,7 +103,7 @@ export default function WhatsAppInbox() {
                 key={conv.id}
                 onClick={() => setSelectedId(conv.id)}
                 className={cn(
-                  "flex w-full items-start gap-3 border-b border-border p-3 text-left transition",
+                  "flex w-full items-start gap-3 border-b border-border p-3 text-start transition",
                   selectedId === conv.id ? "bg-primary/10" : "hover:bg-accent/50",
                 )}
               >

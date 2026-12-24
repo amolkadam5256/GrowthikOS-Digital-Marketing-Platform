@@ -103,7 +103,7 @@ function Team({ orgId }: { orgId: number }) {
                       <AvatarFallback>{name.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-foreground">{name}{member.user_id === me && " (you)"}</p>
+                      <p className="truncate text-sm font-medium text-foreground"><span translate="no">{name}</span>{member.user_id === me && " (you)"}</p>
                       <p className="truncate text-xs text-muted-foreground">{member.user?.email ?? member.user?.phone}</p>
                     </div>
                     {manageable ? (

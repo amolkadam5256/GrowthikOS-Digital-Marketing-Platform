@@ -110,7 +110,7 @@ export default function EmailSettings() {
   const [showApiKey, setShowApiKey] = useState(false);
   const [fromName, setFromName] = useState("Growthik Media");
   const [fromEmail, setFromEmail] = useState("noreply@growthikmedia.com");
-  const [replyTo, setReplyTo] = useState("support@growthikmedia.com");
+  const [replyTo, setReplyTo] = useState("");
 
   return (
     <div className="space-y-6">
@@ -489,7 +489,7 @@ export default function EmailSettings() {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-border text-left">
+                <tr className="border-b border-border text-start">
                   <th className="pb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                     Email
                   </th>
@@ -499,7 +499,7 @@ export default function EmailSettings() {
                   <th className="pb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                     Added
                   </th>
-                  <th className="pb-2 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  <th className="pb-2 text-end text-xs font-bold uppercase tracking-wider text-muted-foreground">
                     Actions
                   </th>
                 </tr>
@@ -510,7 +510,7 @@ export default function EmailSettings() {
                     <td className="py-3 text-sm text-foreground/80">{entry.email}</td>
                     <td className="py-3 text-sm text-muted-foreground">{entry.reason}</td>
                     <td className="py-3 text-xs text-muted-foreground">{entry.addedAt}</td>
-                    <td className="py-3 text-right">
+                    <td className="py-3 text-end">
                       <button className="text-muted-foreground hover:text-primary-400 transition">
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -576,7 +576,7 @@ export default function EmailSettings() {
                   key={item.label}
                   className="flex items-center justify-between rounded-lg border border-border bg-surface p-4"
                 >
-                  <div className="flex-1 min-w-0 mr-4">
+                  <div className="flex-1 min-w-0 me-4">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-bold text-foreground">{item.label}</span>
                       {item.required && (

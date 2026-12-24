@@ -193,7 +193,7 @@ export function DashboardShell() {
     <div className={`min-h-screen ${shellTone}`}>
       <Toaster richColors position="top-right" />
       <div className="grid min-h-screen lg:grid-cols-[260px_1fr]">
-        <aside className={`hidden border-r p-5 lg:block ${panelTone}`}>
+        <aside className={`hidden border-e p-5 lg:block ${panelTone}`}>
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-lg bg-primary font-bold text-white">
               G
@@ -211,7 +211,7 @@ export function DashboardShell() {
               <button
                 key={item.label}
                 type="button"
-                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-bold transition ${
+                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start text-sm font-bold transition ${
                   index === 0
                     ? "bg-primary text-white"
                     : `${mutedTone} hover:bg-primary/10 hover:text-primary-400`
@@ -390,7 +390,7 @@ export function DashboardShell() {
                           style={{ width: `${region.intensity}%` }}
                         />
                       </div>
-                      <span className="text-right text-xs font-bold text-primary-400">
+                      <span className="text-end text-xs font-bold text-primary-400">
                         {region.lift}
                       </span>
                     </div>
@@ -490,7 +490,7 @@ export function DashboardShell() {
                           event.dataTransfer.setData("text/plain", widget.label)
                         }
                         onClick={() => addWidget(widget.label)}
-                        className="flex w-full items-center gap-2 rounded-lg border border-current/10 px-3 py-2 text-left text-sm font-bold transition hover:border-primary hover:text-primary-400"
+                        className="flex w-full items-center gap-2 rounded-lg border border-current/10 px-3 py-2 text-start text-sm font-bold transition hover:border-primary hover:text-primary-400"
                       >
                         <widget.icon className="h-4 w-4" aria-hidden="true" />
                         {widget.label}
@@ -606,7 +606,7 @@ function ToolbarSelect({
       <select
         value={label}
         onChange={(event) => onChange(event.target.value)}
-        className="appearance-none bg-transparent pr-5 outline-none"
+        className="appearance-none bg-transparent pe-5 outline-none"
         aria-label={label}
       >
         {values.map((value) => (
@@ -615,7 +615,7 @@ function ToolbarSelect({
           </option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5" />
+      <ChevronDown className="pointer-events-none absolute end-2 h-3.5 w-3.5" />
     </label>
   );
 }

@@ -17,7 +17,7 @@ export function FaqAccordion() {
             <button
               type="button"
               onClick={() => setOpenIndex(isOpen ? -1 : index)}
-              className="flex w-full items-center justify-between gap-6 px-1 py-6 text-left"
+              className="flex w-full items-center justify-between gap-6 px-1 py-6 text-start"
               aria-expanded={isOpen}
             >
               <span className="flex items-baseline gap-5">

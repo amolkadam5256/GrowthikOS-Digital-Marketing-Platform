@@ -185,7 +185,7 @@ export function ModuleError({
         <p className="mt-2 text-sm text-muted-foreground">{description}</p>
 
         {error && process.env.NODE_ENV === "development" && (
-          <pre className="mt-3 rounded-lg bg-muted p-3 text-left text-xs text-muted-foreground overflow-auto">
+          <pre className="mt-3 rounded-lg bg-muted p-3 text-start text-xs text-muted-foreground overflow-auto">
             {error.message}
           </pre>
         )}
@@ -193,21 +193,21 @@ export function ModuleError({
         <div className="mt-6 flex items-center justify-center gap-3">
           {onRetry && (
             <Button variant="outline" size="sm" onClick={onRetry}>
-              <RefreshCw className="mr-2 h-4 w-4" />
+              <RefreshCw className="me-2 h-4 w-4" />
               Try Again
             </Button>
           )}
           {moduleRoute && (
             <Link href={moduleRoute}>
               <Button size="sm">
-                <ArrowLeft className="mr-2 h-4 w-4" />
+                <ArrowLeft className="me-2 h-4 w-4" />
                 Back to Module
               </Button>
             </Link>
           )}
           <Link href="/dashboard">
             <Button variant="ghost" size="sm">
-              <Home className="mr-2 h-4 w-4" />
+              <Home className="me-2 h-4 w-4" />
               Dashboard
             </Button>
           </Link>

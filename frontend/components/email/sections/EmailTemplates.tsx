@@ -19,8 +19,8 @@ export default function EmailTemplates() {
         { name: "html_body", label: "Content (HTML or plain text)", type: "textarea" },
       ]}
       columns={[
-        { label: "Name", render: (t) => t.name },
-        { label: "Subject", render: (t) => t.subject },
+        { label: "Name", own: true, render: (t) => t.name },
+        { label: "Subject", own: true, render: (t) => t.subject },
         { label: "Preview", render: (t) => t.preview_text },
         { label: "Created", render: (t) => new Date(t.created_at).toLocaleDateString() },
       ]}

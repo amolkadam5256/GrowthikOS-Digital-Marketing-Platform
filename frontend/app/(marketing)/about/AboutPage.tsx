@@ -1,5 +1,6 @@
 import { SHOW_UNCONFIRMED_CLAIMS } from "@/lib/claims";
 import Link from "next/link";
+import { CompanySection } from "./CompanySection";
 import { Button } from "@/components/ui/button";
 import {
   Target,
@@ -209,6 +210,8 @@ export function AboutPage() {
           ))}
         </div>
       </section>
+
+      <CompanySection />
 
       {/* Timeline */}
       {SHOW_UNCONFIRMED_CLAIMS && (

@@ -98,7 +98,7 @@ function Notice({ state, retry }: { state: "offline" | { blocked: string }; retr
         <div className="flex flex-wrap justify-center gap-2">
           <Button onClick={retry}>Try again</Button>
           {state !== "offline" && others.map((org) => (
-            <Button key={org.id} variant="outline" onClick={() => { setCurrentOrg(org); retry(); }}>Open {org.name}</Button>
+            <Button key={org.id} variant="outline" onClick={() => { setCurrentOrg(org); retry(); }}>{`Open ${org.name}`}</Button>
           ))}
           <Button variant="ghost" onClick={() => void logoutUser()}>Sign out</Button>
         </div>

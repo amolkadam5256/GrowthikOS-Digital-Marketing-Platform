@@ -4,7 +4,7 @@ import { plans } from "./pricing";
 /** Public address of the product. Set NEXT_PUBLIC_APP_URL to change it. */
 export const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://os.growthikmedia.com").replace(/\/$/, "");
 
-const agency = "https://www.growthikmedia.com";
+const agency = company.website.href;
 
 /** Facts about the company and the product that search and answer engines read (schema.org). */
 export const siteGraph = {
@@ -17,7 +17,22 @@ export const siteGraph = {
       url: agency,
       logo: `${siteUrl}/brand/growthik-media-transparent-logo.png`,
       email: company.email,
-      telephone: company.phone.label,
+      telephone: [company.phone.label, company.phoneAlt.label],
+      foundingDate: company.founded,
+      founder: {
+        "@type": "Person",
+        name: company.founder.name,
+        jobTitle: company.founder.role,
+        sameAs: company.founder.social.map((profile) => profile.href),
+      },
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "customer service",
+        telephone: company.phone.label,
+        email: company.email,
+        areaServed: "IN",
+        availableLanguage: ["en", "hi", "mr"],
+      },
       address: {
         "@type": "PostalAddress",
         streetAddress: "Akshay Palace CHS, Warje Malwadi Road, Warje",

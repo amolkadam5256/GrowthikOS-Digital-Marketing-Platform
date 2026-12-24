@@ -37,7 +37,7 @@ export default function EmailOverview() {
           <ul className="mt-4 divide-y divide-border">
             {campaigns.slice(0, 5).map((campaign) => (
               <li key={campaign.id} className="flex items-center justify-between gap-4 py-3 text-sm">
-                <span className="min-w-0 truncate text-foreground">{campaign.name}</span>
+                <span className="min-w-0 truncate text-foreground" translate="no">{campaign.name}</span>
                 <span className="text-muted-foreground">{campaign.status.toLowerCase()}</span>
               </li>
             ))}

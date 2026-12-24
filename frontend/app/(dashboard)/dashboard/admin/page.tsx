@@ -102,7 +102,7 @@ function Directory<T extends Row>({ load, title, details, badges, locked, onStat
         {data?.items.map((row) => (
           <li key={row.id} className="flex flex-wrap items-center gap-3 p-4">
             <div className="min-w-0 flex-1 basis-52">
-              <p className="truncate text-sm font-medium text-foreground">{title(row)}</p>
+              <p className="truncate text-sm font-medium text-foreground" translate="no">{title(row)}</p>
               <p className="truncate text-xs text-muted-foreground">{details(row)}</p>
             </div>
             {badges(row).map((badge) => <Badge key={badge} variant="outline">{badge}</Badge>)}
@@ -179,7 +179,7 @@ function StaffList() {
         {staff?.map((person) => (
           <li key={person.user_id} className="flex flex-wrap items-center gap-3 p-4">
             <div className="min-w-0 flex-1 basis-52">
-              <p className="truncate text-sm font-medium text-foreground">{person.name || person.email}</p>
+              <p className="truncate text-sm font-medium text-foreground" translate="no">{person.name || person.email}</p>
               <p className="text-xs text-muted-foreground">
                 {person.is_superuser ? "Super admin: everything" : person.permissions.join(", ")}
               </p>

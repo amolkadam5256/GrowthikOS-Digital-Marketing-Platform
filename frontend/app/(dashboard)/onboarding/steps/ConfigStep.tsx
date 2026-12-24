@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { LanguageOptions } from "@/components/shared/LanguageOptions";
+import { changeLanguage, currentLanguage } from "@/i18n/client";
+import type { Locale } from "@/i18n/config";
 import { Settings, Loader2 } from "lucide-react";
 import * as onboardingApi from "@/services/onboardingService";
 import { cn } from "@/lib/utils";
@@ -19,7 +22,7 @@ export function ConfigStep({ onNext, onAdvance }: ConfigStepProps) {
     date_format: "MM/DD/YYYY",
     time_format: "12-hour (AM/PM)",
     theme: "dark",
-    language: "en",
+    language: currentLanguage(),
     default_dashboard: "overview",
   });
 
@@ -33,7 +36,8 @@ export function ConfigStep({ onNext, onAdvance }: ConfigStepProps) {
         language: form.language,
         default_dashboard: form.default_dashboard,
       });
-      onAdvance();
+      await onAdvance();
+      if (form.language !== currentLanguage()) return changeLanguage(form.language); // The page opens again on the next step.
     } catch { /* ignore */ }
     setLoading(false);
     onNext();
@@ -87,19 +91,10 @@ export function ConfigStep({ onNext, onAdvance }: ConfigStepProps) {
           <label className="text-xs font-medium text-foreground/70 mb-1 block">Language</label>
           <select
             value={form.language}
-            onChange={(e) => setForm((f) => ({ ...f, language: e.target.value }))}
+            onChange={(e) => setForm((f) => ({ ...f, language: e.target.value as Locale }))}
             className="w-full rounded-lg border border-border bg-muted px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
           >
-            <option value="en">English</option>
-            <option value="hi">Hindi</option>
-            <option value="mr">Marathi</option>
-            <option value="ta">Tamil</option>
-            <option value="te">Telugu</option>
-            <option value="kn">Kannada</option>
-            <option value="ml">Malayalam</option>
-            <option value="gu">Gujarati</option>
-            <option value="bn">Bengali</option>
-            <option value="pa">Punjabi</option>
+            <LanguageOptions />
           </select>
         </div>
       </div>

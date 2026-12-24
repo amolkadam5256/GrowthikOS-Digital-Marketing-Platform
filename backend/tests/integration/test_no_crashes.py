@@ -26,3 +26,10 @@ async def test_get_endpoints_do_not_crash(client, db_session):
             broken.append(f"{path}: {type(exc).__name__}: {str(exc)[:160]}")
             await db_session.rollback()
     assert not broken, "\n".join(broken)
+
+
+async def test_contact_lists_accept_the_page_size_the_screens_ask_for(client):
+    user = await new_user(client, "lister")
+    for tool in ("whatsapp", "email"):
+        res = await client.get(f"/api/v1/{tool}/contacts?limit=500", headers=user["auth"])
+        assert res.status_code != 422, f"{tool}: {res.text}"

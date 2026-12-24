@@ -19,7 +19,7 @@ export function SiteNav() {
             <a
               key={link.href}
               href={link.href}
-              className="relative py-2 text-sm font-medium after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-0 after:bg-primary after:transition-all hover:after:w-full"
+              className="relative py-2 text-sm font-medium after:absolute after:bottom-0 after:start-0 after:h-0.5 after:w-0 after:bg-primary after:transition-all hover:after:w-full"
             >
               {link.label}
             </a>

@@ -162,7 +162,7 @@ export function EnterpriseTable<T extends Record<string, unknown>>({
       <div className="flex items-center justify-between gap-3">
         {searchable && (
           <div className="relative max-w-sm flex-1">
-            <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
               onChange={(e) => {
@@ -170,7 +170,7 @@ export function EnterpriseTable<T extends Record<string, unknown>>({
                 setPage(0);
               }}
               placeholder={searchPlaceholder}
-              className="h-8 pl-8"
+              className="h-8 ps-8"
             />
           </div>
         )}
@@ -200,7 +200,7 @@ export function EnterpriseTable<T extends Record<string, unknown>>({
                     style={{ width: col.width, minWidth: col.width }}
                     className={cn(
                       col.align === "center" && "text-center",
-                      col.align === "right" && "text-right",
+                      col.align === "right" && "text-end",
                     )}
                   >
                     {col.sortable ? (
@@ -272,7 +272,7 @@ export function EnterpriseTable<T extends Record<string, unknown>>({
                           key={col.id}
                           className={cn(
                             col.align === "center" && "text-center",
-                            col.align === "right" && "text-right",
+                            col.align === "right" && "text-end",
                           )}
                         >
                           {col.cell

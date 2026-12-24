@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { company, whatsappLink } from "@/lib/company";
+import { SocialLinks } from "@/components/marketing/SocialLinks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,7 +34,7 @@ const contactMethods = [
   {
     icon: Mail,
     title: "Email us",
-    description: "For questions and support",
+    description: `Or ${company.emailAlt}`,
     value: company.email,
     link: `mailto:${company.email}`,
   },
@@ -114,11 +115,11 @@ export function ContactPage() {
                 <method.icon className="h-5 w-5 text-primary-400" />
               </div>
               <h3 className="mt-4 font-bold text-foreground">{method.title}</h3>
-              <p className="text-sm text-foreground/50 mt-1">
+              <p className="text-sm text-foreground/50 mt-1 break-words">
                 {method.description}
               </p>
-              <p className="text-sm font-medium text-primary-400 mt-2">
-                {method.value}
+              <p className="text-sm font-medium text-primary-400 mt-2 break-words">
+                <bdi>{method.value}</bdi>
               </p>
             </a>
           ))}
@@ -295,6 +296,12 @@ export function ContactPage() {
               </address>
             </div>
 
+            <div className="rounded-xl border border-border bg-card p-6">
+              <h3 className="font-bold text-foreground">Follow us</h3>
+              <p className="mt-2 text-sm text-muted-foreground">Marketing tips and product updates.</p>
+              <SocialLinks links={company.social} className="mt-3" />
+            </div>
+
             <div className="rounded-xl border border-primary/20 bg-primary/5 p-6">
               <h3 className="font-bold text-foreground">Enterprise sales</h3>
               <p className="mt-2 text-sm text-foreground/60">
@@ -302,10 +309,10 @@ export function ContactPage() {
                 enterprise team can help.
               </p>
               <a
-                href={`mailto:${company.salesEmail}`}
+                href={`mailto:${company.email}`}
                 className="text-sm font-medium text-primary-400 mt-3 inline-block"
               >
-                {company.salesEmail}
+                {company.email}
               </a>
             </div>
           </div>

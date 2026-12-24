@@ -25,7 +25,7 @@ export default function WhatsAppBroadcasts() {
         },
       ]}
       columns={[
-        { label: "Name", render: (b) => b.name },
+        { label: "Name", own: true, render: (b) => b.name },
         { label: "Status", render: (b) => b.status.toLowerCase() },
         { label: "Sent", render: (b) => b.sent_count.toLocaleString() },
         { label: "Read", render: (b) => b.read_count.toLocaleString() },

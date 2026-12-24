@@ -419,23 +419,23 @@ export default function EmailReports() {
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-border text-left">
-                <th className="pb-3 pr-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <tr className="border-b border-border text-start">
+                <th className="pb-3 pe-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   Campaign
                 </th>
-                <th className="pb-3 px-4 text-xs font-bold uppercase tracking-wider text-muted-foreground text-right">
+                <th className="pb-3 px-4 text-xs font-bold uppercase tracking-wider text-muted-foreground text-end">
                   Sent
                 </th>
-                <th className="pb-3 px-4 text-xs font-bold uppercase tracking-wider text-muted-foreground text-right">
+                <th className="pb-3 px-4 text-xs font-bold uppercase tracking-wider text-muted-foreground text-end">
                   Opens
                 </th>
-                <th className="pb-3 px-4 text-xs font-bold uppercase tracking-wider text-muted-foreground text-right">
+                <th className="pb-3 px-4 text-xs font-bold uppercase tracking-wider text-muted-foreground text-end">
                   Open Rate
                 </th>
-                <th className="pb-3 px-4 text-xs font-bold uppercase tracking-wider text-muted-foreground text-right">
+                <th className="pb-3 px-4 text-xs font-bold uppercase tracking-wider text-muted-foreground text-end">
                   Clicks
                 </th>
-                <th className="pb-3 pl-4 text-xs font-bold uppercase tracking-wider text-muted-foreground text-right">
+                <th className="pb-3 ps-4 text-xs font-bold uppercase tracking-wider text-muted-foreground text-end">
                   CTR
                 </th>
               </tr>
@@ -445,19 +445,19 @@ export default function EmailReports() {
                 const openRate = ((c.opens / c.sent) * 100).toFixed(1);
                 return (
                   <tr key={c.name} className="group transition hover:bg-surface">
-                    <td className="py-3 pr-4">
+                    <td className="py-3 pe-4">
                       <div className="flex items-center gap-2">
                         <Mail className="h-3.5 w-3.5 text-primary-400/50" />
                         <span className="text-sm font-bold text-foreground/80">{c.name}</span>
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-right text-sm text-muted-foreground">
+                    <td className="py-3 px-4 text-end text-sm text-muted-foreground">
                       {c.sent.toLocaleString()}
                     </td>
-                    <td className="py-3 px-4 text-right text-sm text-muted-foreground">
+                    <td className="py-3 px-4 text-end text-sm text-muted-foreground">
                       {c.opens.toLocaleString()}
                     </td>
-                    <td className="py-3 px-4 text-right">
+                    <td className="py-3 px-4 text-end">
                       <span
                         className={cn(
                           "text-sm font-bold",
@@ -467,10 +467,10 @@ export default function EmailReports() {
                         {openRate}%
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-right text-sm text-muted-foreground">
+                    <td className="py-3 px-4 text-end text-sm text-muted-foreground">
                       {c.clicks.toLocaleString()}
                     </td>
-                    <td className="py-3 pl-4 text-right">
+                    <td className="py-3 ps-4 text-end">
                       <span className="text-sm font-bold text-primary-400">{c.ctr}</span>
                     </td>
                   </tr>

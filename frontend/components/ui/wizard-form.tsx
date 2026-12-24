@@ -105,7 +105,7 @@ export function WizardForm({
         <div className="flex gap-2">
           {!isFirst && (
             <Button variant="outline" onClick={() => setCurrentStep((s) => s - 1)}>
-              <ChevronLeft className="mr-1 h-4 w-4" />
+              <ChevronLeft className="me-1 h-4 w-4" />
               Back
             </Button>
           )}
@@ -116,7 +116,7 @@ export function WizardForm({
           ) : (
             <Button onClick={() => setCurrentStep((s) => s + 1)} disabled={!canProceed}>
               Next
-              <ChevronRight className="ml-1 h-4 w-4" />
+              <ChevronRight className="ms-1 h-4 w-4" />
             </Button>
           )}
         </div>
@@ -210,7 +210,7 @@ function DynamicField({
     <div className="space-y-1.5">
       <label htmlFor={id} className="text-sm font-medium">
         {field.label}
-        {field.required && <span className="ml-0.5 text-destructive-text">*</span>}
+        {field.required && <span className="ms-0.5 text-destructive-text">*</span>}
       </label>
 
       {field.type === "textarea" ? (

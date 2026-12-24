@@ -130,7 +130,7 @@ export default function PersonalizationPage() {
                 key={slug}
                 onClick={() => togglePin(slug)}
                 className={cn(
-                  "flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition",
+                  "flex items-center gap-3 rounded-lg border px-3 py-2 text-start transition",
                   isPinned
                     ? "border-primary bg-primary/10"
                     : "border-border bg-muted/50 hover:border-primary/30",

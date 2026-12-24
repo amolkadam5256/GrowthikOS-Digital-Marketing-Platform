@@ -29,7 +29,15 @@ export const locales = [
 
 export type Locale = (typeof locales)[number];
 
-/** Languages that have files in /messages. Only these are offered and indexed. */
+/**
+ * Languages with a complete /public/i18n/<code>.json. Only these are in the language menu, because they cover the
+ * whole site. Add one here after `npm run translations` reports nothing missing for it.
+ */
+export const fullLocales: Locale[] = ["en", "hi", "mr", "gu", "bn", "ta", "te", "kn", "ml", "pa", "or", "ur"];
+
+export const LANGUAGE_COOKIE = "gos_lang";
+
+/** Languages with their own homepage address, from the files in /messages. */
 export const translatedLocales: Locale[] = [
   "en", "hi", "mr", "gu", "bn", "ta", "te", "kn", "ml", "pa", "or", "as", "ur",
 ];

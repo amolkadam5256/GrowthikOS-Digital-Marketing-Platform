@@ -80,16 +80,16 @@ export function Autocomplete({
               if (!open) setOpen(true);
             }}
             onFocus={() => setOpen(true)}
-            className="pr-8"
+            className="pe-8"
             role="combobox"
             aria-expanded={open}
             aria-autocomplete="list"
           />
           {loading ? (
-            <Loader2 className="absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+            <Loader2 className="absolute end-2.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
           ) : selected && !open ? (
             <button
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               onClick={(e) => {
                 e.stopPropagation();
                 handleSelect("");
@@ -98,7 +98,7 @@ export function Autocomplete({
               <X className="h-4 w-4" />
             </button>
           ) : (
-            <Search className="absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="absolute end-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           )}
         </div>
       </PopoverTrigger>
@@ -337,7 +337,7 @@ export function DatePicker({
           )}
         >
           <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="flex-1 text-left">
+          <span className="flex-1 text-start">
             {value ? format(value) : placeholder}
           </span>
           {value && (

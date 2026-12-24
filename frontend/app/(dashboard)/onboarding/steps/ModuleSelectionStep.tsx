@@ -59,7 +59,7 @@ export function ModuleSelectionStep({ onNext, onAdvance }: ModuleSelectionStepPr
         <p className="text-xs text-foreground/50">Select the tools you want to activate</p>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-2 max-h-[400px] overflow-y-auto pr-1">
+      <div className="grid gap-2 sm:grid-cols-2 max-h-[400px] overflow-y-auto pe-1">
         {MODULES.map((mod) => {
           const isSelected = selected.has(mod.slug);
           return (
@@ -67,7 +67,7 @@ export function ModuleSelectionStep({ onNext, onAdvance }: ModuleSelectionStepPr
               key={mod.slug}
               onClick={() => toggle(mod.slug)}
               className={cn(
-                "flex items-center gap-3 rounded-xl border p-3 text-left transition-all",
+                "flex items-center gap-3 rounded-xl border p-3 text-start transition-all",
                 isSelected
                   ? "border-primary bg-primary/10"
                   : "border-border bg-muted hover:border-primary/30",
@@ -79,7 +79,7 @@ export function ModuleSelectionStep({ onNext, onAdvance }: ModuleSelectionStepPr
                 <p className="text-2xs text-foreground/40 truncate">{mod.desc}</p>
               </div>
               {isSelected && (
-                <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-primary text-white text-2xs">
+                <span className="ms-auto flex h-5 w-5 items-center justify-center rounded-full bg-primary text-white text-2xs">
                   ✓
                 </span>
               )}

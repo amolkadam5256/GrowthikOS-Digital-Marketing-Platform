@@ -50,7 +50,7 @@ async def whatsapp_stats(
 @router.get("/contacts", response_model=list[WhatsAppContactInDB])
 async def list_contacts(
     skip: int = Query(0, ge=0),
-    limit: int = Query(100, ge=1, le=200),
+    limit: int = Query(100, ge=1, le=500),
     current_user=Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):

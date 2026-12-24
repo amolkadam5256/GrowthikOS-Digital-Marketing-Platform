@@ -100,7 +100,7 @@ export default function AuditLogsPage() {
                       <p className="text-xs text-foreground/50 truncate">{log.description}</p>
                     )}
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="text-end shrink-0">
                     <p className="text-xs text-foreground/40">{new Date(log.created_at).toLocaleDateString()}</p>
                     <p className="text-xs text-foreground/30">{new Date(log.created_at).toLocaleTimeString()}</p>
                     {log.ip_address && (

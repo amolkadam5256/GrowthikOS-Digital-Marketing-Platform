@@ -262,7 +262,7 @@ export function ModuleContentLayout({
                 </button>
                 <button
                   onClick={toggleModuleNavCollapsed}
-                  className="ml-auto grid h-6 w-6 place-items-center rounded-lg text-foreground/30 hover:bg-accent hover:text-foreground/60 transition"
+                  className="ms-auto grid h-6 w-6 place-items-center rounded-lg text-foreground/30 hover:bg-accent hover:text-foreground/60 transition"
                   aria-label="Collapse module navigation"
                 >
                   <PanelLeftClose className="h-3.5 w-3.5" />
@@ -283,7 +283,7 @@ export function ModuleContentLayout({
           {/* ── Search (expanded mode) ── */}
           {!collapsed && (
             <div className="mt-3 relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-foreground/30" aria-hidden="true" />
+              <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-foreground/30" aria-hidden="true" />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -292,20 +292,20 @@ export function ModuleContentLayout({
                 onChange={(e) => handleSearchChange(e.target.value)}
                 onFocus={() => setIsSearchFocused(true)}
                 onBlur={() => setIsSearchFocused(false)}
-                className="w-full rounded-lg border border-border bg-muted pl-8 pr-7 py-1.5 text-xs text-foreground placeholder-muted-foreground outline-none focus:border-border focus:ring-1 focus:ring-border transition"
+                className="w-full rounded-lg border border-border bg-muted ps-8 pe-7 py-1.5 text-xs text-foreground placeholder-muted-foreground outline-none focus:border-border focus:ring-1 focus:ring-border transition"
                 aria-label="Filter module sections"
                 role="searchbox"
               />
               {searchQuery ? (
                 <button
                   onClick={() => handleSearchChange("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground/30 hover:text-foreground/60 transition"
+                  className="absolute end-2 top-1/2 -translate-y-1/2 text-foreground/30 hover:text-foreground/60 transition"
                   aria-label="Clear search"
                 >
                   <X className="h-3 w-3" />
                 </button>
               ) : (
-                <kbd className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg border border-border bg-muted px-1 py-0.5 text-2xs font-bold text-foreground/30">
+                <kbd className="absolute end-2 top-1/2 -translate-y-1/2 rounded-lg border border-border bg-muted px-1 py-0.5 text-2xs font-bold text-foreground/30">
                   /
                 </kbd>
               )}
@@ -314,7 +314,7 @@ export function ModuleContentLayout({
 
           {/* ── Scrollable Section Navigation ── */}
           <nav
-            className="mt-3 flex-1 overflow-y-auto overflow-x-hidden sidebar-scroll pr-1"
+            className="mt-3 flex-1 overflow-y-auto overflow-x-hidden sidebar-scroll pe-1"
             aria-label={`${mod.shortName} sections`}
           >
             {/* Quick Actions (expanded) */}
@@ -411,7 +411,7 @@ export function ModuleContentLayout({
                               transition={{ duration: 0.2, ease: "easeOut" }}
                               className="overflow-hidden"
                             >
-                              <div className="ml-4 mt-0.5 space-y-0 border-l border-border pl-2">
+                              <div className="ms-4 mt-0.5 space-y-0 border-s border-border ps-2">
                                 {item.children!.map((child) => {
                                   const childActive = currentSection === child.slug;
                                   return (
@@ -419,7 +419,7 @@ export function ModuleContentLayout({
                                       key={child.slug}
                                       href={`/tools/${mod.slug}/${child.slug}`}
                                       className={cn(
-                                        "flex items-center gap-2 rounded-lg py-1.5 pr-2 text-2xs font-medium transition-all",
+                                        "flex items-center gap-2 rounded-lg py-1.5 pe-2 text-2xs font-medium transition-all",
                                         childActive
                                           ? cn(accent.activeBg, accent.text)
                                           : "text-foreground/30 hover:bg-muted hover:text-foreground/60",
@@ -552,13 +552,13 @@ export function ModuleContentLayout({
               <div className="mt-2 space-y-1 rounded-xl border border-border bg-muted p-2 backdrop-blur-xl">
                 {/* Mobile search */}
                 <div className="relative mb-2">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-foreground/30" />
+                  <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-foreground/30" />
                   <input
                     type="text"
                     placeholder="Filter sections..."
                     value={searchQuery}
                     onChange={(e) => handleSearchChange(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-muted pl-8 pr-3 py-1.5 text-xs text-foreground placeholder-muted-foreground outline-none focus:border-border"
+                    className="w-full rounded-lg border border-border bg-muted ps-8 pe-3 py-1.5 text-xs text-foreground placeholder-muted-foreground outline-none focus:border-border"
                     aria-label="Filter module sections"
                   />
                 </div>
@@ -654,15 +654,15 @@ function CollapsedNavItem({
         <item.icon className="h-3.5 w-3.5" aria-hidden="true" />
         {/* Notification dot for badges */}
         {item.badge && (
-          <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-primary-400" />
+          <span className="absolute top-1 end-1 h-1.5 w-1.5 rounded-full bg-primary-400" />
         )}
       </Link>
       {/* Tooltip on hover */}
-      <div className="pointer-events-none absolute left-full ml-2 top-1/2 -translate-y-1/2 z-[100] opacity-0 group-hover/tt:opacity-100 transition-opacity duration-200">
+      <div className="pointer-events-none absolute left-full ms-2 top-1/2 -translate-y-1/2 z-[100] opacity-0 group-hover/tt:opacity-100 transition-opacity duration-200">
         <div className="whitespace-nowrap rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-bold text-foreground shadow-xl backdrop-blur-xl">
           {item.label}
           {item.badge && (
-            <span className={cn("ml-1.5 rounded-full px-1.5 py-0.5 text-2xs font-bold", accent.bg, accent.text)}>
+            <span className={cn("ms-1.5 rounded-full px-1.5 py-0.5 text-2xs font-bold", accent.bg, accent.text)}>
               {item.badge}
             </span>
           )}

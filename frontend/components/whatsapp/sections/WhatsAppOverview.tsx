@@ -122,7 +122,7 @@ export default function WhatsAppOverview() {
               <div key={broadcast.id} className="rounded-lg border border-border bg-background p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="font-bold text-foreground">{broadcast.name}</p>
+                    <p className="font-bold text-foreground" translate="no">{broadcast.name}</p>
                     <p className="text-xs text-foreground/55">{broadcast.status}</p>
                   </div>
                   <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary-400">

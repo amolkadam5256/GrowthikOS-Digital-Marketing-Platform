@@ -104,23 +104,23 @@ export default function WhatsAppReports() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                <th className="p-3 text-left text-xs font-bold uppercase tracking-wider text-foreground/45">Campaign</th>
-                <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-foreground/45">Sent</th>
-                <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-foreground/45">Delivered</th>
-                <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-foreground/45">Read</th>
-                <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-foreground/45">Replied</th>
-                <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-foreground/45">Cost</th>
+                <th className="p-3 text-start text-xs font-bold uppercase tracking-wider text-foreground/45">Campaign</th>
+                <th className="p-3 text-end text-xs font-bold uppercase tracking-wider text-foreground/45">Sent</th>
+                <th className="p-3 text-end text-xs font-bold uppercase tracking-wider text-foreground/45">Delivered</th>
+                <th className="p-3 text-end text-xs font-bold uppercase tracking-wider text-foreground/45">Read</th>
+                <th className="p-3 text-end text-xs font-bold uppercase tracking-wider text-foreground/45">Replied</th>
+                <th className="p-3 text-end text-xs font-bold uppercase tracking-wider text-foreground/45">Cost</th>
               </tr>
             </thead>
             <tbody>
               {campaignPerformance.map((c) => (
                 <tr key={c.name} className="border-b border-border/60 hover:bg-accent/30">
                   <td className="p-3 text-sm font-bold text-foreground">{c.name}</td>
-                  <td className="p-3 text-right text-sm text-foreground/70">{c.sent.toLocaleString()}</td>
-                  <td className="p-3 text-right text-sm text-primary-400">{c.delivered.toLocaleString()}</td>
-                  <td className="p-3 text-right text-sm text-primary-400">{c.read.toLocaleString()}</td>
-                  <td className="p-3 text-right text-sm text-primary-400">{c.replied.toLocaleString()}</td>
-                  <td className="p-3 text-right text-sm text-foreground/60">{c.cost}</td>
+                  <td className="p-3 text-end text-sm text-foreground/70">{c.sent.toLocaleString()}</td>
+                  <td className="p-3 text-end text-sm text-primary-400">{c.delivered.toLocaleString()}</td>
+                  <td className="p-3 text-end text-sm text-primary-400">{c.read.toLocaleString()}</td>
+                  <td className="p-3 text-end text-sm text-primary-400">{c.replied.toLocaleString()}</td>
+                  <td className="p-3 text-end text-sm text-foreground/60">{c.cost}</td>
                 </tr>
               ))}
             </tbody>

@@ -55,7 +55,7 @@ export function WelcomeStep({ onNext }: WelcomeStepProps) {
       </div>
 
       {/* Getting Started Guide */}
-      <div className="rounded-xl border border-border bg-muted p-5 text-left space-y-3">
+      <div className="rounded-xl border border-border bg-muted p-5 text-start space-y-3">
         <h3 className="text-sm font-semibold text-foreground">What we&apos;ll set up:</h3>
         <ul className="space-y-2 text-xs text-foreground/60">
           <li className="flex items-center gap-2">

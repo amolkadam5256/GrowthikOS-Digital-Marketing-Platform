@@ -53,7 +53,7 @@ export function PricingPage() {
           variant="secondary"
           className="mb-4 bg-primary/10 text-primary-400 border-primary/20"
         >
-          <Sparkles className="h-3 w-3 mr-1" />
+          <Sparkles className="h-3 w-3 me-1" />
           14-day free trial on all paid plans
         </Badge>
         <h1 className="heading-page text-foreground">

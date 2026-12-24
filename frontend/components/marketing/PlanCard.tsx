@@ -67,7 +67,7 @@ export function PlanCard({
       )}
     >
       {plan.popular && (
-        <span className="absolute -top-3 left-6 whitespace-nowrap rounded-full bg-primary px-3 py-1 text-2xs font-bold uppercase tracking-wide text-white">
+        <span className="absolute -top-3 start-6 whitespace-nowrap rounded-full bg-primary px-3 py-1 text-2xs font-bold uppercase tracking-wide text-white">
           Most popular
         </span>
       )}
@@ -107,7 +107,7 @@ export function PlanCard({
               {!feature.included && <span className="sr-only">Not included: </span>}
               {feature.label}
               {feature.soon && (
-                <span className="ml-2 rounded border border-border px-1.5 py-0.5 text-2xs text-muted-foreground">Soon</span>
+                <span className="ms-2 rounded border border-border px-1.5 py-0.5 text-2xs text-muted-foreground">Soon</span>
               )}
             </span>
           </li>

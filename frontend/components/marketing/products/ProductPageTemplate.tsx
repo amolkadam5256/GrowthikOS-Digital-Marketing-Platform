@@ -27,7 +27,7 @@ export function ProductPageTemplate({ product }: { product: ProductData }) {
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link href="/signup">
               <Button className="bg-primary hover:bg-primary-600 text-white text-sm px-8 h-10">
-                {product.cta} <ArrowRight className="ml-2 h-4 w-4" />
+                {product.cta} <ArrowRight className="ms-2 h-4 w-4" />
               </Button>
             </Link>
             <Link href="/pricing">

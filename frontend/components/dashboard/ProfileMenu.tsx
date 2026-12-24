@@ -64,7 +64,7 @@ export function ProfileMenu() {
         {/* User info */}
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-semibold">{user?.name || "User"}</p>
+            <p className="text-sm font-semibold" translate={user?.name ? "no" : undefined}>{user?.name || "User"}</p>
             <p className="text-xs text-muted-foreground">{user?.email ?? user?.phone}</p>
           </div>
         </DropdownMenuLabel>
@@ -73,19 +73,19 @@ export function ProfileMenu() {
         <DropdownMenuGroup>
           <DropdownMenuItem asChild>
             <Link href="/settings/profile" className="cursor-pointer">
-              <User className="mr-2 h-4 w-4" />
+              <User className="me-2 h-4 w-4" />
               Profile
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href="/settings" className="cursor-pointer">
-              <Settings className="mr-2 h-4 w-4" />
+              <Settings className="me-2 h-4 w-4" />
               Settings
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href="/billing" className="cursor-pointer">
-              <CreditCard className="mr-2 h-4 w-4" />
+              <CreditCard className="me-2 h-4 w-4" />
               Billing
             </Link>
           </DropdownMenuItem>
@@ -94,7 +94,7 @@ export function ProfileMenu() {
         <DropdownMenuSeparator />
 
         <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-destructive-text">
-          <LogOut className="mr-2 h-4 w-4" />
+          <LogOut className="me-2 h-4 w-4" />
           Log out
         </DropdownMenuItem>
       </DropdownMenuContent>

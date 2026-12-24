@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { LanguageOptions } from "@/components/shared/LanguageOptions";
+import { changeLanguage } from "@/i18n/client";
+import { defaultLocale, fullLocales, type Locale } from "@/i18n/config";
 import Link from "next/link";
 import { CompanyForm } from "@/components/dashboard/CompanyForm";
 import { ProfileReminder } from "@/components/dashboard/ProfileReminder";
@@ -75,6 +78,12 @@ export default function ProfilePage() {
       const updated = await updatePreferences({ [key]: value });
       setPrefs(updated);
     } catch { /* ignore */ }
+  };
+
+  const language = fullLocales.find((code) => code === (prefs?.language || form.language)) ?? defaultLocale;
+  const chooseLanguage = async (code: Locale) => {
+    await handlePrefChange("language", code);
+    changeLanguage(code);
   };
 
   return (
@@ -192,22 +201,10 @@ export default function ProfilePage() {
               <label className="block text-sm font-medium text-foreground mb-1">Language</label>
               <select
                 className="w-full rounded-lg border border-border px-3 py-2 text-sm"
-                value={prefs?.language || form.language}
-                onChange={(e) => handlePrefChange("language", e.target.value)}
+                value={language}
+                onChange={(e) => chooseLanguage(e.target.value as Locale)}
               >
-                <option value="en">English</option>
-                <option value="hi">Hindi</option>
-                <option value="ta">Tamil</option>
-                <option value="te">Telugu</option>
-                <option value="mr">Marathi</option>
-                <option value="gu">Gujarati</option>
-                <option value="kn">Kannada</option>
-                <option value="ml">Malayalam</option>
-                <option value="pa">Punjabi</option>
-                <option value="bn">Bengali</option>
-                <option value="or">Odia</option>
-                <option value="ur">Urdu</option>
-                <option value="as">Assamese</option>
+                <LanguageOptions />
               </select>
             </div>
             <div>
@@ -233,7 +230,7 @@ export default function ProfilePage() {
                 onClick={() => handlePrefChange("keyboard_shortcuts", !(prefs?.keyboard_shortcuts ?? true))}
                 className={`relative h-6 w-11 rounded-full transition ${prefs?.keyboard_shortcuts !== false ? "bg-primary" : "bg-muted"}`}
               >
-                <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-background transition ${prefs?.keyboard_shortcuts !== false ? "left-5.5" : "left-0.5"}`} />
+                <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-background transition ${prefs?.keyboard_shortcuts !== false ? "start-5.5" : "start-0.5"}`} />
               </button>
             </div>
           </CardContent>

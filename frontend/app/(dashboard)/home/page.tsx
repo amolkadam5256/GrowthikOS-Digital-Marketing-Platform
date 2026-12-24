@@ -42,7 +42,7 @@ export default function HomePage() {
         </div>
         <Button asChild>
           <Link href="/dashboard">
-            Open dashboard <ArrowRight className="ml-1 h-4 w-4" aria-hidden="true" />
+            Open dashboard <ArrowRight className="ms-1 h-4 w-4" aria-hidden="true" />
           </Link>
         </Button>
       </section>

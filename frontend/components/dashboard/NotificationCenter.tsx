@@ -110,7 +110,7 @@ export function NotificationCenter() {
         >
           <Bell className="h-4 w-4" />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-2xs font-bold text-white">
+            <span className="absolute -top-1 -end-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-2xs font-bold text-white">
               {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           )}
@@ -137,7 +137,7 @@ export function NotificationCenter() {
                 className="h-7 text-xs"
                 onClick={markAllAsRead}
               >
-                <CheckCheck className="mr-1 h-3 w-3" />
+                <CheckCheck className="me-1 h-3 w-3" />
                 Mark all
               </Button>
             )}

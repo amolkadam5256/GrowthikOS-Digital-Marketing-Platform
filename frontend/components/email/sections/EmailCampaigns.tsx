@@ -25,8 +25,8 @@ export default function EmailCampaigns() {
         { name: "from_email", label: "From email", type: "email" },
       ]}
       columns={[
-        { label: "Name", render: (c) => c.name },
-        { label: "Subject", render: (c) => c.subject },
+        { label: "Name", own: true, render: (c) => c.name },
+        { label: "Subject", own: true, render: (c) => c.subject },
         { label: "Status", render: (c) => c.status.toLowerCase() },
         { label: "Sent", render: (c) => c.sent_count.toLocaleString() },
         { label: "Opened", render: (c) => c.opened_count.toLocaleString() },

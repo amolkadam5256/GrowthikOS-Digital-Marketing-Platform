@@ -16,6 +16,14 @@ export const metadata: Metadata = {
     "Download Growthik logos and find our media contact.",
 };
 
+const facts = [
+  { label: "Company", value: company.name },
+  { label: "Founded", value: company.founded },
+  { label: "Founder", value: company.founder.name },
+  { label: "Address", value: company.addressShort },
+  { label: "Website", value: company.website.label },
+];
+
 const pressReleases = [
   {
     date: "January 15, 2025",
@@ -142,6 +150,19 @@ export default function PressPage() {
             </div>
           ))}
         </div>
+      </section>
+
+      {/* Company facts */}
+      <section className="container-enterprise pb-20">
+        <h2 className="heading-section text-foreground mb-10">Company facts</h2>
+        <dl className="max-w-2xl rounded-xl border border-border bg-card p-6 text-sm">
+          {facts.map((fact) => (
+            <div key={fact.label} className="flex justify-between gap-6 border-b border-border py-3 last:border-0">
+              <dt className="text-muted-foreground">{fact.label}</dt>
+              <dd className="text-end font-medium text-foreground">{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       {/* Media Contact */}

@@ -161,7 +161,7 @@ export default function EmailAutomations() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="heading-app text-foreground">Email Automations</h1>
           <p className="text-sm text-muted-foreground mt-1">
@@ -230,7 +230,7 @@ export default function EmailAutomations() {
               <button
                 key={t.label}
                 onClick={() => setShowTriggers(false)}
-                className="text-left rounded-lg border border-border bg-surface p-4 transition hover:border-primary/30 hover:bg-primary/[0.04]"
+                className="text-start rounded-lg border border-border bg-surface p-4 transition hover:border-primary/30 hover:bg-primary/[0.04]"
               >
                 <t.icon className="h-5 w-5 text-primary-400 mb-2" />
                 <p className="text-sm font-bold text-foreground">{t.label}</p>
@@ -305,7 +305,7 @@ export default function EmailAutomations() {
                     ))}
                   </div>
                 </div>
-                <div className="text-right shrink-0">
+                <div className="text-end shrink-0">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <p className="text-lg font-bold text-foreground">

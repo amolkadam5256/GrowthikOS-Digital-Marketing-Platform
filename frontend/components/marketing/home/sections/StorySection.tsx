@@ -21,11 +21,11 @@ export function StorySection() {
             GA4, GTM, Search Console, schema, local intent, and conversion
             paths. Only then do campaigns scale.
           </p>
-          <div className="mt-9 grid border-l border-t border-border sm:grid-cols-4">
+          <div className="mt-9 grid border-s border-t border-border sm:grid-cols-4">
             {stats.map((stat) => (
               <div
                 key={stat.label}
-                className="border-b border-r border-border p-5"
+                className="border-b border-e border-border p-5"
               >
                 <div className=" text-xl font-bold text-primary-400">
                   {stat.value}

@@ -275,7 +275,7 @@ export default function WhatsAppChatbotFlows() {
                 <Users className="h-3 w-3" />
                 Test Flow
               </button>
-              <button className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-primary-400 hover:text-primary-300 hover:bg-primary/10 transition ml-auto">
+              <button className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-primary-400 hover:text-primary-300 hover:bg-primary/10 transition ms-auto">
                 <Trash2 className="h-3 w-3" />
                 Delete
               </button>

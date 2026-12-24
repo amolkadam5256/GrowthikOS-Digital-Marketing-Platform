@@ -195,7 +195,7 @@ export function AppSidebar({
     return (
       <div className="group/tt relative">
         {children}
-        <div className="pointer-events-none absolute left-full ml-2 top-1/2 -translate-y-1/2 z-[100] opacity-0 group-hover/tt:opacity-100 transition-opacity duration-200">
+        <div className="pointer-events-none absolute left-full ms-2 top-1/2 -translate-y-1/2 z-[100] opacity-0 group-hover/tt:opacity-100 transition-opacity duration-200">
           <div className="whitespace-nowrap rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-bold text-foreground shadow-xl">
             {label}
           </div>
@@ -208,7 +208,7 @@ export function AppSidebar({
   return (
     <div
       className={cn(
-        "flex h-screen flex-col bg-card/95 backdrop-blur-xl border-r border-border transition-all duration-300 ease-out",
+        "flex h-screen flex-col bg-card/95 backdrop-blur-xl border-e border-border transition-all duration-300 ease-out",
         collapsed ? "w-[68px]" : "w-[280px]",
       )}
     >
@@ -343,7 +343,7 @@ export function AppSidebar({
                   <button
                     key={recent.href}
                     onClick={() => handleNavigate(recent.href)}
-                    className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-accent hover:text-foreground w-full text-left"
+                    className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-accent hover:text-foreground w-full text-start"
                   >
                     <Icon className="h-3 w-3 shrink-0" />
                     <span className="truncate">{recent.label}</span>
@@ -379,7 +379,7 @@ export function AppSidebar({
                   >
                     <tool.icon className="h-4 w-4" />
                     {tool.status === "locked" && (
-                      <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 grid place-items-center rounded-full bg-card border border-border">
+                      <span className="absolute -bottom-0.5 -end-0.5 h-3 w-3 grid place-items-center rounded-full bg-card border border-border">
                         <LockKeyhole className="h-2 w-2 text-muted-foreground/50" />
                       </span>
                     )}
@@ -550,7 +550,7 @@ function SearchTrigger({ collapsed }: { collapsed: boolean }) {
       <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       {!collapsed && (
         <>
-          <span className="text-xs font-medium text-muted-foreground flex-1 text-left">
+          <span className="text-xs font-medium text-muted-foreground flex-1 text-start">
             Search...
           </span>
           <kbd className="rounded-lg border border-border bg-background px-1.5 py-0.5 text-2xs font-bold text-muted-foreground">
@@ -597,7 +597,7 @@ function NavLink({
       {active && (
         <motion.span
           layoutId="nav-active-indicator"
-          className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-0.5 rounded-full bg-primary"
+          className="absolute start-0 top-1/2 -translate-y-1/2 h-5 w-0.5 rounded-full bg-primary"
           transition={{ type: "spring", stiffness: 400, damping: 30 }}
         />
       )}
@@ -705,7 +705,7 @@ function ToolLink({
             transition={{ duration: 0.2, ease: "easeOut" }}
             className="overflow-hidden"
           >
-            <div className="ml-4 mt-0.5 space-y-0 border-l border-border pl-2">
+            <div className="ms-4 mt-0.5 space-y-0 border-s border-border ps-2">
               {tool.sections.map((section) => {
                 const sectionActive = active && currentSection === section.slug;
                 return (
@@ -714,7 +714,7 @@ function ToolLink({
                     href={`/tools/${tool.slug}/${section.slug}`}
                     onClick={onClick}
                     className={cn(
-                      "flex items-center gap-2 rounded-lg py-1.5 pr-2 text-xs font-medium transition-all",
+                      "flex items-center gap-2 rounded-lg py-1.5 pe-2 text-xs font-medium transition-all",
                       sectionActive
                         ? "bg-primary/5 text-primary-400"
                         : "text-muted-foreground/60 hover:bg-accent hover:text-foreground",
@@ -832,7 +832,7 @@ function ModuleLink({
             transition={{ duration: 0.2, ease: "easeOut" }}
             className="overflow-hidden"
           >
-            <div className="ml-4 mt-0.5 space-y-0 border-l border-border pl-2">
+            <div className="ms-4 mt-0.5 space-y-0 border-s border-border ps-2">
               {module.navigation.map((navItem) => {
                 const itemActive =
                   active && currentSection === navItem.slug;
@@ -842,7 +842,7 @@ function ModuleLink({
                     href={`/tools/${module.slug}/${navItem.slug}`}
                     onClick={onClick}
                     className={cn(
-                      "flex items-center gap-2 rounded-lg py-1.5 pr-2 text-xs font-medium transition-all",
+                      "flex items-center gap-2 rounded-lg py-1.5 pe-2 text-xs font-medium transition-all",
                       itemActive
                         ? "bg-primary/5 text-primary-400"
                         : "text-muted-foreground/60 hover:bg-accent hover:text-foreground",
@@ -889,7 +889,7 @@ function CollapsedModuleLink({
       >
         <module.icon className="h-4 w-4" />
         {isFavorite && (
-          <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-warning" />
+          <span className="absolute top-1 end-1 h-1.5 w-1.5 rounded-full bg-warning" />
         )}
       </Link>
       {/* Favorite toggle on hover */}
@@ -898,7 +898,7 @@ function CollapsedModuleLink({
           e.preventDefault();
           onToggleFavorite();
         }}
-        className="absolute -top-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-card border border-border opacity-0 group-hover:opacity-100 transition"
+        className="absolute -top-1 -end-1 grid h-4 w-4 place-items-center rounded-full bg-card border border-border opacity-0 group-hover:opacity-100 transition"
         aria-label={isFavorite ? "Remove favorite" : "Add favorite"}
       >
         {isFavorite ? (

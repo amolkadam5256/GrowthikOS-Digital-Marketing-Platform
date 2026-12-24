@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/brand/Logo";
 import { openSiteSearch } from "@/components/providers/CommandPalette";
-import { LanguageSwitcher } from "@/components/marketing/home/sections/LanguageSwitcher";
+import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import {
   ChevronDown,
   Menu,
@@ -250,7 +250,7 @@ function MegaMenu({ items, onNavigate }: { items: NavItem[]; onNavigate: () => v
   const wide = items.length > 8;
 
   return (
-    <div className={cn("absolute top-full pt-2", wide ? "-left-24 w-[780px]" : "left-0 w-[540px]")}>
+    <div className={cn("absolute top-full pt-2", wide ? "-start-24 w-[780px]" : "start-0 w-[540px]")}>
       <div className={cn("grid gap-1 rounded-xl border border-border bg-popover p-3 shadow-2xl", wide ? "grid-cols-3" : "grid-cols-2")}>
         {items.map((item) => (
           <Link key={item.href} href={item.href} onClick={onNavigate} className="flex items-start gap-3 rounded-lg p-3 transition-colors hover:bg-accent">

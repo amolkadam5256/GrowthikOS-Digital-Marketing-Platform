@@ -33,6 +33,13 @@ GrowthikOS is a marketing workspace sold by Growthik Media, meant for `os.growth
 - Every screen must work at 375, 768 and 1366 pixels wide, without sideways scrolling.
 - Illustrations: one style in the whole product, from the sources in the roadmap.
 
+## Languages
+
+- Write every text in English in the code. `frontend/public/i18n/<lang>.json` holds the translation, `{0}` stands for a changing part. The page is translated in the browser by `components/providers/Translator.tsx`.
+- After changing a text run `npm run translations`: it lists what is missing. It must say "complete" before the change is done.
+- Texts that stay English (brand names, code) go in `frontend/i18n/keep-english.json`. Names and text written by people get `translate="no"`.
+- A language appears in the menu only when it is complete: add it to `fullLocales` in `frontend/i18n/config.ts`.
+
 ## Honesty
 
 - No invented customers, numbers, reviews or certificates. Unconfirmed claims stay behind `SHOW_UNCONFIRMED_CLAIMS`.

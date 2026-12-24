@@ -124,7 +124,7 @@ const tagVariants = cva(
         lg: "px-2.5 py-1 text-sm",
       },
       removable: {
-        true: "pr-1",
+        true: "pe-1",
         false: "",
       },
     },
@@ -150,7 +150,7 @@ export function Tag({ className, variant, size, removable, onRemove, children, .
         <button
           type="button"
           onClick={onRemove}
-          className="ml-0.5 rounded-lg opacity-50 hover:opacity-100 transition"
+          className="ms-0.5 rounded-lg opacity-50 hover:opacity-100 transition"
           aria-label="Remove"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3 w-3">

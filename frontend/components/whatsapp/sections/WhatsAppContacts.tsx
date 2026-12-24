@@ -21,9 +21,9 @@ export default function WhatsAppContacts() {
         { name: "tags", label: "Tags", placeholder: "customer, pune" },
       ]}
       columns={[
-        { label: "Name", render: (c) => c.name },
+        { label: "Name", own: true, render: (c) => c.name },
         { label: "Phone", render: (c) => c.phone },
-        { label: "Tags", render: (c) => c.tags },
+        { label: "Tags", own: true, render: (c) => c.tags },
         { label: "Consent", render: (c) => (c.opt_in ? "Opted in" : "Opted out") },
       ]}
     />

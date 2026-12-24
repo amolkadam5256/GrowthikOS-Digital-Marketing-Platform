@@ -93,11 +93,11 @@ export function ModuleSettings({
       {/* Actions */}
       <div className="flex items-center justify-end gap-3">
         <Button variant="outline" size="sm" onClick={handleReset} disabled={isSaving}>
-          <RotateCcw className="mr-2 h-4 w-4" />
+          <RotateCcw className="me-2 h-4 w-4" />
           Reset
         </Button>
         <Button size="sm" onClick={handleSave} disabled={isSaving}>
-          <Save className="mr-2 h-4 w-4" />
+          <Save className="me-2 h-4 w-4" />
           {isSaving ? "Saving..." : "Save Settings"}
         </Button>
       </div>

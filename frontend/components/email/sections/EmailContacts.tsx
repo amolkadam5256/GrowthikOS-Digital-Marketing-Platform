@@ -26,9 +26,9 @@ export default function EmailContacts() {
         ]}
         columns={[
           { label: "Email", render: (c) => c.email },
-          { label: "Name", render: (c) => c.name },
-          { label: "List", render: (c) => listName(c.list_id) },
-          { label: "Tags", render: (c) => c.tags },
+          { label: "Name", own: true, render: (c) => c.name },
+          { label: "List", own: true, render: (c) => listName(c.list_id) },
+          { label: "Tags", own: true, render: (c) => c.tags },
           { label: "Status", render: (c) => (c.subscribed ? "Subscribed" : "Unsubscribed") },
         ]}
       />
@@ -46,8 +46,8 @@ export default function EmailContacts() {
           { name: "description", label: "Description" },
         ]}
         columns={[
-          { label: "Name", render: (l) => l.name },
-          { label: "Description", render: (l) => l.description },
+          { label: "Name", own: true, render: (l) => l.name },
+          { label: "Description", own: true, render: (l) => l.description },
           { label: "Created", render: (l) => new Date(l.created_at).toLocaleDateString() },
         ]}
       />

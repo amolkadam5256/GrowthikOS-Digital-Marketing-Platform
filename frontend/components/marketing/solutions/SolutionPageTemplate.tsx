@@ -25,7 +25,7 @@ export function SolutionPageTemplate({ solution }: { solution: SolutionData }) {
           <div className="mt-8 flex flex-wrap gap-4">
             <Link href="/signup">
               <Button className="bg-primary hover:bg-primary-600 text-white text-sm px-8 h-10">
-                Start Free Trial <ArrowRight className="ml-2 h-4 w-4" />
+                Start Free Trial <ArrowRight className="ms-2 h-4 w-4" />
               </Button>
             </Link>
             <Link href="/contact">

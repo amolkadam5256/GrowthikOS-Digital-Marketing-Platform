@@ -23,7 +23,8 @@ type Props<T extends { id: number }> = {
   description: string;
   /** Singular name, e.g. "contact". */
   noun: string;
-  columns: { label: string; render: (row: T) => React.ReactNode }[];
+  /** `own`: text people wrote themselves; it is never translated. */
+  columns: { label: string; own?: boolean; render: (row: T) => React.ReactNode }[];
   searchText: (row: T) => string;
   /** Must be defined outside the component. */
   load: () => Promise<T[]>;
@@ -84,7 +85,7 @@ export function ResourceScreen<T extends { id: number }>({
         </div>
         {create && (
           <Button size="sm" aria-expanded={adding} onClick={() => setAdding((open) => !open)}>
-            <Plus className="mr-1 h-4 w-4" aria-hidden="true" /> Add {noun}
+            <Plus className="me-1 h-4 w-4" aria-hidden="true" /> {`Add ${noun}`}
           </Button>
         )}
       </div>
@@ -127,20 +128,20 @@ export function ResourceScreen<T extends { id: number }>({
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="border-b border-border p-4">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input
               type="search"
               aria-label={`Search ${title.toLowerCase()}`}
               placeholder="Search..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="pl-9"
+              className="ps-9"
             />
           </div>
         </div>
         {rows.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <div className="relative overflow-x-auto">
+            <table className="w-full text-start text-sm">
               <thead className="text-xs text-muted-foreground">
                 <tr className="border-b border-border">
                   {columns.map((column) => (
@@ -153,10 +154,10 @@ export function ResourceScreen<T extends { id: number }>({
                 {rows.map((row) => (
                   <tr key={row.id} className="text-foreground">
                     {columns.map((column) => (
-                      <td key={column.label} className="max-w-xs truncate px-4 py-3">{column.render(row) ?? "-"}</td>
+                      <td key={column.label} translate={column.own ? "no" : undefined} className="max-w-xs truncate px-4 py-3">{column.render(row) ?? "-"}</td>
                     ))}
                     {remove && (
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3 text-end">
                         <Button
                           size="sm"
                           variant="ghost"
