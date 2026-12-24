@@ -39,7 +39,7 @@ const categories = [
     icon: Code,
     title: "Tutorials",
     description:
-      "Step-by-step tutorials with video walkthroughs to help you master the platform.",
+      "Step-by-step guides for each part of the platform.",
     href: "/resources/tutorials",
   },
   {
@@ -53,7 +53,7 @@ const categories = [
     icon: GraduationCap,
     title: "Academy",
     description:
-      "Structured learning paths from beginner to advanced. Earn certifications along the way.",
+      "Structured learning paths from beginner to advanced. The courses are not open yet.",
     href: "/resources/academy",
   },
   {
@@ -67,7 +67,7 @@ const categories = [
     icon: Map,
     title: "Roadmap",
     description:
-      "See what we are building next and vote on features you want to see prioritized.",
+      "See what works today, what we are building and what comes next.",
     href: "/resources/roadmap",
   },
   {
@@ -89,7 +89,7 @@ const categories = [
 export default function ResourcesPage() {
   return (
     <div className="bg-background">
-      <section className="container-enterprise py-20 text-center">
+      <section className="page-hero under-header site-navy site-glow">
         <h1 className="heading-page text-foreground">
           Resources &amp; Learning
         </h1>
@@ -100,7 +100,7 @@ export default function ResourcesPage() {
       </section>
 
       <section className="container-enterprise pb-20">
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {categories.map((cat) => (
             <Link
               key={cat.title}

@@ -77,7 +77,7 @@ const tutorials = [
 export default function TutorialsPage() {
   return (
     <div className="bg-background">
-      <section className="container-enterprise py-20 text-center">
+      <section className="page-hero under-header site-navy site-glow">
         <Code className="h-10 w-10 text-primary-400 mx-auto mb-4" />
         <h1 className="heading-page text-foreground">
           Tutorials
@@ -87,7 +87,7 @@ export default function TutorialsPage() {
         </p>
       </section>
       <section className="container-enterprise pb-20">
-        <div className="grid gap-4 md:grid-cols-2 max-w-4xl mx-auto">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 max-w-4xl mx-auto">
           {tutorials.map((t) => (
             <div
               key={t.title}

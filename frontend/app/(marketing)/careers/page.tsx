@@ -111,7 +111,7 @@ export default function CareersPage() {
   return (
     <div className="bg-background">
       {/* Hero */}
-      <section className="container-enterprise py-20 text-center">
+      <section className="page-hero under-header site-navy site-glow">
         <h1 className="heading-page text-foreground">
           Build the future of marketing
         </h1>
@@ -132,7 +132,7 @@ export default function CareersPage() {
         <h2 className="heading-section text-foreground text-center mb-12">
           Why join GrowthikOS?
         </h2>
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {perks.map((perk) => (
             <div
               key={perk.title}

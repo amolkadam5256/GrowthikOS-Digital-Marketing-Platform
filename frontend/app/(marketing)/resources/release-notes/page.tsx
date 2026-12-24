@@ -1,190 +1,32 @@
 import type { Metadata } from "next";
-import { Sparkles, Bug, Zap, Star } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Release Notes",
-  description: "Latest product updates and improvements.",
+  description: "Latest updates, new features, and improvements to GrowthikOS.",
 };
 
+/** Newest first. Only write what is really in the product. */
 const releases = [
-  {
-    version: "v2.8.0",
-    date: "January 15, 2025",
-    items: [
-      {
-        type: "new",
-        title: "AI Content Generator",
-        description:
-          "Generate blog posts, ad copy, and social captions with AI.",
-      },
-      {
-        type: "new",
-        title: "WhatsApp Flow Builder v2",
-        description:
-          "New visual flow builder with conditional branching and delays.",
-      },
-      {
-        type: "improvement",
-        title: "CRM Dashboard",
-        description: "Redesigned CRM dashboard with revenue pipeline widget.",
-      },
-      {
-        type: "fix",
-        title: "Email Bounce Handling",
-        description:
-          "Fixed issue where hard bounces were not updating contact status.",
-      },
-    ],
-  },
-  {
-    version: "v2.7.0",
-    date: "January 1, 2025",
-    items: [
-      {
-        type: "new",
-        title: "Meta Ads Module",
-        description:
-          "Manage Facebook and Instagram ad campaigns from GrowthikOS.",
-      },
-      {
-        type: "improvement",
-        title: "Analytics Funnels",
-        description: "Added custom funnel builder with drop-off analysis.",
-      },
-      {
-        type: "fix",
-        title: "Social Media Scheduling",
-        description: "Fixed timezone issue in scheduled post times.",
-      },
-    ],
-  },
-  {
-    version: "v2.6.0",
-    date: "December 15, 2024",
-    items: [
-      {
-        type: "new",
-        title: "Automation Module",
-        description:
-          "Visual workflow builder with triggers, conditions, and multi-channel actions.",
-      },
-      {
-        type: "new",
-        title: "Knowledge Base",
-        description: "Internal wiki and customer-facing help center.",
-      },
-      {
-        type: "improvement",
-        title: "Search Performance",
-        description: "Improved global search speed by 60%.",
-      },
-      {
-        type: "fix",
-        title: "WhatsApp Template Variables",
-        description: "Fixed variable rendering in WhatsApp template previews.",
-      },
-    ],
-  },
-  {
-    version: "v2.5.0",
-    date: "December 1, 2024",
-    items: [
-      {
-        type: "new",
-        title: "Website Builder",
-        description: "Drag-and-drop page builder with 30+ templates.",
-      },
-      {
-        type: "improvement",
-        title: "Email Deliverability",
-        description: "Added built-in spam score checker before sending.",
-      },
-      {
-        type: "improvement",
-        title: "Mobile Responsiveness",
-        description: "Improved mobile experience across all modules.",
-      },
-    ],
-  },
+  { date: "December 2026", title: "New public website", items: ["New design with demos of every product", "Pages for AI agents, integrations and demo booking", "The roadmap now shows exactly what works and what does not"] },
+  { date: "December 2026", title: "Eleven Indian languages", items: ["The website, sign-in and dashboard can be read in eleven Indian languages", "Urdu is shown from right to left"] },
+  { date: "December 2026", title: "Teams, devices and roles", items: ["Every plan has a fixed number of people and devices", "You can see and close every signed-in device", "Create your own roles and transfer ownership"] },
+  { date: "December 2026", title: "Accounts and lists", items: ["Password reset and email confirmation", "Contacts, campaigns and templates are saved for WhatsApp and email"] },
 ];
-
-function TypeIcon({ type }: { type: string }) {
-  if (type === "new") return <Star className="h-4 w-4 text-primary-400" />;
-  if (type === "improvement")
-    return <Zap className="h-4 w-4 text-primary-400" />;
-  return <Bug className="h-4 w-4 text-destructive-text" />;
-}
-
-function TypeLabel({ type }: { type: string }) {
-  if (type === "new")
-    return (
-      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-bold text-primary-400">
-        NEW
-      </span>
-    );
-  if (type === "improvement")
-    return (
-      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-bold text-primary-400">
-        IMPROVED
-      </span>
-    );
-  return (
-    <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-2xs font-bold text-destructive-text">
-      FIXED
-    </span>
-  );
-}
 
 export default function ReleaseNotesPage() {
   return (
-    <div className="bg-background">
-      <section className="container-enterprise py-20 text-center">
-        <Sparkles className="h-10 w-10 text-primary-400 mx-auto mb-4" />
-        <h1 className="heading-page text-foreground">
-          Release Notes
-        </h1>
-        <p className="mt-4 text-base text-muted-foreground max-w-2xl mx-auto">
-          Latest updates, new features, and improvements to GrowthikOS.
-        </p>
+    <div>
+      <section className="page-hero under-header site-navy site-glow">
+        <h1 className="heading-page">Release Notes</h1>
+        <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-muted-foreground">Latest updates, new features, and improvements to GrowthikOS.</p>
       </section>
-      <section className="container-enterprise pb-20">
-        <div className="max-w-3xl mx-auto space-y-8">
-          {releases.map((release) => (
-            <div
-              key={release.version}
-              className="rounded-xl border border-border bg-card p-8"
-            >
-              <div className="flex items-center gap-3 mb-6">
-                <span className="rounded-lg bg-primary/10 px-3 py-1 text-sm font-mono font-bold text-primary-400">
-                  {release.version}
-                </span>
-                <span className="text-sm text-foreground/50">
-                  {release.date}
-                </span>
-              </div>
-              <div className="space-y-4">
-                {release.items.map((item, idx) => (
-                  <div key={idx} className="flex items-start gap-3">
-                    <div className="mt-0.5 shrink-0">
-                      <TypeIcon type={item.type} />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <h4 className="text-sm font-bold text-foreground">
-                          {item.title}
-                        </h4>
-                        <TypeLabel type={item.type} />
-                      </div>
-                      <p className="text-sm text-foreground/60">
-                        {item.description}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+      <section className="container-enterprise max-w-4xl! py-20">
+        {releases.map((release) => (
+          <article key={release.title} className="grid grid-cols-1 gap-4 border-b border-border py-10 md:grid-cols-[12rem_1fr]">
+            <p className="pt-1.5 text-muted-foreground">{release.date}</p>
+            <div><h2 className="poster text-3xl">{release.title}</h2><ul className="mt-5 list-disc space-y-2 ps-5 leading-7 text-muted-foreground marker:text-primary-400">{release.items.map((item) => <li key={item}>{item}</li>)}</ul></div>
+          </article>
+        ))}
       </section>
     </div>
   );

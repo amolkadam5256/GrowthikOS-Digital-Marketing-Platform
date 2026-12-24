@@ -1,0 +1,159 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Public website (marketing pages). The signed-in app keeps its own dark theme.
+
+   A tone class sets every color token for what is inside it, so any component
+   built on tokens (bg-card, text-foreground, border-border…) fits each tone:
+     site        white            site-mist   pale blue-gray
+     site-navy   deep navy        site-blue   electric blue poster
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:is(.site, .site-mist, .site-navy, .site-blue) {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+.site, .site-mist {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #0a1033;
+  --card: #ffffff;
+  --card-foreground: #0a1033;
+  --popover: #ffffff;
+  --popover-foreground: #0a1033;
+  --primary: #2a4bff;
+  --primary-300: #1430c4;
+  --primary-400: #2a4bff;
+  --primary-500: #2a4bff;
+  --primary-600: #1a37db;
+  --primary-700: #1430c4;
+  --secondary: #eef1fc;
+  --secondary-foreground: #0a1033;
+  --muted: #eef1fc;
+  --muted-foreground: #4f5a7d;
+  --accent: #eef1ff;
+  --accent-foreground: #0a1033;
+  --destructive-text: #c8102e;
+  --success: #0c8a4d;
+  --warning: #a35c00;
+  --surface: rgba(10, 16, 51, 0.03);
+  --surface-strong: rgba(10, 16, 51, 0.08);
+  --surface-elevated: #ffffff;
+  --border: #dce1f2;
+  --input: #c3cbe6;
+  --ring: #2a4bff;
+  --ring-rgb: 42, 75, 255;
+  --violet: #7a3cff;
+  --ember: #ff4326; /* the red of the logo's play mark: the second line in a chart, never a button */
+  --glass-bg: rgba(255, 255, 255, 0.82);
+}
+.site-mist { --background: #eff2fc; }
+
+.site-navy, body.on-site {
+  color-scheme: dark;
+  --background: #070b24;
+  --foreground: #ffffff;
+  --card: #0f1539;
+  --card-foreground: #ffffff;
+  --popover: #0f1539;
+  --popover-foreground: #ffffff;
+  --primary: #3f5eff;
+  --primary-300: #b9c5ff;
+  --primary-400: #93a6ff;
+  --primary-500: #3f5eff;
+  --primary-600: #2a4bff;
+  --primary-700: #2a4bff;
+  --secondary: #171f4c;
+  --secondary-foreground: #ffffff;
+  --muted: #171f4c;
+  --muted-foreground: #aab4d9;
+  --accent: #171f4c;
+  --accent-foreground: #ffffff;
+  --destructive-text: #ff8a80;
+  --success: #46d58c;
+  --warning: #ffc15e;
+  --surface: rgba(255, 255, 255, 0.04);
+  --surface-strong: rgba(255, 255, 255, 0.1);
+  --surface-elevated: #0f1539;
+  --border: #232c5e;
+  --input: #35407c;
+  --ring: #93a6ff;
+  --ring-rgb: 147, 166, 255;
+  --violet: #a67cff;
+  --ember: #ff6a4d;
+  --glass-bg: rgba(7, 11, 36, 0.78);
+}
+
+.site-blue {
+  color-scheme: dark;
+  --background: #2a4bff;
+  --foreground: #ffffff;
+  --card: #1d3be6;
+  --card-foreground: #ffffff;
+  --primary: #0a1033;
+  --primary-300: #ffffff;
+  --primary-400: #ffffff;
+  --primary-500: #0a1033;
+  --primary-600: #1b2560;
+  --muted-foreground: #dde3ff;
+  --border: #5d77ff;
+  --input: #8497ff;
+  --accent: #1d3be6;
+  --surface-strong: rgba(255, 255, 255, 0.16);
+  --ring: #ffffff;
+  --ring-rgb: 255, 255, 255;
+}
+
+/* ── Type: large, tight, confident. Body text stays in Geist. ── */
+:is(.site, .site-navy) :is(h1, h2, h3, .poster) { font-family: var(--font-bricolage, var(--font-geist-sans)), ui-sans-serif, system-ui, sans-serif; }
+.site .heading-page { font-size: clamp(2.5rem, 1.2rem + 4.6vw, 5rem); line-height: 1; font-weight: 700; letter-spacing: -0.045em; }
+.site .heading-section { font-size: clamp(2rem, 1.2rem + 3vw, 3.75rem); line-height: 1.02; font-weight: 700; letter-spacing: -0.04em; }
+.site .heading-card { font-size: 1.1875rem; line-height: 1.35; letter-spacing: -0.02em; }
+.site .heading-hero { font-size: clamp(2.75rem, 1rem + 7vw, 6.75rem); line-height: 0.95; font-weight: 700; letter-spacing: -0.055em; }
+.poster { font-weight: 800; letter-spacing: -0.05em; line-height: 0.95; }
+/* The fill hides the inner half of the stroke, where the shapes of a letter overlap. */
+.poster-outline { color: var(--background); -webkit-text-stroke: 3px var(--foreground); paint-order: stroke fill; }
+
+/* Other scripts are wider and taller than Latin. */
+html:not([lang^="en"]) .site .heading-hero { font-size: clamp(2.125rem, 1rem + 4.4vw, 4.5rem); line-height: 1.25; letter-spacing: normal; }
+html:not([lang^="en"]) .site .heading-page { font-size: clamp(2rem, 1rem + 3.2vw, 3.5rem); line-height: 1.3; letter-spacing: normal; }
+html:not([lang^="en"]) .site .heading-section { font-size: clamp(1.75rem, 1rem + 2vw, 2.75rem); line-height: 1.3; letter-spacing: normal; }
+html:not([lang^="en"]) .poster { letter-spacing: normal; line-height: 1.35; }
+
+/* ── Header: clear over a dark opening section, blurred once the page moves ── */
+.site-header { background: #070b24; border-bottom: 1px solid transparent; transition: background-color 250ms, border-color 250ms; }
+.site:has(.under-header) .site-header[data-top="true"] { background: transparent; }
+.site-header[data-top="false"] { background: rgba(7, 11, 36, 0.94); backdrop-filter: blur(18px) saturate(1.4); border-color: rgba(147, 166, 255, 0.16); }
+.under-header { margin-top: -4.5rem; padding-top: 4.5rem; }
+
+.page-hero { padding: calc(4.5rem + clamp(3.5rem, 8vw, 7rem)) 1rem clamp(3.5rem, 7vw, 6rem); text-align: center; }
+.page-hero + section { padding-top: 5rem; }
+
+/* ── Light behind the navy sections ── */
+.site-glow { position: relative; isolation: isolate; }
+.site-glow::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60rem 38rem at 78% 4%, rgba(63, 94, 255, 0.42), transparent 68%),
+    radial-gradient(44rem 32rem at 12% 62%, rgba(122, 60, 255, 0.3), transparent 70%);
+}
+/* Follows the pointer; the position is set in components/site/motion.tsx */
+.site-spotlight { background: radial-gradient(26rem 26rem at var(--mx, 50%) var(--my, 30%), rgba(147, 166, 255, 0.16), transparent 70%); }
+
+.site-dots { background-image: radial-gradient(var(--border) 1.2px, transparent 1.2px); background-size: 22px 22px; }
+
+/* A link that covers its whole card */
+.card-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+
+/* AOS moves things sideways; never let that widen the page. */
+.site main { overflow-x: clip; }
+.reduce-motion [data-aos] { opacity: 1 !important; transform: none !important; }
+
+@keyframes blink { 0%, 45% { opacity: 1; } 55%, 100% { opacity: 0.15; } }
+.typing-dot { animation: blink 1s ease-in-out infinite; }
+
+/* Printing the sample client report prints only the report. */
+@media print {
+  body.print-report > *:not([data-print-root]) { display: none !important; }
+  body.print-report [data-print-root] { position: static !important; transform: none !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; width: 100% !important; max-width: none !important; border: 0 !important; }
+  body.print-report [data-print-hide] { display: none !important; }
+}

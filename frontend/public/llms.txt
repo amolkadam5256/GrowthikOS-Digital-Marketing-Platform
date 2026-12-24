@@ -16,6 +16,12 @@ Every paid plan can be tried for 14 days, once per organization, without a card.
 
 - [Home](https://os.growthikmedia.com/): what the product does, and frequent questions
 - [Pricing](https://os.growthikmedia.com/pricing): plans, limits and what is still being built
+- [Products](https://os.growthikmedia.com/products): all 15 products and how far each one is
+- [Solutions](https://os.growthikmedia.com/solutions): 11 industries
+- [AI agents](https://os.growthikmedia.com/ai-agents): seven agents, still being built
+- [Integrations](https://os.growthikmedia.com/integrations): 18 connections and their state
+- [Book a demo](https://os.growthikmedia.com/book-demo): choose a day and a time
+- [Roadmap](https://os.growthikmedia.com/resources/roadmap): what works, what is being built, what is planned
 - [Contact](https://os.growthikmedia.com/contact): phone, WhatsApp, email and address
 - [Growthik Media](https://www.growthikmedia.com/): the agency behind the product
 

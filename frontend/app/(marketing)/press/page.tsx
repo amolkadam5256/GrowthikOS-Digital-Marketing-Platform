@@ -80,7 +80,7 @@ export default function PressPage() {
   return (
     <div className="bg-background">
       {/* Hero */}
-      <section className="container-enterprise py-20 text-center">
+      <section className="page-hero under-header site-navy site-glow">
         <Newspaper className="h-10 w-10 text-primary-400 mx-auto mb-4" />
         <h1 className="heading-page text-foreground">
           Press &amp; Media
@@ -130,7 +130,7 @@ export default function PressPage() {
         <h2 className="heading-section text-foreground mb-10">
           Brand assets
         </h2>
-        <div className="grid gap-4 md:grid-cols-2 max-w-2xl">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 max-w-2xl">
           {brandAssets.map((asset) => (
             <div
               key={asset.name}

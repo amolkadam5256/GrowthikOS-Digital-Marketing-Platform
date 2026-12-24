@@ -36,7 +36,7 @@ const partnerTypes = [
     description:
       "Resell GrowthikOS to your customers with margin protection and sales enablement tools.",
     benefits: [
-      "Up to 30% margin",
+      "A margin we agree on together",
       "Sales training & collateral",
       "Lead sharing program",
       "Joint sales calls",
@@ -67,7 +67,7 @@ export default function PartnersPage() {
   return (
     <div className="bg-background">
       {/* Hero */}
-      <section className="container-enterprise py-20 text-center">
+      <section className="page-hero under-header site-navy site-glow">
         <h1 className="heading-page text-foreground">
           Grow together.
           <br />
@@ -108,7 +108,7 @@ export default function PartnersPage() {
         <h2 className="heading-section text-foreground text-center mb-12">
           Partnership programs
         </h2>
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {partnerTypes.map((type) => (
             <div
               key={type.title}

@@ -1,167 +1,85 @@
-import { SHOW_UNCONFIRMED_CLAIMS } from "@/lib/claims";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Check, ArrowRight, Quote } from "lucide-react";
-import type { SolutionData } from "@/lib/solutions-data";
+import { JsonLd } from "@/components/shared/JsonLd";
+import { IndustryDrawing } from "@/components/site/visuals";
+import { Band, GhostCta, Head, PlayMark, PrimaryCta, Soon, TextLink } from "@/components/site/kit";
+import { Reveal } from "@/components/site/motion";
+import { PageHero } from "@/components/site/PageHero";
+import { ProductMockup } from "@/components/site/ProductMockup";
+import { SHOW_UNCONFIRMED_CLAIMS } from "@/lib/claims";
+import { products } from "@/lib/products-data";
+import { crumbGraph } from "@/lib/site";
+import { solutions, type SolutionData } from "@/lib/solutions-data";
+
+/** The short module names in lib/solutions-data.ts → the product they mean. */
+const findProduct = (module: string) =>
+  products.find((p) => p.name === module || p.name.startsWith(module) || p.slug === module.toLowerCase().replace(/ /g, "-"));
 
 export function SolutionPageTemplate({ solution }: { solution: SolutionData }) {
-  const Icon = solution.icon;
+  const seed = solutions.indexOf(solution);
+  const used = [...new Set(solution.solutions.flatMap((s) => s.modules).map(findProduct).filter((p) => p !== undefined))];
+  const main = used[0] ?? products[0];
 
   return (
-    <div className="bg-background">
-      {/* Hero */}
-      <section className="container-enterprise py-20">
-        <div className="max-w-3xl">
-          <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-sm font-bold text-primary-400 mb-6">
-            <Icon className="h-4 w-4" />
-            {solution.name}
-          </div>
-          <h1 className="heading-page text-foreground">
-            {solution.tagline}
-          </h1>
-          <p className="mt-4 text-base text-muted-foreground max-w-2xl leading-relaxed">
-            {solution.description}
-          </p>
-          <div className="mt-8 flex flex-wrap gap-4">
-            <Link href="/signup">
-              <Button className="bg-primary hover:bg-primary-600 text-white text-sm px-8 h-10">
-                Start Free Trial <ArrowRight className="ms-2 h-4 w-4" />
-              </Button>
-            </Link>
-            <Link href="/contact">
-              <Button
-                variant="outline"
-                className="border-border text-foreground text-sm h-10"
-              >
-                Book a Demo
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </section>
+    <>
+      <JsonLd data={crumbGraph([["Solutions", "/solutions"], [solution.name, `/solutions/${solution.slug}`]])} />
+      <PageHero
+        title={solution.tagline}
+        copy={solution.description}
+        label={<><solution.icon className="h-6 w-6 text-primary-400" aria-hidden="true" />{solution.name}</>}
+        actions={<><PrimaryCta href="/start-free-trial">Start free trial</PrimaryCta><GhostCta href="/book-demo">Book a demo</GhostCta></>}
+      >
+        <IndustryDrawing icon={solution.icon} seed={seed} className="mx-auto aspect-square w-full max-w-[32rem]" />
+      </PageHero>
 
-      {/* Stats */}
       {SHOW_UNCONFIRMED_CLAIMS && (
-      <section className="container-enterprise pb-16">
-        <div className="grid grid-cols-3 gap-6 max-w-3xl">
-          {solution.stats.map((stat) => (
-            <div
-              key={stat.label}
-              className="rounded-xl border border-border bg-card p-6 text-center"
-            >
-              <div className="text-xl font-bold text-primary-400">
-                {stat.value}
-              </div>
-              <div className="mt-1 text-sm text-foreground/60">{stat.label}</div>
-            </div>
-          ))}
-        </div>
-      </section>
+        <Band><div className="grid grid-cols-1 gap-6 sm:grid-cols-3">{solution.stats.map((stat) => <p key={stat.label}><span className="poster block text-5xl">{stat.value}</span>{stat.label}</p>)}</div></Band>
       )}
 
-      {/* Pain Points */}
-      <section className="container-enterprise pb-20">
-        <h2 className="heading-section text-foreground text-center mb-4">
-          Challenges you face
-        </h2>
-        <p className="text-center text-foreground/60 mb-12 max-w-2xl mx-auto">
-          We understand the unique challenges in the{" "}
-          {solution.name.toLowerCase()} sector.
-        </p>
-        <div className="grid gap-6 md:grid-cols-3 max-w-4xl mx-auto">
-          {solution.painPoints.map((point) => (
-            <div
-              key={point.title}
-              className="rounded-xl border border-destructive/20 bg-destructive/5 p-6"
-            >
-              <h3 className="font-bold text-foreground">{point.title}</h3>
-              <p className="mt-2 text-sm text-foreground/60">
-                {point.description}
-              </p>
-            </div>
+      <Band>
+        <Head title="Challenges you face" />
+        <ul className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          {solution.painPoints.map((point, i) => (
+            <li key={point.title}><Reveal delay={i * 80} className="h-full border-t-4 border-(--ember) pt-6"><h3 className="poster text-3xl leading-tight">{point.title}</h3><p className="mt-4 text-lg leading-8 text-muted-foreground">{point.description}</p></Reveal></li>
+          ))}
+        </ul>
+      </Band>
+
+      <Band tone="mist">
+        <Head title="How GrowthikOS helps" note={<span className="flex items-center gap-2.5 text-sm text-muted-foreground"><Soon />Most of these products are still being built.</span>} action={<TextLink href="/resources/roadmap">See the roadmap</TextLink>} />
+        <div className="border-t border-border">
+          {solution.solutions.map((item) => (
+            <Reveal key={item.title} className="grid grid-cols-1 gap-5 border-b border-border py-9 lg:grid-cols-[1.1fr_1.3fr_1fr] lg:items-baseline lg:gap-12">
+              <h3 className="flex items-baseline gap-4 text-2xl font-semibold"><PlayMark className="text-(--ember)" />{item.title}</h3>
+              <p className="text-lg leading-8 text-muted-foreground">{item.description}</p>
+              <ul className="flex flex-wrap gap-2">
+                {item.modules.map((module) => {
+                  const product = findProduct(module);
+                  const look = "inline-flex min-h-9 items-center rounded-full border border-input bg-card px-4 text-sm font-medium";
+                  return <li key={module}>{product ? <Link href={`/products/${product.slug}`} className={`${look} hover:border-primary hover:text-primary-400`}>{module}</Link> : <span className={look}>{module}</span>}</li>;
+                })}
+              </ul>
+            </Reveal>
           ))}
         </div>
-      </section>
+      </Band>
 
-      {/* Solutions */}
-      <section className="container-enterprise pb-20">
-        <h2 className="heading-section text-foreground text-center mb-4">
-          How GrowthikOS helps
-        </h2>
-        <p className="text-center text-foreground/60 mb-12 max-w-2xl mx-auto">
-          Integrated solutions that address every challenge.
-        </p>
-        <div className="grid gap-6 md:grid-cols-2">
-          {solution.solutions.map((sol) => (
-            <div
-              key={sol.title}
-              className="rounded-xl border border-border bg-card p-8"
-            >
-              <h3 className="text-lg font-bold text-foreground">{sol.title}</h3>
-              <div className="flex flex-wrap gap-1.5 mt-3">
-                {sol.modules.map((mod) => (
-                  <span
-                    key={mod}
-                    className="rounded-full bg-primary/10 px-3 py-0.5 text-xs font-bold text-primary-400"
-                  >
-                    {mod}
-                  </span>
-                ))}
-              </div>
-              <p className="mt-3 text-sm text-foreground/60">
-                {sol.description}
-              </p>
-            </div>
-          ))}
+      <Band tone="navy" glow>
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+          <Reveal fx="fade-right"><p className="text-lg font-semibold text-primary-400">{main.name}</p><h2 className="heading-section mt-4">{main.tagline}</h2><p className="mt-6 text-lg leading-8 text-muted-foreground">{main.description}</p><div className="mt-8"><TextLink href={`/products/${main.slug}`}>Learn more</TextLink></div></Reveal>
+          <Reveal fx="fade-left"><ProductMockup product={{ slug: main.slug, name: main.name, features: main.features }} /></Reveal>
         </div>
-      </section>
+      </Band>
 
-      {/* Testimonial */}
-      {SHOW_UNCONFIRMED_CLAIMS && (
-      <section className="container-enterprise pb-20">
-        <div className="max-w-3xl mx-auto rounded-xl border border-border bg-card p-8 md:p-12 text-center">
-          <Quote className="h-8 w-8 text-primary-400 mx-auto mb-6" />
-          <blockquote className="text-lg text-foreground leading-relaxed italic">
-            {solution.testimonial.quote}
-          </blockquote>
-          <div className="mt-6">
-            <div className="font-bold text-foreground">
-              {solution.testimonial.author}
-            </div>
-            <div className="text-sm text-foreground/50">
-              {solution.testimonial.role}
-            </div>
-          </div>
+      <Band>
+        <Head title="Other industries" action={<TextLink href="/solutions">See all solutions</TextLink>} />
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+          {[1, 2, 3].map((n) => {
+            const index = (seed + n) % solutions.length;
+            const other = solutions[index];
+            return <Link key={other.slug} href={`/solutions/${other.slug}`} className="group"><IndustryDrawing icon={other.icon} seed={index} className="aspect-[4/3] w-full" /><p className="mt-4 text-xl font-semibold group-hover:text-primary-400">{other.name}</p></Link>;
+          })}
         </div>
-      </section>
-      )}
-
-      {/* CTA */}
-      <section className="container-enterprise pb-20">
-        <div className="rounded-xl border border-primary/20 bg-primary/5 p-8 md:p-12 text-center">
-          <h2 className="heading-section text-foreground">
-            Ready to transform your {solution.name.toLowerCase()} marketing?
-          </h2>
-          <p className="mt-2 text-foreground/60 max-w-xl mx-auto">
-            Start with a 14-day free trial and set up your first campaign today.
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-4">
-            <Link href="/signup">
-              <Button className="bg-primary hover:bg-primary-600 text-white px-8">
-                Start Free Trial
-              </Button>
-            </Link>
-            <Link href="/contact">
-              <Button
-                variant="outline"
-                className="border-border text-foreground"
-              >
-                Talk to Sales
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </section>
-    </div>
+      </Band>
+    </>
   );
 }

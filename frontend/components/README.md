@@ -7,29 +7,12 @@ This directory contains all reusable UI components for the application.
 
 ```text
 components/
-  marketing/
-    home/
-      index.ts
-      MarketingHome.tsx
-      data.ts
-      ui.tsx
-      interactive/
-        FaqAccordion.tsx
-        GrowthReadout.tsx
-        ServiceExplorer.tsx
-      sections/
-        FaqSection.tsx
-        FinalCta.tsx
-        Footer.tsx
-        Hero.tsx
-        MarketInsights.tsx
-        SeoExpertise.tsx
-        ServicesSection.tsx
-        SiteNav.tsx
-        StorySection.tsx
-        TopBar.tsx
-        TrustBar.tsx
-        WhyChoose.tsx
+  site/        public website: sections, demos, movement (motion.tsx), building blocks (kit.tsx)
+  marketing/   header, footer, product and industry page templates, company section
+  auth/        sign-up form
+  dashboard/   screens behind the login
+  shared/      used by the website and the dashboard
+  ui/          buttons, inputs, dialogs
 ```
 
 **What belongs here:**
@@ -38,7 +21,7 @@ components/
 - Layout components (headers, footers, sidebars).
 - Domain-agnostic visual components.
 - Route-specific composed components when they are split into a clear feature
-  folder, such as `marketing/home`.
+  folder, such as `site`.
 
 **What should never be placed here:**
 
@@ -60,5 +43,3 @@ components/
 - Use the `ui/` subdirectory for base atomic components.
 - Add `"use client"` only to components that need state, effects, browser APIs,
   or event handlers.
-- Import page-level components from the folder entrypoint, for example:
-  `@/components/marketing/home`.

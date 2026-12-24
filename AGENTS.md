@@ -28,8 +28,12 @@ GrowthikOS is a marketing workspace sold by Growthik Media, meant for `os.growth
 
 ## Design
 
-- Dark only, brand red `#d90b1c`, Geist font, tokens from `frontend/app/globals.css`. No other colors or fonts.
-- Icons from Lucide only. Reuse `components/ui` and `components/shared` before writing something new.
+- Dashboard: dark only, brand red `#d90b1c`, Geist font, tokens from `frontend/app/globals.css`.
+- Public website and login: white, mist, navy and blue sections. Put `site`, `site-mist`, `site-navy` or `site-blue` (from `frontend/app/site.css`) on a section and every color inside follows. Headings use Bricolage Grotesque, text uses Geist. No other colors or fonts.
+- Website sections are built from `components/site`: `kit.tsx` (bands, headings, buttons), `motion.tsx` (all movement).
+- Movement on the website: AOS (`<Reveal>`) for appearing, GSAP (`useScene`, `<Drift>`) for scroll scenes, Framer Motion for answers to a click or a pointer. One element belongs to one of the three. Everything stands still with `prefers-reduced-motion`.
+- A demo on the website carries the "Sample data" or "Example" label.
+- Icons from Lucide; logos of other companies only from `simple-icons`, on the integrations. Reuse `components/ui` and `components/shared` before writing something new.
 - Every screen must work at 375, 768 and 1366 pixels wide, without sideways scrolling.
 - Illustrations: one style in the whole product, from the sources in the roadmap.
 

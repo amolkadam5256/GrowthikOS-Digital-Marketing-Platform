@@ -16,7 +16,7 @@ export function CompanySection() {
   return (
     <>
       <section className="container-enterprise pb-20">
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="rounded-xl border border-border bg-card p-6 sm:p-8">
             <Building2 className="h-6 w-6 text-primary-400" aria-hidden="true" />
             <h2 className="heading-section text-foreground mt-4">The company behind GrowthikOS</h2>
@@ -55,7 +55,7 @@ export function CompanySection() {
         <p className="mx-auto mt-4 max-w-2xl text-center text-muted-foreground">
           Need people as well as software? The agency can run the work for you.
         </p>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {company.services.map((service) => (
             <a key={service.href} href={service.href} target="_blank" rel="noopener noreferrer" className={cardClass}>
               <h3 className="font-bold text-foreground">{service.label}</h3>
@@ -67,7 +67,7 @@ export function CompanySection() {
 
       <section className="container-enterprise pb-20">
         <h2 className="heading-section text-foreground text-center">Client work</h2>
-        <div className="mx-auto mt-10 grid max-w-4xl gap-4 md:grid-cols-2">
+        <div className="mx-auto mt-10 grid grid-cols-1 max-w-4xl gap-4 md:grid-cols-2">
           {company.work.map((project) => (
             <a key={project.href} href={project.href} target="_blank" rel="noopener noreferrer" className={cardClass}>
               <h3 className="font-bold text-foreground">{project.client}</h3>

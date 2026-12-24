@@ -93,7 +93,7 @@ export function ContactPage() {
   return (
     <div className="bg-background">
       {/* Hero */}
-      <section className="container-enterprise py-20 text-center">
+      <section className="page-hero under-header site-navy site-glow">
         <h1 className="heading-page text-foreground">
           Get in touch
         </h1>
@@ -104,7 +104,7 @@ export function ContactPage() {
 
       {/* Contact Methods */}
       <section className="container-enterprise pb-16">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
           {contactMethods.map((method) => (
             <a
               key={method.title}
@@ -128,7 +128,7 @@ export function ContactPage() {
 
       {/* Contact Form */}
       <section className="container-enterprise pb-20">
-        <div className="grid gap-12 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-5">
           <div className="lg:col-span-3">
             <div className="rounded-xl border border-border bg-card p-8">
               {openedIn ? (
@@ -154,7 +154,7 @@ export function ContactPage() {
                   <h2 className="heading-section text-foreground mb-6">
                     Send us a message
                   </h2>
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div>
                       <label htmlFor="contact-name" className="text-sm font-medium text-foreground mb-1.5 block">
                         Full Name *
@@ -185,7 +185,7 @@ export function ContactPage() {
                       />
                     </div>
                   </div>
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div>
                       <label htmlFor="contact-company" className="text-sm font-medium text-foreground mb-1.5 block">
                         Company
@@ -252,7 +252,7 @@ export function ContactPage() {
                       placeholder="Tell us about your needs..."
                     />
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <Button type="submit" value="whatsapp" size="lg">
                       <MessageCircle aria-hidden="true" />
                       Send on WhatsApp

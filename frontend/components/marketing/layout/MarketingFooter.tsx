@@ -1,35 +1,15 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
-import { Button } from "@/components/ui/button";
+import { GhostCta, PrimaryCta } from "@/components/site/kit";
+import { Drift } from "@/components/site/motion";
 import { SocialLinks } from "@/components/marketing/SocialLinks";
 import { company } from "@/lib/company";
+import { products } from "@/lib/products-data";
+import { solutions } from "@/lib/solutions-data";
 import { Globe, Mail, MapPin, Phone } from "lucide-react";
 
-const productLinks = [
-  { label: "WhatsApp", href: "/products/whatsapp" },
-  { label: "Email Marketing", href: "/products/email" },
-  { label: "CRM", href: "/products/crm" },
-  { label: "SEO Platform", href: "/products/seo" },
-  { label: "Google Ads", href: "/products/google-ads" },
-  { label: "Meta Ads", href: "/products/meta-ads" },
-  { label: "Social Media", href: "/products/social-media" },
-  { label: "Analytics", href: "/products/analytics" },
-  { label: "AI Assistant", href: "/products/ai-assistant" },
-  { label: "Automation", href: "/products/automation" },
-  { label: "Website Builder", href: "/products/website-builder" },
-];
-
-const solutionLinks = [
-  { label: "Small Business", href: "/solutions/small-business" },
-  { label: "Agency", href: "/solutions/agency" },
-  { label: "E-commerce", href: "/solutions/ecommerce" },
-  { label: "Healthcare", href: "/solutions/healthcare" },
-  { label: "Education", href: "/solutions/education" },
-  { label: "Real Estate", href: "/solutions/real-estate" },
-  { label: "Manufacturing", href: "/solutions/manufacturing" },
-  { label: "Restaurant", href: "/solutions/restaurant" },
-  { label: "Enterprise", href: "/solutions/enterprise" },
-];
+const productLinks = products.map((p) => ({ label: p.name, href: `/products/${p.slug}` }));
+const solutionLinks = solutions.map((s) => ({ label: s.name, href: `/solutions/${s.slug}` }));
 
 const resourceLinks = [
   { label: "Blog", href: "/resources/blog" },
@@ -54,30 +34,27 @@ const companyLinks = [
 
 export function MarketingFooter() {
   return (
-    <footer className="border-t border-border bg-card text-foreground">
-      <div className="border-b border-border">
-        <div className="container-enterprise py-16 text-center sm:py-20">
-          <h2 className="heading-section text-foreground mx-auto max-w-3xl">
-            Ready to scale your marketing?
-          </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-muted-foreground">
-            Automate campaigns, track performance and grow revenue across every
-            channel from one connected workspace.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <Button asChild size="lg">
-              <Link href="/signup">Start free trial</Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link href="/contact">Book a demo</Link>
-            </Button>
+    <footer>
+      <section className="site-blue overflow-hidden">
+        <div className="container-enterprise py-20 sm:py-28">
+          <h2 className="poster max-w-[12ch] text-[clamp(2.75rem,8vw,7.5rem)]">Ready to scale your marketing?</h2>
+          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+            <p className="max-w-xl text-lg leading-8 text-muted-foreground">
+              Automate campaigns, track performance and grow revenue across every
+              channel from one connected workspace.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <PrimaryCta href="/start-free-trial">Start free trial</PrimaryCta>
+              <GhostCta href="/book-demo">Book a demo</GhostCta>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
+      <div className="site-navy overflow-hidden">
       <div className="container-enterprise py-16">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.35fr_1fr_1fr_1fr_1fr]">
-          <div className="col-span-2 lg:col-span-1">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
+          <div className="col-span-2 md:col-span-4 lg:col-span-1">
             <Link href="/" className="inline-block">
               <Logo />
             </Link>
@@ -115,7 +92,7 @@ export function MarketingFooter() {
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold text-foreground">
+            <h3 className="font-sans! text-sm font-semibold tracking-normal text-foreground">
               Products
             </h3>
             <ul className="mt-4 space-y-2.5">
@@ -130,7 +107,7 @@ export function MarketingFooter() {
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold text-foreground">
+            <h3 className="font-sans! text-sm font-semibold tracking-normal text-foreground">
               Solutions
             </h3>
             <ul className="mt-4 space-y-2.5">
@@ -145,7 +122,7 @@ export function MarketingFooter() {
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold text-foreground">
+            <h3 className="font-sans! text-sm font-semibold tracking-normal text-foreground">
               Resources
             </h3>
             <ul className="mt-4 space-y-2.5">
@@ -160,7 +137,7 @@ export function MarketingFooter() {
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold text-foreground">
+            <h3 className="font-sans! text-sm font-semibold tracking-normal text-foreground">
               Company
             </h3>
             <ul className="mt-4 space-y-2.5">
@@ -176,23 +153,27 @@ export function MarketingFooter() {
         </div>
       </div>
 
+      <div aria-hidden="true" translate="no" className="pointer-events-none -mb-[2vw] overflow-hidden text-center leading-none">
+        <Drift axis="x" by={40}><span className="poster whitespace-nowrap text-[16.5vw] text-white/5">GrowthikOS</span></Drift>
+      </div>
       <div className="border-t border-border">
         <div className="container-enterprise flex flex-wrap items-center justify-between gap-4 py-6">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             &copy; {new Date().getFullYear()} Growthik Media. All rights reserved.
           </p>
           <div className="flex items-center gap-4">
-            <Link href="/privacy" className="text-xs text-muted-foreground transition hover:text-foreground">
+            <Link href="/privacy" className="text-sm text-muted-foreground transition hover:text-foreground">
               Privacy
             </Link>
-            <Link href="/terms" className="text-xs text-muted-foreground transition hover:text-foreground">
+            <Link href="/terms" className="text-sm text-muted-foreground transition hover:text-foreground">
               Terms
             </Link>
-            <Link href="/resources/api-docs" className="text-xs text-muted-foreground transition hover:text-foreground">
+            <Link href="/resources/api-docs" className="text-sm text-muted-foreground transition hover:text-foreground">
               API
             </Link>
           </div>
         </div>
+      </div>
       </div>
     </footer>
   );

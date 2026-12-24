@@ -9,14 +9,14 @@ export const metadata: Metadata = {
 
 export default function BlogPage() {
   return (
-    <div className="container-enterprise bg-background py-20">
-      <div className="mb-10 text-center">
+    <div>
+      <section className="page-hero under-header site-navy site-glow">
         <h1 className="heading-page text-foreground">Marketing blog</h1>
         <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
           Practical guides on SEO, ads, email and WhatsApp marketing. These are the articles we are writing now.
         </p>
-      </div>
-      <BlogList />
+      </section>
+      <div className="container-enterprise py-16"><BlogList /></div>
     </div>
   );
 }

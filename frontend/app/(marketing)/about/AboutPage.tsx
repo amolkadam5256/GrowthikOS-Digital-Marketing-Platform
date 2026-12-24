@@ -91,7 +91,7 @@ export function AboutPage() {
   return (
     <div className="bg-background">
       {/* Hero */}
-      <section className="container-enterprise py-20 text-center">
+      <section className="page-hero under-header site-navy site-glow">
         <h1 className="heading-page text-foreground">
           Marketing made simple.
           <br />
@@ -125,7 +125,7 @@ export function AboutPage() {
 
       {/* Mission */}
       <section className="container-enterprise pb-20">
-        <div className="grid gap-12 lg:grid-cols-2 items-center">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 items-center">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-sm font-bold text-primary-400 mb-6">
               <Target className="h-4 w-4" />
@@ -193,7 +193,7 @@ export function AboutPage() {
         <h2 className="heading-section text-foreground text-center mb-12">
           Our values
         </h2>
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
           {values.map((value) => (
             <div
               key={value.title}

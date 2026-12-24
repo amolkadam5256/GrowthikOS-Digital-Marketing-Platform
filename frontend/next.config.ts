@@ -38,6 +38,15 @@ const nextConfig: NextConfig = {
     ];
   },
 
+  // Short addresses, and addresses that changed when the website was rebuilt
+  async redirects() {
+    return [
+      ["/products/whatsapp", "/products/whatsapp-automation"],
+      ["/products/email", "/products/email-marketing"],
+      ...["blog", "documentation", "tutorials", "help-center", "academy", "api-docs", "roadmap", "release-notes", "community"].map((page) => [`/${page}`, `/resources/${page}`]),
+    ].map(([source, destination]) => ({ source, destination, permanent: true }));
+  },
+
   // Image optimization: add trusted remote domains here as needed
   images: {
     remotePatterns: [],

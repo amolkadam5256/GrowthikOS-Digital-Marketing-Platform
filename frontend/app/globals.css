@@ -2,6 +2,7 @@
 @import "ag-grid-community/styles/ag-grid.css";
 @import "ag-grid-community/styles/ag-theme-quartz.css";
 @import "@xyflow/react/dist/style.css";
+@import "./site.css";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    GROWTHIKOS DESIGN System — Token Architecture
@@ -34,11 +35,11 @@
   --color-primary-50: #fff1f1;
   --color-primary-100: #ffdfe1;
   --color-primary-200: #ffc2c6;
-  --color-primary-300: #ff949b;
-  --color-primary-400: #ff5562;
-  --color-primary-500: #d90b1c;
-  --color-primary-600: #b90918;
-  --color-primary-700: #9f0a16;
+  --color-primary-300: var(--primary-300);
+  --color-primary-400: var(--primary-400);
+  --color-primary-500: var(--primary-500);
+  --color-primary-600: var(--primary-600);
+  --color-primary-700: var(--primary-700);
   --color-primary-800: #7c0814;
   --color-primary-900: #5b0610;
 
@@ -146,6 +147,11 @@
   --popover-foreground: #ffffff;
   --primary: #d90b1c;
   --primary-foreground: #ffffff;
+  --primary-300: #ff949b;
+  --primary-400: #ff5562;
+  --primary-500: #d90b1c;
+  --primary-600: #b90918;
+  --primary-700: #9f0a16;
   --secondary: #171717;
   --secondary-foreground: #ffffff;
   --muted: #171717;

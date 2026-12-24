@@ -5,7 +5,7 @@ import { GraduationCap, Award, Clock, CheckCircle } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Academy",
-  description: "Structured learning paths with certifications for GrowthikOS.",
+  description: "Structured learning paths for GrowthikOS.",
 };
 
 const paths = [
@@ -62,18 +62,17 @@ const paths = [
 export default function AcademyPage() {
   return (
     <div className="bg-background">
-      <section className="container-enterprise py-20 text-center">
+      <section className="page-hero under-header site-navy site-glow">
         <GraduationCap className="h-10 w-10 text-primary-400 mx-auto mb-4" />
         <h1 className="heading-page text-foreground">
           GrowthikOS Academy
         </h1>
         <p className="mt-4 text-lg text-foreground/60 max-w-2xl mx-auto">
-          Structured learning paths from beginner to advanced. Earn
-          certifications and level up your marketing skills.
+          Structured learning paths from beginner to advanced. The courses are not open yet.
         </p>
       </section>
       <section className="container-enterprise pb-20">
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto">
           {paths.map((p) => (
             <div
               key={p.title}

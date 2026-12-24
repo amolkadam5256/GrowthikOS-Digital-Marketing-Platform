@@ -69,3 +69,12 @@ export function faqGraph(items: { question: string; answer: string }[]) {
     })),
   };
 }
+
+/** Where a page sits in the site. */
+export function crumbGraph(steps: [name: string, path: string][]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [["Home", "/"], ...steps].map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${siteUrl}${path}` })),
+  };
+}

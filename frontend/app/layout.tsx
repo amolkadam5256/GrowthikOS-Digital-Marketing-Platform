@@ -34,7 +34,9 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     siteName: "GrowthikOS",
+    images: ["/og-image.png"],
   },
+  twitter: { card: "summary_large_image" },
   robots: {
     index: process.env.NEXT_PUBLIC_ENVIRONMENT !== "development",
     follow: process.env.NEXT_PUBLIC_ENVIRONMENT !== "development",

@@ -85,7 +85,7 @@ const docs = [
 export default function DocumentationPage() {
   return (
     <div className="bg-background">
-      <section className="container-enterprise py-20 text-center">
+      <section className="page-hero under-header site-navy site-glow">
         <BookOpen className="h-10 w-10 text-primary-400 mx-auto mb-4" />
         <h1 className="heading-page text-foreground">
           Documentation
@@ -96,7 +96,7 @@ export default function DocumentationPage() {
         </p>
       </section>
       <section className="container-enterprise pb-20">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto">
           {docs.map((doc) => (
             <div
               key={doc.title}

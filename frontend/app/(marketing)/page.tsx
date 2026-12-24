@@ -1,4 +1,4 @@
-import { MarketingHome } from "@/components/marketing/home";
+import { Home } from "@/components/site/Home";
 import { defaultLocale } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
 import { buildLocalizedMetadata } from "@/i18n/seo";
@@ -15,5 +15,5 @@ export async function generateMetadata() {
 }
 
 export default async function MarketingHomePage() {
-  return <MarketingHome />;
+  return <Home />;
 }

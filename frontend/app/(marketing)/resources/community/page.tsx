@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function CommunityPage() {
   return (
     <div className="bg-background">
-      <section className="container-enterprise py-20 text-center">
+      <section className="page-hero under-header site-navy site-glow">
         <Users className="h-10 w-10 text-primary-400 mx-auto mb-4" />
         <h1 className="heading-page text-foreground">
           Community
@@ -26,7 +26,7 @@ export default function CommunityPage() {
         </Button>
       </section>
       <section className="container-enterprise pb-20">
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 max-w-5xl mx-auto">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4 max-w-5xl mx-auto">
           <div className="rounded-xl border border-border bg-card p-6 text-center">
             <MessageSquare className="h-6 w-6 text-primary-400 mx-auto mb-3" />
             <h3 className="font-bold text-foreground text-sm">Forum</h3>

@@ -7,82 +7,48 @@ export const metadata: Metadata = {
 };
 
 const endpoints = [
-  {
-    method: "POST",
-    path: "/api/v1/auth/login",
-    description: "Authenticate and receive access/refresh tokens.",
-  },
-  {
-    method: "GET",
-    path: "/api/v1/org",
-    description: "Get current organization details and usage stats.",
-  },
-  {
-    method: "GET",
-    path: "/api/v1/whatsapp/messages",
-    description: "List WhatsApp messages with pagination and filters.",
-  },
-  {
-    method: "POST",
-    path: "/api/v1/whatsapp/broadcasts",
-    description: "Create and send a WhatsApp broadcast campaign.",
-  },
-  {
-    method: "GET",
-    path: "/api/v1/email/campaigns",
-    description: "List email campaigns with status and metrics.",
-  },
-  {
-    method: "POST",
-    path: "/api/v1/crm/contacts",
-    description: "Create a new contact in the CRM.",
-  },
-  {
-    method: "GET",
-    path: "/api/v1/crm/deals",
-    description: "List deals with pipeline and stage filters.",
-  },
-  {
-    method: "POST",
-    path: "/api/v1/automation/workflows",
-    description: "Create an automation workflow.",
-  },
+  { method: "POST", path: "/api/v1/auth/login", description: "Sign in. The login is kept in secure cookies." },
+  { method: "GET", path: "/api/v1/organizations/{org_id}", description: "Get the details of an organization." },
+  { method: "GET", path: "/api/v1/whatsapp/contacts", description: "List WhatsApp contacts." },
+  { method: "POST", path: "/api/v1/whatsapp/broadcasts", description: "Save a WhatsApp broadcast. Sending is not available yet." },
+  { method: "GET", path: "/api/v1/email/campaigns", description: "List email campaigns." },
+  { method: "POST", path: "/api/v1/email/contacts", description: "Add an email contact." },
+  { method: "GET", path: "/api/v1/analytics/overview", description: "Get the numbers on the analytics screen." },
 ];
 
 export default function ApiDocsPage() {
   return (
     <div className="bg-background">
-      <section className="container-enterprise py-20 text-center">
+      <section className="page-hero under-header site-navy site-glow">
         <Code className="h-10 w-10 text-primary-400 mx-auto mb-4" />
         <h1 className="heading-page text-foreground">
           API Documentation
         </h1>
         <p className="mt-4 text-lg text-foreground/60 max-w-2xl mx-auto">
-          Integrate with GrowthikOS using our REST API. Build custom workflows
-          and connect your existing tools.
+          GrowthikOS runs on its own REST API. API keys for outside developers are planned and not open yet.
         </p>
       </section>
       <section className="container-enterprise pb-8">
-        <div className="grid gap-4 md:grid-cols-3 max-w-4xl mx-auto">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3 max-w-4xl mx-auto">
           <div className="rounded-xl border border-border bg-card p-6 text-center">
             <Key className="h-6 w-6 text-primary-400 mx-auto mb-2" />
             <h3 className="font-bold text-foreground text-sm">Authentication</h3>
             <p className="mt-1 text-xs text-foreground/60">
-              OAuth2 + JWT tokens
+              Secure cookies today, API keys later
             </p>
           </div>
           <div className="rounded-xl border border-border bg-card p-6 text-center">
             <Webhook className="h-6 w-6 text-primary-400 mx-auto mb-2" />
             <h3 className="font-bold text-foreground text-sm">Webhooks</h3>
             <p className="mt-1 text-xs text-foreground/60">
-              Real-time event notifications
+              Planned
             </p>
           </div>
           <div className="rounded-xl border border-border bg-card p-6 text-center">
             <Zap className="h-6 w-6 text-primary-400 mx-auto mb-2" />
             <h3 className="font-bold text-foreground text-sm">Rate Limits</h3>
             <p className="mt-1 text-xs text-foreground/60">
-              1,000 req/min (Starter+)
+              Each address has a limit per minute
             </p>
           </div>
         </div>

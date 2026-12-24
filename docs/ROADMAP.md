@@ -1,6 +1,6 @@
 # GrowthikOS: what works, what is missing, what comes next
 
-Last checked: 24 December 2026.
+Last checked: 25 December 2026.
 
 ## Works, with tests
 
@@ -11,6 +11,7 @@ Last checked: 24 December 2026.
 - Growthik admin: customers, organizations, suspend and restore, sub-admins with chosen rights, activity log.
 - Plans, a 14-day trial once per organization and per person, invoices, coupons.
 - Profile and company details, with 100 credits when complete.
+- Public website: 15 products, 11 industries, AI agents, integrations, pricing, demo request and trial sign-up, in 12 languages. The demos on it use sample data. The demo form opens WhatsApp or an email with the request filled in; nothing is stored on our side.
 - Contacts, campaigns and templates for WhatsApp and email are stored. Nothing is sent yet.
 
 ## Built, but needs keys and a real test
@@ -32,6 +33,8 @@ Last checked: 24 December 2026.
 7. **CMS and LMS.** Large products of their own. Start only when customers ask.
 8. **Codes by SMS, two-step login.**
 9. **iOS and Android apps.**
+
+The website shows the state of every connection from `frontend/lib/integrations.ts` and of every product from `status` in `frontend/lib/products-data.ts`. Change them in the same commit that makes the thing work.
 
 Screens that still show sample data are listed in `frontend/components/dashboard/SampleDataNotice.tsx`.
 
@@ -77,7 +80,7 @@ Do not use unofficial servers: they would see customers' ad accounts.
 | Pixabay | Read its license for each picture | Photos |
 | Pinterest | Ideas only. The pictures belong to others | Style |
 
-Rule: unDraw only, in brand red and gray, saved as SVG in `frontend/public/illustrations`. First places: empty screens, login, 404, the setup guide. None have been added yet.
+Rule: unDraw only, in the colors of the screen it is on, saved as SVG in `frontend/public/illustrations`. First places: empty screens, login, 404, the setup guide. None have been added yet.
 
 ## Mobile apps
 

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { MarketingHome } from "@/components/marketing/home";
+import { Home } from "@/components/site/Home";
 import { defaultLocale, isLocale, translatedLocales, type Locale } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
 import { buildLocalizedMetadata } from "@/i18n/seo";
@@ -52,7 +52,7 @@ export default async function LocalizedHomePage({
   const messages = await getMessages(locale);
 
   return (
-    <MarketingHome
+    <Home
       hero={{
         title: messages.home.hero_title,
         description: messages.home.hero_description,

@@ -22,28 +22,31 @@ export type ProductData = {
   tagline: string;
   description: string;
   icon: LucideIcon;
-  accent: string;
-  heroGradient: string;
+  /** Partly ready: some screens work. Coming soon: only a preview with sample data. */
+  status: "Partly ready" | "Coming soon" | "Ready";
   features: {
     title: string;
     description: string;
     bullets: string[];
   }[];
   benefits: { title: string; description: string }[];
+  /** Four steps of a typical job, shown as a small demo. */
+  flow: string[];
+  /** Names from lib/integrations.ts. */
+  connects: string[];
   startingPrice: string;
   cta: string;
 };
 
 export const products: ProductData[] = [
   {
-    slug: "whatsapp",
+    slug: "whatsapp-automation",
     name: "WhatsApp Automation",
     tagline: "Turn conversations into conversions",
     description:
       "Send broadcasts, automate chats, manage inbox, and build chatbot flows — all powered by the official WhatsApp Business API.",
     icon: MessageCircle,
-    accent: "red",
-    heroGradient: "from-primary-500/10 to-primary-700/10",
+    status: "Partly ready",
     features: [
       {
         title: "Unified Inbox",
@@ -92,14 +95,12 @@ export const products: ProductData[] = [
     ],
     benefits: [
       {
-        title: "3x Higher Open Rates",
-        description:
-          "WhatsApp messages have 98% open rates compared to email, ensuring your message reaches customers.",
+        title: "Where customers already are",
+        description: "Most of your customers open WhatsApp every day, so a reply there reaches them faster than an email.",
       },
       {
-        title: "Official API",
-        description:
-          "Built on the official WhatsApp Business Cloud API — no risk of number bans or account suspensions.",
+        title: "The official route",
+        description: "Planned on Meta's own WhatsApp Business Cloud API, not on unofficial tools that put your number at risk.",
       },
       {
         title: "Real-time Engagement",
@@ -107,18 +108,19 @@ export const products: ProductData[] = [
           "Engage customers in real-time conversations with instant two-way messaging.",
       },
     ],
+    flow: ["A customer sends a message", "The chatbot answers common questions", "A person takes over when needed", "The chat is saved on the contact"],
+    connects: ["Meta", "Shopify", "WooCommerce", "Slack"],
     startingPrice: "₹1,999/mo",
     cta: "Start Free Trial",
   },
   {
-    slug: "email",
+    slug: "email-marketing",
     name: "Email Marketing",
     tagline: "Deliver messages that drive revenue",
     description:
       "Create beautiful campaigns, automate drip sequences, and maximize deliverability with built-in SPF/DKIM/DMARC management.",
     icon: Mail,
-    accent: "red",
-    heroGradient: "from-primary-500/10 to-primary-700/10",
+    status: "Partly ready",
     features: [
       {
         title: "Campaign Builder",
@@ -167,9 +169,8 @@ export const products: ProductData[] = [
     ],
     benefits: [
       {
-        title: "99% Deliverability",
-        description:
-          "Advanced deliverability tools ensure your emails land in the inbox, not the spam folder.",
+        title: "Built for the inbox",
+        description: "SPF, DKIM and DMARC checks and bounce handling help your emails stay out of the spam folder.",
       },
       {
         title: "Visual Automation",
@@ -182,6 +183,8 @@ export const products: ProductData[] = [
           "Track exactly how much revenue each email campaign generates for your business.",
       },
     ],
+    flow: ["Choose who gets the email", "Write it or start from a template", "Send it at the right time", "See opens, clicks and replies"],
+    connects: ["Shopify", "WooCommerce", "WordPress", "HubSpot"],
     startingPrice: "₹1,999/mo",
     cta: "Start Free Trial",
   },
@@ -192,8 +195,7 @@ export const products: ProductData[] = [
     description:
       "Track leads, close deals, manage contacts, and forecast revenue with a CRM built for growing businesses.",
     icon: Users,
-    accent: "red",
-    heroGradient: "from-primary-600/10 to-primary-800/10",
+    status: "Coming soon",
     features: [
       {
         title: "Pipeline Management",
@@ -257,6 +259,8 @@ export const products: ProductData[] = [
           "Connects with WhatsApp, Email, and all your marketing channels for seamless data flow.",
       },
     ],
+    flow: ["A lead comes in from a form or chat", "It gets an owner and a next step", "The deal moves through your stages", "You see what will close this month"],
+    connects: ["Meta", "LinkedIn", "HubSpot", "Slack"],
     startingPrice: "₹4,999/mo",
     cta: "Start Free Trial",
   },
@@ -267,8 +271,7 @@ export const products: ProductData[] = [
     description:
       "Track keyword rankings, audit your site, analyze backlinks, and spy on competitors — all in one SEO suite.",
     icon: Search,
-    accent: "red",
-    heroGradient: "from-primary-500/10 to-primary-700/10",
+    status: "Coming soon",
     features: [
       {
         title: "Keyword Tracking",
@@ -332,6 +335,8 @@ export const products: ProductData[] = [
           "Know exactly what your competitors are doing and find opportunities they have missed.",
       },
     ],
+    flow: ["Scan the website for problems", "Pick keywords worth ranking for", "Fix pages in order of effect", "Follow your positions every week"],
+    connects: ["Google", "WordPress", "OpenAI", "Claude"],
     startingPrice: "₹4,999/mo",
     cta: "Start Free Trial",
   },
@@ -342,8 +347,7 @@ export const products: ProductData[] = [
     description:
       "Manage Google Ads campaigns, optimize keywords, track conversions, and improve your quality score from one dashboard.",
     icon: Megaphone,
-    accent: "red",
-    heroGradient: "from-primary-600/10 to-primary-800/10",
+    status: "Coming soon",
     features: [
       {
         title: "Campaign Management",
@@ -402,11 +406,12 @@ export const products: ProductData[] = [
           "See Google Ads performance alongside your other marketing channels in one dashboard.",
       },
       {
-        title: "Smart Bidding",
-        description:
-          "Leverage automated bidding strategies to maximize conversions within your budget.",
+        title: "Bidding in view",
+        description: "See which bidding strategy each campaign uses and what it brings.",
       },
     ],
+    flow: ["Connect your ad account", "See spend, clicks and leads together", "Pause what costs too much", "Move budget to what brings leads"],
+    connects: ["Google", "Slack", "Zapier"],
     startingPrice: "₹4,999/mo",
     cta: "Start Free Trial",
   },
@@ -417,8 +422,7 @@ export const products: ProductData[] = [
     description:
       "Create and manage Meta ad campaigns, build audiences, track pixel events, and optimize for conversions.",
     icon: Share2,
-    accent: "red",
-    heroGradient: "from-primary-500/10 to-primary-700/10",
+    status: "Coming soon",
     features: [
       {
         title: "Campaign Builder",
@@ -482,6 +486,8 @@ export const products: ProductData[] = [
           "Understand who your best customers are and find more people like them.",
       },
     ],
+    flow: ["Choose an audience", "Test two or three ads", "Follow every lead to the sale", "Put more money behind the winner"],
+    connects: ["Meta", "Shopify", "WooCommerce"],
     startingPrice: "₹4,999/mo",
     cta: "Start Free Trial",
   },
@@ -492,8 +498,7 @@ export const products: ProductData[] = [
     description:
       "Manage all your social media accounts from one place. Schedule posts, track engagement, and grow your following.",
     icon: Share2,
-    accent: "red",
-    heroGradient: "from-primary-600/10 to-primary-800/10",
+    status: "Coming soon",
     features: [
       {
         title: "Multi-Account Management",
@@ -542,9 +547,8 @@ export const products: ProductData[] = [
     ],
     benefits: [
       {
-        title: "Save 5+ Hours/Week",
-        description:
-          "Schedule a week of content in one sitting instead of logging into each platform daily.",
+        title: "A week in one sitting",
+        description: "Schedule a week of content at once instead of logging in to every platform each day.",
       },
       {
         title: "AI Captions",
@@ -557,6 +561,8 @@ export const products: ProductData[] = [
           "Compare performance across all social platforms in a single analytics dashboard.",
       },
     ],
+    flow: ["Plan the month in one calendar", "Write one post for every channel", "Get it approved by the team", "Publish it and compare the results"],
+    connects: ["Meta", "LinkedIn", "OpenAI", "Gemini"],
     startingPrice: "₹1,999/mo",
     cta: "Start Free Trial",
   },
@@ -567,8 +573,7 @@ export const products: ProductData[] = [
     description:
       "Unified analytics across all your marketing channels. Track revenue, attribution, funnels, and user behavior.",
     icon: PieChart,
-    accent: "red",
-    heroGradient: "from-primary-500/10 to-primary-700/10",
+    status: "Coming soon",
     features: [
       {
         title: "Unified Dashboard",
@@ -619,7 +624,7 @@ export const products: ProductData[] = [
       {
         title: "Single Source of Truth",
         description:
-          "Eliminate data silos and get one accurate view of your marketing performance.",
+          "Get one view of your marketing performance.",
       },
       {
         title: "Revenue Attribution",
@@ -632,6 +637,8 @@ export const products: ProductData[] = [
           "AI-generated recommendations highlight what is working and what needs attention.",
       },
     ],
+    flow: ["Connect your channels", "Compare them on one screen", "Find where people drop off", "Share the report with your team"],
+    connects: ["Google", "Meta", "Shopify", "Stripe"],
     startingPrice: "₹4,999/mo",
     cta: "Start Free Trial",
   },
@@ -642,8 +649,7 @@ export const products: ProductData[] = [
     description:
       "Generate content, optimize campaigns, write ad copy, and get smart suggestions powered by artificial intelligence.",
     icon: Bot,
-    accent: "red",
-    heroGradient: "from-primary-600/10 to-primary-800/10",
+    status: "Coming soon",
     features: [
       {
         title: "Content Generation",
@@ -692,21 +698,20 @@ export const products: ProductData[] = [
     ],
     benefits: [
       {
-        title: "10x Content Speed",
-        description:
-          "Generate weeks of content in minutes, then refine and personalize for your brand.",
+        title: "No more blank page",
+        description: "Start from a draft in seconds, then make it sound like your brand.",
       },
       {
-        title: "Better Performance",
-        description:
-          "AI-optimized campaigns consistently outperform manually created content.",
+        title: "Advice from your own numbers",
+        description: "Suggestions come from your campaigns and pages, not from general tips.",
       },
       {
-        title: "Always Learning",
-        description:
-          "The AI learns from your data to provide increasingly accurate and relevant suggestions.",
+        title: "You stay in charge",
+        description: "Nothing is published or changed until you approve it.",
       },
     ],
+    flow: ["Ask in plain words", "Get a draft or an answer", "Change what you like", "Approve it before it goes out"],
+    connects: ["OpenAI", "Claude", "Gemini"],
     startingPrice: "₹4,999/mo",
     cta: "Start Free Trial",
   },
@@ -717,8 +722,7 @@ export const products: ProductData[] = [
     description:
       "Build visual workflows that connect your marketing channels. Trigger actions across WhatsApp, Email, CRM, and more.",
     icon: Workflow,
-    accent: "red",
-    heroGradient: "from-primary-500/10 to-primary-700/10",
+    status: "Coming soon",
     features: [
       {
         title: "Visual Workflow Builder",
@@ -762,9 +766,8 @@ export const products: ProductData[] = [
     ],
     benefits: [
       {
-        title: "Save 20+ Hours/Week",
-        description:
-          "Automate repetitive marketing tasks and let workflows run on autopilot 24/7.",
+        title: "Routine work runs itself",
+        description: "Follow-ups, reminders and reports go out without anyone having to remember them.",
       },
       {
         title: "Cross-Channel Power",
@@ -772,11 +775,12 @@ export const products: ProductData[] = [
           "Connect all your marketing channels in a single workflow for truly integrated campaigns.",
       },
       {
-        title: "Scale Without Hiring",
-        description:
-          "Handle 10x the marketing volume without needing 10x the team.",
+        title: "Room to grow",
+        description: "Handle more leads and campaigns with the same team.",
       },
     ],
+    flow: ["Choose what starts the workflow", "Add the steps that follow", "Set the conditions", "Switch it on and watch each run"],
+    connects: ["Zapier", "Make", "n8n", "Slack"],
     startingPrice: "₹9,999/mo",
     cta: "Start Free Trial",
   },
@@ -787,8 +791,7 @@ export const products: ProductData[] = [
     description:
       "Drag-and-drop website builder with SEO tools, CMS, media library, and one-click publishing.",
     icon: Globe,
-    accent: "red",
-    heroGradient: "from-primary-600/10 to-primary-800/10",
+    status: "Coming soon",
     features: [
       {
         title: "Page Builder",
@@ -852,6 +855,8 @@ export const products: ProductData[] = [
           "Embed forms, connect to CRM, and trigger automations directly from your website.",
       },
     ],
+    flow: ["Start from a template", "Drag in text, pictures and forms", "Check the page title and description", "Publish it on your own domain"],
+    connects: ["WordPress", "Google", "Shopify", "Razorpay"],
     startingPrice: "₹9,999/mo",
     cta: "Start Free Trial",
   },
@@ -862,8 +867,7 @@ export const products: ProductData[] = [
     description:
       "Project management with tasks, milestones, team assignments, and progress tracking for marketing teams.",
     icon: ClipboardList,
-    accent: "red",
-    heroGradient: "from-primary-500/10 to-primary-700/10",
+    status: "Coming soon",
     features: [
       {
         title: "Task Management",
@@ -927,6 +931,8 @@ export const products: ProductData[] = [
           "Smart reminders and progress tracking ensure every project ships on time.",
       },
     ],
+    flow: ["Create a project for a campaign", "Split it into tasks with owners", "Follow progress on the board", "Close it with a short review"],
+    connects: ["Slack", "Discord", "Google"],
     startingPrice: "₹1,999/mo",
     cta: "Start Free Trial",
   },
@@ -937,8 +943,7 @@ export const products: ProductData[] = [
     description:
       "Shared team calendar for campaigns, meetings, content schedules, and deadlines with drag-and-drop planning.",
     icon: Calendar,
-    accent: "red",
-    heroGradient: "from-primary-600/10 to-primary-800/10",
+    status: "Coming soon",
     features: [
       {
         title: "Shared Calendar",
@@ -1002,6 +1007,8 @@ export const products: ProductData[] = [
           "Coordinate multi-channel campaigns with visual timeline planning.",
       },
     ],
+    flow: ["Put campaigns and meetings in one view", "Drag them to a better date", "Everyone sees the change", "Get a reminder before the deadline"],
+    connects: ["Google", "Microsoft", "Slack"],
     startingPrice: "₹1,999/mo",
     cta: "Start Free Trial",
   },
@@ -1012,8 +1019,7 @@ export const products: ProductData[] = [
     description:
       "Create professional invoices, track payments, manage recurring billing, and monitor revenue — all in one place.",
     icon: CreditCard,
-    accent: "red",
-    heroGradient: "from-primary-500/10 to-primary-700/10",
+    status: "Coming soon",
     features: [
       {
         title: "Invoice Creation",
@@ -1077,6 +1083,8 @@ export const products: ProductData[] = [
           "See exactly how much you have earned, what is pending, and who owes you.",
       },
     ],
+    flow: ["Create an invoice with your logo", "Send it to the client", "Get a reminder when it is late", "See what is paid and what is open"],
+    connects: ["Razorpay", "Stripe", "WooCommerce"],
     startingPrice: "₹1,999/mo",
     cta: "Start Free Trial",
   },
@@ -1087,8 +1095,7 @@ export const products: ProductData[] = [
     description:
       "Build an internal wiki and customer-facing help center with searchable articles, categories, and FAQ.",
     icon: FileText,
-    accent: "red",
-    heroGradient: "from-primary-600/10 to-primary-800/10",
+    status: "Coming soon",
     features: [
       {
         title: "Article Management",
@@ -1152,6 +1159,8 @@ export const products: ProductData[] = [
           "Version control and review workflows ensure your documentation stays current.",
       },
     ],
+    flow: ["Write an article once", "File it where people look", "Customers and staff search it", "Update it when something changes"],
+    connects: ["Slack", "WordPress", "OpenAI", "Claude"],
     startingPrice: "₹4,999/mo",
     cta: "Start Free Trial",
   },

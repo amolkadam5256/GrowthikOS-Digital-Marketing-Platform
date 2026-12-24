@@ -1,289 +1,141 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
+import { BookOpen, ChevronDown, Code, HelpCircle, Map, Menu, Newspaper, Search, Sparkles, Users, X, type LucideIcon } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { openSiteSearch } from "@/components/providers/CommandPalette";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
-import {
-  ChevronDown,
-  Menu,
-  X,
-  MessageCircle,
-  Mail,
-  Users,
-  Search,
-  Megaphone,
-  Share2,
-  PieChart,
-  Bot,
-  Workflow,
-  Globe,
-  ClipboardList,
-  Calendar,
-  CreditCard,
-  FileText,
-  Building2,
-  ShoppingBag,
-  GraduationCap,
-  Heart,
-  Home,
-  Factory,
-  UtensilsCrossed,
-  Landmark,
-  Plane,
-  Briefcase,
-  BookOpen,
-  HelpCircle,
-  Code,
-  Map,
-  Sparkles,
-  Newspaper,
-  type LucideIcon,
-} from "lucide-react";
+import { products } from "@/lib/products-data";
+import { solutions } from "@/lib/solutions-data";
+import { cn } from "@/lib/utils";
 
-type NavSection = {
-  label: string;
-  href?: string;
-  children?: NavItem[];
-};
+type Item = { label: string; href: string; description: string; icon: LucideIcon };
+type Section = { label: string; href: string; items?: Item[]; all?: string };
 
-type NavItem = {
-  label: string;
-  href: string;
-  description: string;
-  icon: LucideIcon;
-};
+const resources: Item[] = [
+  { label: "Blog", href: "/resources/blog", description: "Marketing insights & tips", icon: Newspaper },
+  { label: "Documentation", href: "/resources/documentation", description: "Platform guides", icon: BookOpen },
+  { label: "Tutorials", href: "/resources/tutorials", description: "Step-by-step learning", icon: Code },
+  { label: "Help Center", href: "/resources/help-center", description: "FAQs & support", icon: HelpCircle },
+  { label: "API Docs", href: "/resources/api-docs", description: "Developer documentation", icon: Code },
+  { label: "Roadmap", href: "/resources/roadmap", description: "What's coming next", icon: Map },
+  { label: "Release Notes", href: "/resources/release-notes", description: "Latest updates", icon: Sparkles },
+  { label: "Community", href: "/resources/community", description: "Learn with other marketers.", icon: Users },
+];
 
-const productSections: NavSection = {
-  label: "Products",
-  children: [
-    { label: "WhatsApp Automation", href: "/products/whatsapp", description: "Inbox, broadcasts, chatbot flows", icon: MessageCircle },
-    { label: "Email Marketing", href: "/products/email", description: "Campaigns, drips, deliverability", icon: Mail },
-    { label: "CRM", href: "/products/crm", description: "Pipeline, deals, contacts", icon: Users },
-    { label: "SEO Platform", href: "/products/seo", description: "Rankings, audits, backlinks", icon: Search },
-    { label: "Google Ads", href: "/products/google-ads", description: "Campaigns, keywords, ROAS", icon: Megaphone },
-    { label: "Meta Ads", href: "/products/meta-ads", description: "Facebook & Instagram campaigns", icon: Share2 },
-    { label: "Social Media", href: "/products/social-media", description: "Content planning & analytics", icon: Share2 },
-    { label: "Analytics", href: "/products/analytics", description: "Unified cross-channel insights", icon: PieChart },
-    { label: "AI Assistant", href: "/products/ai-assistant", description: "AI content, SEO, ad copy", icon: Bot },
-    { label: "Automation", href: "/products/automation", description: "Visual workflow builder", icon: Workflow },
-    { label: "Website Builder", href: "/products/website-builder", description: "Pages, themes, CMS", icon: Globe },
-    { label: "Projects", href: "/products/projects", description: "Tasks, milestones, teams", icon: ClipboardList },
-    { label: "Calendar", href: "/products/calendar", description: "Shared scheduling", icon: Calendar },
-    { label: "Invoices", href: "/products/invoices", description: "Billing & payments", icon: CreditCard },
-    { label: "Knowledge Base", href: "/products/knowledge-base", description: "Wiki, FAQ, docs", icon: FileText },
-  ],
-};
-
-const solutionsSections: NavSection = {
-  label: "Solutions",
-  children: [
-    { label: "Small Business", href: "/solutions/small-business", description: "Grow your local presence", icon: Building2 },
-    { label: "Agency", href: "/solutions/agency", description: "Multi-client management", icon: Briefcase },
-    { label: "E-commerce", href: "/solutions/ecommerce", description: "Drive online sales", icon: ShoppingBag },
-    { label: "Healthcare", href: "/solutions/healthcare", description: "Patient engagement", icon: Heart },
-    { label: "Education", href: "/solutions/education", description: "Student acquisition", icon: GraduationCap },
-    { label: "Real Estate", href: "/solutions/real-estate", description: "Lead generation", icon: Home },
-    { label: "Manufacturing", href: "/solutions/manufacturing", description: "B2B marketing", icon: Factory },
-    { label: "Restaurant", href: "/solutions/restaurant", description: "Local marketing", icon: UtensilsCrossed },
-    { label: "Finance", href: "/solutions/finance", description: "Client acquisition", icon: Landmark },
-    { label: "Travel", href: "/solutions/travel", description: "Booking campaigns", icon: Plane },
-    { label: "Enterprise", href: "/solutions/enterprise", description: "Scale your operations", icon: Building2 },
-  ],
-};
-
-const resourcesSections: NavSection = {
-  label: "Resources",
-  children: [
-    { label: "Blog", href: "/resources/blog", description: "Marketing insights & tips", icon: Newspaper },
-    { label: "Documentation", href: "/resources/documentation", description: "Platform guides", icon: BookOpen },
-    { label: "Tutorials", href: "/resources/tutorials", description: "Step-by-step learning", icon: Code },
-    { label: "Help Center", href: "/resources/help-center", description: "FAQs & support", icon: HelpCircle },
-    { label: "API Docs", href: "/resources/api-docs", description: "Developer documentation", icon: Code },
-    { label: "Roadmap", href: "/resources/roadmap", description: "What's coming next", icon: Map },
-    { label: "Release Notes", href: "/resources/release-notes", description: "Latest updates", icon: Sparkles },
-  ],
-};
-
-const navItems: NavSection[] = [
-  productSections,
-  solutionsSections,
-  resourcesSections,
+const nav: Section[] = [
+  { label: "Overview", href: "/" },
+  { label: "Products", href: "/products", all: "See all products", items: products.map((p) => ({ label: p.name, href: `/products/${p.slug}`, description: p.tagline, icon: p.icon })) },
+  { label: "Solutions", href: "/solutions", all: "See all solutions", items: solutions.map((s) => ({ label: s.name, href: `/solutions/${s.slug}`, description: s.tagline, icon: s.icon })) },
+  { label: "AI Agents", href: "/ai-agents" },
+  { label: "Integrations", href: "/integrations" },
+  { label: "Resources", href: "/resources", all: "See all resources", items: resources },
   { label: "Pricing", href: "/pricing" },
-  { label: "About", href: "/about" },
 ];
 
 export function MarketingHeader() {
   const pathname = usePathname();
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [top, setTop] = useState(true);
+  const [mobile, setMobile] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const header = useRef<HTMLElement>(null);
+  const { scrollY } = useScroll();
+  useMotionValueEvent(scrollY, "change", (y) => setTop(y < 12));
 
-  const closeAll = () => {
-    setMobileOpen(false);
-    setOpenMenu(null);
-  };
-
+  const close = () => { setMobile(false); setOpen(null); };
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMobileOpen(false);
-        setOpenMenu(null);
-      }
-    };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
+  useEffect(() => {
+    document.body.style.overflow = mobile ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [mobile]);
+
+  const active = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
+  const section = nav.find((item) => item.label === open);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-xl">
-      <div className="container-enterprise flex h-16 items-center justify-between gap-4">
-        <Link href="/" onClick={closeAll} className="shrink-0">
-          <Logo />
-        </Link>
-
-        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
-          {navItems.map((item) =>
-            item.children ? (
-              <div
-                key={item.label}
-                className="relative"
-                onMouseEnter={() => setOpenMenu(item.label)}
-                onMouseLeave={() => setOpenMenu(null)}
-                onBlur={(event) => {
-                  if (!event.currentTarget.contains(event.relatedTarget)) setOpenMenu(null);
-                }}
-              >
-                <button
-                  type="button"
-                  aria-expanded={openMenu === item.label}
-                  onClick={() => setOpenMenu(item.label)}
-                  className={cn(
-                    "flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground",
-                    openMenu === item.label && "bg-surface-strong text-foreground",
-                  )}
-                >
-                  {item.label}
-                  <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", openMenu === item.label && "rotate-180")} aria-hidden="true" />
-                </button>
-                {openMenu === item.label && <MegaMenu items={item.children} onNavigate={closeAll} />}
-              </div>
+    <header
+      ref={header}
+      data-top={top && !open && !mobile}
+      className="site-navy site-header sticky top-0 z-50"
+      onMouseLeave={() => setOpen(null)}
+      onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(null); }}
+    >
+      <div className="container-enterprise flex h-[4.5rem] items-center justify-between gap-4">
+        <Link href="/" onClick={close} className="shrink-0"><Logo /></Link>
+        <nav aria-label="Main" className="hidden items-center xl:flex">
+          {nav.map((item) => {
+            const look = cn("relative flex min-h-11 items-center gap-1 rounded-full px-3.5 text-[0.9375rem] font-medium transition-colors", active(item.href) || open === item.label ? "text-white" : "text-white/75 hover:text-white");
+            const dot = active(item.href) && <motion.span layoutId="nav-active" className="absolute inset-x-3.5 bottom-1 h-0.5 rounded-full bg-(--ember)" />;
+            return item.items ? (
+              <button key={item.label} type="button" aria-expanded={open === item.label} onMouseEnter={() => setOpen(item.label)} onClick={(event) => setOpen(event.detail === 0 && open === item.label ? null : item.label)} className={look}>
+                {item.label}<ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open === item.label && "rotate-180")} aria-hidden="true" />{dot}
+              </button>
             ) : (
-              <Link
-                key={item.label}
-                href={item.href!}
-                aria-current={pathname === item.href ? "page" : undefined}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground aria-[current=page]:text-primary-400"
-              >
-                {item.label}
-              </Link>
-            ),
-          )}
+              <Link key={item.label} href={item.href} onMouseEnter={() => setOpen(null)} onClick={close} aria-current={pathname === item.href ? "page" : undefined} className={look}>{item.label}{dot}</Link>
+            );
+          })}
         </nav>
-
-        <div className="flex items-center gap-1 sm:gap-2">
-          <button
-            type="button"
-            onClick={openSiteSearch}
-            aria-label="Search the site"
-            className="grid h-10 w-10 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <Search className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <LanguageSwitcher />
-          <div className="hidden items-center gap-2 lg:flex">
-            <Button asChild variant="ghost">
-              <Link href="/login">Log in</Link>
-            </Button>
-            <Button asChild>
-              <Link href="/signup">Start free trial</Link>
-            </Button>
-          </div>
-          <button
-            type="button"
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            aria-expanded={mobileOpen}
-            className="grid h-10 w-10 place-items-center rounded-lg text-foreground transition-colors hover:bg-accent lg:hidden"
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={openSiteSearch} aria-label="Search the site" className="grid h-10 w-10 place-items-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white"><Search className="h-5 w-5" aria-hidden="true" /></button>
+          <LanguageSwitcher className="rounded-full text-white/75 hover:bg-white/10 hover:text-white" />
+          <Link href="/login" className="hidden min-h-11 items-center rounded-full px-4 text-[0.9375rem] font-medium text-white/85 hover:text-white xl:flex">Log in</Link>
+          <Link href="/start-free-trial" className="hidden min-h-11 items-center rounded-full bg-white px-5 text-[0.9375rem] font-semibold text-[#0a1033] transition-colors hover:bg-[#dde3ff] sm:flex">Start free trial</Link>
+          <button type="button" onClick={() => setMobile(!mobile)} aria-label={mobile ? "Close menu" : "Open menu"} aria-expanded={mobile} className="grid h-11 w-11 place-items-center rounded-full text-white hover:bg-white/10 xl:hidden">{mobile ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}</button>
         </div>
       </div>
 
-      {mobileOpen && (
-        <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-background lg:hidden">
-          <nav aria-label="Mobile" className="container-enterprise py-2">
-            {navItems.map((item) =>
-              item.children ? (
-                <MobileAccordion key={item.label} label={item.label} items={item.children} onNavigate={closeAll} />
-              ) : (
-                <Link
-                  key={item.label}
-                  href={item.href!}
-                  className="block border-b border-border py-4 text-base font-medium text-foreground"
-                  onClick={closeAll}
-                >
-                  {item.label}
-                </Link>
-              ),
-            )}
-            <div className="grid grid-cols-2 gap-3 py-5">
-              <Button asChild variant="outline" size="lg">
-                <Link href="/login" onClick={closeAll}>Log in</Link>
-              </Button>
-              <Button asChild size="lg">
-                <Link href="/signup" onClick={closeAll}>Start free trial</Link>
-              </Button>
+      <AnimatePresence>
+        {section?.items && !mobile && (
+          <motion.div key="menu" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8, transition: { duration: 0.12 } }} transition={{ duration: 0.2 }} className="site-navy absolute inset-x-0 top-full hidden max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-border shadow-2xl xl:block" data-lenis-prevent>
+            <div className="container-enterprise grid grid-cols-[14rem_1fr] gap-10 py-10">
+              <div><p className="poster text-4xl">{section.label}</p><Link href={section.href} onClick={close} className="mt-4 inline-block font-semibold text-primary-400 hover:underline">{section.all}</Link></div>
+              <ul className="grid grid-cols-3 gap-x-6 gap-y-1">
+                {section.items.map((item) => (
+                  <li key={item.href}>
+                    <Link href={item.href} onClick={close} aria-current={pathname === item.href ? "page" : undefined} className="group flex items-start gap-4 rounded-xl p-3 transition-colors hover:bg-accent aria-[current=page]:bg-accent">
+                      <item.icon className="mt-0.5 h-5 w-5 shrink-0 text-primary-400 transition-transform group-hover:scale-110" aria-hidden="true" />
+                      <span><span className="block font-semibold">{item.label}</span><span className="mt-0.5 block text-sm leading-5 text-muted-foreground">{item.description}</span></span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </nav>
-        </div>
-      )}
+          </motion.div>
+        )}
+        {mobile && (
+          <motion.div key="mobile" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} className="site-navy absolute inset-x-0 top-full h-[calc(100dvh-4.5rem)] overflow-y-auto xl:hidden" data-lenis-prevent>
+            <nav aria-label="Mobile" className="container-enterprise pb-10">
+              {nav.map((item) => (item.items ? <Fold key={item.label} section={item} onNavigate={close} /> : <Link key={item.label} href={item.href} onClick={close} className="poster block border-b border-border py-5 text-2xl">{item.label}</Link>))}
+              <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Link href="/start-free-trial" onClick={close} className="flex min-h-13 items-center justify-center rounded-full bg-primary px-6 py-3 text-center font-semibold text-white">Start free trial</Link>
+                <Link href="/login" onClick={close} className="flex min-h-13 items-center justify-center rounded-full border border-input px-6 py-3 text-center font-semibold">Log in</Link>
+              </div>
+            </nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }
 
-function MegaMenu({ items, onNavigate }: { items: NavItem[]; onNavigate: () => void }) {
-  const wide = items.length > 8;
-
-  return (
-    <div className={cn("absolute top-full pt-2", wide ? "-start-24 w-[780px]" : "start-0 w-[540px]")}>
-      <div className={cn("grid gap-1 rounded-xl border border-border bg-popover p-3 shadow-2xl", wide ? "grid-cols-3" : "grid-cols-2")}>
-        {items.map((item) => (
-          <Link key={item.href} href={item.href} onClick={onNavigate} className="flex items-start gap-3 rounded-lg p-3 transition-colors hover:bg-accent">
-            <item.icon className="mt-0.5 h-5 w-5 shrink-0 text-primary-400" aria-hidden="true" />
-            <span>
-              <span className="block text-sm font-semibold text-foreground">{item.label}</span>
-              <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">{item.description}</span>
-            </span>
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function MobileAccordion({ label, items, onNavigate }: { label: string; items: NavItem[]; onNavigate: () => void }) {
+function Fold({ section, onNavigate }: { section: Section; onNavigate: () => void }) {
   const [open, setOpen] = useState(false);
-
   return (
     <div className="border-b border-border">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center justify-between py-4 text-base font-medium text-foreground">
-        {label}
-        <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} aria-hidden="true" />
-      </button>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="poster flex w-full items-center justify-between py-5 text-start text-2xl">{section.label}<ChevronDown className={cn("h-5 w-5 transition-transform", open && "rotate-180")} aria-hidden="true" /></button>
       {open && (
-        <div className="grid grid-cols-2 gap-x-3 pb-3">
-          {items.map((item) => (
-            <Link key={item.href} href={item.href} onClick={onNavigate} className="flex items-center gap-2 rounded-lg py-3 text-sm text-foreground/80">
-              <item.icon className="h-4 w-4 shrink-0 text-primary-400" aria-hidden="true" />
-              {item.label}
-            </Link>
+        <ul className="grid grid-cols-1 gap-x-4 pb-4 sm:grid-cols-2">
+          {[...section.items!, { label: section.all!, href: section.href, icon: null }].map((item) => (
+            <li key={item.href}><Link href={item.href} onClick={onNavigate} className="flex min-h-12 items-center gap-3 py-2 text-foreground/85">{item.icon && <item.icon className="h-5 w-5 shrink-0 text-primary-400" aria-hidden="true" />}{item.label}</Link></li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

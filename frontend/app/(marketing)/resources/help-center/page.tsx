@@ -72,7 +72,7 @@ const faqCategories = [
 export default function HelpCenterPage() {
   return (
     <div className="bg-background">
-      <section className="container-enterprise py-20 text-center">
+      <section className="page-hero under-header site-navy site-glow">
         <HelpCircle className="h-10 w-10 text-primary-400 mx-auto mb-4" />
         <h1 className="heading-page text-foreground">
           Help Center
@@ -83,7 +83,7 @@ export default function HelpCenterPage() {
         </p>
       </section>
       <section className="container-enterprise pb-20">
-        <div className="grid gap-6 md:grid-cols-2 max-w-4xl mx-auto">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 max-w-4xl mx-auto">
           {faqCategories.map((cat) => (
             <div
               key={cat.title}

@@ -6,9 +6,10 @@ import { siteUrl } from "@/lib/site";
 import { solutions } from "@/lib/solutions-data";
 
 const PAGES = [
+  "/products", "/solutions", "/ai-agents", "/integrations", "/book-demo", "/start-free-trial",
   "/pricing", "/about", "/contact", "/partners", "/careers", "/press", "/privacy", "/terms", "/resources",
   "/resources/blog", "/resources/documentation", "/resources/tutorials", "/resources/help-center",
-  "/resources/academy", "/resources/roadmap", "/resources/release-notes", "/resources/community",
+  "/resources/academy", "/resources/roadmap", "/resources/release-notes", "/resources/community", "/resources/api-docs",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

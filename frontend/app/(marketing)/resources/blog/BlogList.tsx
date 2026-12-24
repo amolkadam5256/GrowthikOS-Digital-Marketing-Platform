@@ -12,15 +12,14 @@ const blogCategories = [
   "CRM",
   "Social Media",
   "AI & Automation",
-  "Case Studies",
   "Product Updates",
 ];
 
 const blogPosts = [
   {
-    title: "WhatsApp Broadcast Best Practices for 2025",
+    title: "WhatsApp Broadcast Best Practices",
     excerpt:
-      "Learn how to craft effective WhatsApp broadcasts that get 98% open rates without getting blocked.",
+      "Learn how to craft effective WhatsApp broadcasts that people open, without getting blocked.",
     category: "WhatsApp",
   },
   {
@@ -36,9 +35,9 @@ const blogPosts = [
     category: "SEO",
   },
   {
-    title: "How to Optimize Your CRM Pipeline for 3x Conversions",
+    title: "How to Optimize Your CRM Pipeline to Win More Deals",
     excerpt:
-      "Small changes to your pipeline stages and follow-up timing that dramatically improve close rates.",
+      "Small changes to your pipeline stages and follow-up timing that help you close more deals.",
     category: "CRM",
   },
   {
@@ -52,12 +51,6 @@ const blogPosts = [
     excerpt:
       "A practical framework for planning 30 days of social content in one sitting.",
     category: "Social Media",
-  },
-  {
-    title: "Case Study: How StyleKart Achieved 300% ROI",
-    excerpt:
-      "An Indian e-commerce brand used GrowthikOS to automate their entire marketing funnel.",
-    category: "Case Studies",
   },
   {
     title: "10 WhatsApp Chatbot Templates That Convert",
@@ -104,7 +97,7 @@ export function BlogList() {
       {posts.length === 0 ? (
         <p className="mt-12 text-center text-muted-foreground">No articles on this topic yet.</p>
       ) : (
-        <ul className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {posts.map((post) => (
             <li key={post.title} className="flex flex-col rounded-xl border border-border bg-card p-6">
               <div className="flex items-center justify-between text-sm">
