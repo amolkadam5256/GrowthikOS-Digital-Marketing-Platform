@@ -163,7 +163,7 @@
   --destructive-text: #ff7a80;
   --success: #34c77b;
   --warning: #f5a524;
-  --info: #5b9dff;
+  --info: #b3b8bf;
   --surface: rgba(255, 255, 255, 0.04);
   --surface-strong: rgba(255, 255, 255, 0.09);
   --border: #262626;
@@ -203,6 +203,10 @@
 
 html {
   scroll-behavior: smooth;
+}
+/* Lenis does the smooth scrolling there; two at once pull against each other. */
+html.lenis {
+  scroll-behavior: auto;
 }
 
 body {

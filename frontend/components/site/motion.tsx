@@ -35,7 +35,7 @@ function CursorRing() {
     window.addEventListener("pointermove", onMove, { passive: true });
     return () => window.removeEventListener("pointermove", onMove);
   }, [x, y]);
-  return <motion.div aria-hidden="true" style={{ x, y }} animate={{ scale: over ? 1.7 : 1, opacity: over ? 0.9 : 0.45 }} className="pointer-events-none fixed left-0 top-0 z-[90] -ml-3.5 -mt-3.5 hidden h-7 w-7 rounded-full border-2 border-[#ff4326] lg:block" />;
+  return <motion.div aria-hidden="true" style={{ x, y }} animate={{ scale: over ? 1.7 : 1, opacity: over ? 0.9 : 0.45 }} className="pointer-events-none fixed left-0 top-0 z-[90] -ml-3.5 -mt-3.5 hidden h-7 w-7 rounded-full border-2 border-[#f22e52] lg:block" />;
 }
 
 /** Starts the motion system once and shows how far down the page the visitor is. */
@@ -62,7 +62,7 @@ export function MotionProvider() {
     observer.observe(document.body);
 
     const onMove = (event: PointerEvent) => {
-      const zone = (event.target as Element).closest?.<HTMLElement>(".site-navy, .site-blue");
+      const zone = (event.target as Element).closest?.<HTMLElement>(".site-dark, .site-red");
       const light = zone?.querySelector<HTMLElement>(".site-spotlight");
       if (!light) return;
       const box = light.getBoundingClientRect();
@@ -89,7 +89,7 @@ export function MotionProvider() {
     <>
       <noscript><style>{"[data-aos]{opacity:1!important;transform:none!important}"}</style></noscript>
       <CursorRing />
-      <motion.div aria-hidden="true" style={{ scaleX: progress }} className="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-[#ff4326] rtl:origin-right" />
+      <motion.div aria-hidden="true" style={{ scaleX: progress }} className="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-[#d90b1c] rtl:origin-right" />
     </>
   );
 }

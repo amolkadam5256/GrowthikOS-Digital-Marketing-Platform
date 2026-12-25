@@ -38,13 +38,13 @@ export function ProductStory({ products }: { products: StoryProduct[] }) {
   }, "(min-width: 1024px) and (min-height: 640px)");
 
   return (
-    <section ref={root} className="site-navy site-glow overflow-hidden">
+    <section ref={root} className="site-dark site-glow overflow-hidden">
       <div data-track className="flex flex-col lg:w-max lg:flex-row motion-reduce:lg:w-full motion-reduce:lg:flex-col">
         {products.map((product, i) => (
           <article key={product.slug} data-panel className="flex items-center px-4 py-14 sm:px-8 lg:min-h-dvh lg:w-screen lg:py-24 motion-reduce:lg:min-h-0 motion-reduce:lg:w-full">
             <div className={cn("mx-auto grid grid-cols-1 w-full max-w-[1300px] items-center gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20", i % 2 === 1 && "lg:grid-cols-[1.15fr_0.85fr]")}>
               <div className={cn(i % 2 === 1 && "lg:order-2")}>
-                <p className="flex items-center gap-3 text-lg font-semibold"><PlayMark className="text-(--ember)" />{product.name}<Soon>{product.status}</Soon></p>
+                <p className="flex items-center gap-3 text-lg font-semibold"><PlayMark className="text-(--mark)" />{product.name}<Soon>{product.status}</Soon></p>
                 <h2 className="heading-section mt-5">{product.tagline}</h2>
                 <p className="mt-6 max-w-lg text-lg leading-8 text-muted-foreground">{product.description}</p>
                 <div className="mt-8"><TextLink href={`/products/${product.slug}`}>Learn more</TextLink></div>
@@ -54,7 +54,7 @@ export function ProductStory({ products }: { products: StoryProduct[] }) {
           </article>
         ))}
       </div>
-      <div aria-hidden="true" className="absolute inset-x-8 bottom-8 hidden h-0.5 bg-border lg:block motion-reduce:lg:hidden"><div data-bar className="h-full origin-left scale-x-0 bg-(--ember) rtl:origin-right" /></div>
+      <div aria-hidden="true" className="absolute inset-x-8 bottom-8 hidden h-0.5 bg-border lg:block motion-reduce:lg:hidden"><div data-bar style={{ transform: "scaleX(0)" }} className="h-full origin-left bg-(--mark) rtl:origin-right" /></div>
     </section>
   );
 }

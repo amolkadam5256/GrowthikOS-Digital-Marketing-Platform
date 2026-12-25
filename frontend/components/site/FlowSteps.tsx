@@ -23,7 +23,7 @@ export function FlowSteps({ steps }: { steps: string[] }) {
     <ol ref={root} className="grid grid-cols-1 gap-3 lg:grid-cols-4" onPointerLeave={() => setHeld(false)}>
       {steps.map((step, i) => (
         <li key={step} onPointerEnter={() => { setHeld(true); setAt(i); }} className={cn("relative flex min-h-32 flex-col justify-between overflow-hidden rounded-2xl border p-6 transition-colors duration-300 lg:min-h-52", i === at ? "border-primary bg-primary text-white" : "border-border bg-card")}>
-          <PlayMark className={cn("h-5 transition-colors", i === at ? "text-white" : "text-(--ember)")} />
+          <PlayMark className={cn("h-5 transition-colors", i === at ? "text-white" : "text-(--mark)")} />
           <p className="mt-6 text-xl font-semibold leading-7">{step}</p>
           {i === at && !held && !still && seen && <motion.span key={at} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 2.2, ease: "linear" }} className="absolute inset-x-0 bottom-0 h-1 origin-left bg-white/70 rtl:origin-right" />}
         </li>

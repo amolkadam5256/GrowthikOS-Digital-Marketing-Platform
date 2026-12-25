@@ -30,7 +30,7 @@ const views: View[] = [
   { id: "Leads", icon: Target, title: "Leads per week", kpis: [leads, { label: "Qualified leads", to: 412, change: "+15%", good: true }, { label: "Cost per lead", to: 268, prefix: "₹", change: "-8%", good: true }], values: [62, 74, 70, 91, 86, 104, 98, 118, 126, 121, 148, 186], advice: "Leads from the clinic page answer fastest on WhatsApp. Send them there first?" },
 ];
 
-const channels = [["Organic search", 46, "var(--primary)"], ["Paid ads", 31, "var(--violet)"], ["Social", 15, "var(--ember)"], ["Direct", 8, "var(--input)"]] as const;
+const channels = [["Organic search", 46, "var(--primary)"], ["Paid ads", 31, "var(--contrast)"], ["Social", 15, "var(--neutral)"], ["Direct", 8, "var(--input)"]] as const;
 
 export function HeroDashboard() {
   const [active, setActive] = useState(0);
@@ -88,7 +88,7 @@ export function HeroDashboard() {
         </div>
       </div>
 
-      <div data-float className="site-navy relative mx-3 -mt-6 rounded-2xl border border-border p-4 shadow-2xl sm:mx-auto sm:max-w-md lg:absolute lg:-bottom-14 lg:end-[-1rem] lg:m-0 lg:w-[340px]">
+      <div data-float className="site-dark relative mx-3 -mt-6 rounded-2xl border border-border p-4 shadow-2xl sm:mx-auto sm:max-w-md lg:absolute lg:-bottom-14 lg:end-[-1rem] lg:m-0 lg:w-[340px]">
         <div className="flex items-center gap-3">
           <video className="h-12 w-12 rounded-full object-cover" autoPlay loop muted playsInline preload="metadata" aria-hidden="true"><source src="/robot-mascot.mp4" type="video/mp4" /></video>
           <p className="font-semibold">Growthik AI</p>

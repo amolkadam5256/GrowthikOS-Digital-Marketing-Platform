@@ -4,8 +4,8 @@ import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Magnetic, Reveal } from "./motion";
 
-type Tone = "white" | "mist" | "navy" | "blue";
-export const toneClass: Record<Tone, string> = { white: "site", mist: "site-mist", navy: "site-navy", blue: "site-blue" };
+type Tone = "white" | "mist" | "dark" | "red";
+export const toneClass: Record<Tone, string> = { white: "site", mist: "site-mist", dark: "site-dark", red: "site-red" };
 
 /** One section of a page. The tone sets all colors inside it. */
 export function Band({ tone = "white", id, glow, className, children }: { tone?: Tone; id?: string; glow?: boolean; className?: string; children: ReactNode }) {

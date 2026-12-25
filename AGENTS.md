@@ -29,11 +29,12 @@ GrowthikOS is a marketing workspace sold by Growthik Media, meant for `os.growth
 ## Design
 
 - Dashboard: dark only, brand red `#d90b1c`, Geist font, tokens from `frontend/app/globals.css`.
-- Public website and login: white, mist, navy and blue sections. Put `site`, `site-mist`, `site-navy` or `site-blue` (from `frontend/app/site.css`) on a section and every color inside follows. Headings use Bricolage Grotesque, text uses Geist. No other colors or fonts.
+- Colors are those of growthikmedia.com and the Growthik logo: red `#d90b1c`, light red `#f22e52`, dark red `#9f0a16`, black `#0d0d0d`, ink `#111827`, gray `#979da6`, light gray `#f2f2f2`, white. No blue, purple or orange. Green and amber only mean "worked" and "warning". Logos of other companies may keep their own color on the integrations.
+- Public website and login: white, light gray, black and red sections. Put `site`, `site-mist`, `site-dark` or `site-red` (from `frontend/app/site.css`) on a section and every color inside follows. Never write a color in a component when a token exists. Charts use `--primary`, `--contrast` and `--neutral`. Headings use Bricolage Grotesque, text uses Geist. No other colors or fonts.
 - Website sections are built from `components/site`: `kit.tsx` (bands, headings, buttons), `motion.tsx` (all movement).
 - Movement on the website: AOS (`<Reveal>`) for appearing, GSAP (`useScene`, `<Drift>`) for scroll scenes, Framer Motion for answers to a click or a pointer. One element belongs to one of the three. Everything stands still with `prefers-reduced-motion`.
 - A demo on the website carries the "Sample data" or "Example" label.
-- Icons from Lucide; logos of other companies only from `simple-icons`, on the integrations. Reuse `components/ui` and `components/shared` before writing something new.
+- Icons from Lucide. Social media and sign-in services are shown as icons without a written name, with `BrandIcon` and an `aria-label`. Other company logos only from `simple-icons`, on the integrations. Reuse `components/ui` and `components/shared` before writing something new.
 - Every screen must work at 375, 768 and 1366 pixels wide, without sideways scrolling.
 - Illustrations: one style in the whole product, from the sources in the roadmap.
 

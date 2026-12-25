@@ -27,7 +27,7 @@ function PlanColumn({ plan, yearly }: { plan: Plan; yearly: boolean }) {
   const perMonth = yearly ? Math.round(plan.yearlyPrice / 12) : plan.monthlyPrice;
   const paid = plan.monthlyPrice > 0;
   return (
-    <article className={cn(plan.popular ? "site-navy lg:-my-4 lg:py-12" : "border border-border bg-card", "flex flex-col rounded-3xl p-7 sm:p-8")}>
+    <article className={cn(plan.popular ? "site-dark lg:-my-4 lg:py-12" : "border border-border bg-card", "flex flex-col rounded-3xl p-7 sm:p-8")}>
       <div className="flex min-h-7 items-center justify-between gap-3"><h3 className="text-xl font-semibold">{plan.name}</h3>{plan.popular && <span className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white">Most popular</span>}</div>
       <p className="mt-2 text-muted-foreground">{plan.description}</p>
       <p className="mt-7 flex items-baseline gap-1.5"><span className="poster text-5xl">{isCustomPrice(plan) ? "Custom" : paid ? <Count to={perMonth} prefix="₹" /> : "Free"}</span>{paid && <span className="text-muted-foreground">/month</span>}</p>

@@ -91,7 +91,7 @@ export function AboutPage() {
   return (
     <div className="bg-background">
       {/* Hero */}
-      <section className="page-hero under-header site-navy site-glow">
+      <section className="page-hero under-header site-dark site-glow">
         <h1 className="heading-page text-foreground">
           Marketing made simple.
           <br />
@@ -173,7 +173,7 @@ export function AboutPage() {
               </div>
               <div className="flex items-start gap-4">
                 <div className="rounded-lg bg-muted p-2">
-                  <Award className="h-5 w-5 text-warning" />
+                  <Award className="h-5 w-5 text-primary-400" />
                 </div>
                 <div>
                   <h3 className="font-bold text-foreground">Enterprise Grade</h3>

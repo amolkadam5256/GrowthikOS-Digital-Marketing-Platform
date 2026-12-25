@@ -63,7 +63,7 @@ export function MarketingHeader() {
     <header
       ref={header}
       data-top={top && !open && !mobile}
-      className="site-navy site-header sticky top-0 z-50"
+      className="site-dark site-header sticky top-0 z-50"
       onMouseLeave={() => setOpen(null)}
       onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(null); }}
     >
@@ -72,7 +72,7 @@ export function MarketingHeader() {
         <nav aria-label="Main" className="hidden items-center xl:flex">
           {nav.map((item) => {
             const look = cn("relative flex min-h-11 items-center gap-1 rounded-full px-3.5 text-[0.9375rem] font-medium transition-colors", active(item.href) || open === item.label ? "text-white" : "text-white/75 hover:text-white");
-            const dot = active(item.href) && <motion.span layoutId="nav-active" className="absolute inset-x-3.5 bottom-1 h-0.5 rounded-full bg-(--ember)" />;
+            const dot = active(item.href) && <motion.span layoutId="nav-active" className="absolute inset-x-3.5 bottom-1 h-0.5 rounded-full bg-(--mark)" />;
             return item.items ? (
               <button key={item.label} type="button" aria-expanded={open === item.label} onMouseEnter={() => setOpen(item.label)} onClick={(event) => setOpen(event.detail === 0 && open === item.label ? null : item.label)} className={look}>
                 {item.label}<ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open === item.label && "rotate-180")} aria-hidden="true" />{dot}
@@ -86,14 +86,14 @@ export function MarketingHeader() {
           <button type="button" onClick={openSiteSearch} aria-label="Search the site" className="grid h-10 w-10 place-items-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white"><Search className="h-5 w-5" aria-hidden="true" /></button>
           <LanguageSwitcher className="rounded-full text-white/75 hover:bg-white/10 hover:text-white" />
           <Link href="/login" className="hidden min-h-11 items-center rounded-full px-4 text-[0.9375rem] font-medium text-white/85 hover:text-white xl:flex">Log in</Link>
-          <Link href="/start-free-trial" className="hidden min-h-11 items-center rounded-full bg-white px-5 text-[0.9375rem] font-semibold text-[#0a1033] transition-colors hover:bg-[#dde3ff] sm:flex">Start free trial</Link>
+          <Link href="/start-free-trial" className="hidden min-h-11 items-center rounded-full bg-white px-5 text-[0.9375rem] font-semibold text-[#0d0d0d] transition-colors hover:bg-[#f2f2f2] sm:flex">Start free trial</Link>
           <button type="button" onClick={() => setMobile(!mobile)} aria-label={mobile ? "Close menu" : "Open menu"} aria-expanded={mobile} className="grid h-11 w-11 place-items-center rounded-full text-white hover:bg-white/10 xl:hidden">{mobile ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}</button>
         </div>
       </div>
 
       <AnimatePresence>
         {section?.items && !mobile && (
-          <motion.div key="menu" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8, transition: { duration: 0.12 } }} transition={{ duration: 0.2 }} className="site-navy absolute inset-x-0 top-full hidden max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-border shadow-2xl xl:block" data-lenis-prevent>
+          <motion.div key="menu" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8, transition: { duration: 0.12 } }} transition={{ duration: 0.2 }} className="site-dark absolute inset-x-0 top-full hidden max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-border shadow-2xl xl:block" data-lenis-prevent>
             <div className="container-enterprise grid grid-cols-[14rem_1fr] gap-10 py-10">
               <div><p className="poster text-4xl">{section.label}</p><Link href={section.href} onClick={close} className="mt-4 inline-block font-semibold text-primary-400 hover:underline">{section.all}</Link></div>
               <ul className="grid grid-cols-3 gap-x-6 gap-y-1">
@@ -110,7 +110,7 @@ export function MarketingHeader() {
           </motion.div>
         )}
         {mobile && (
-          <motion.div key="mobile" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} className="site-navy absolute inset-x-0 top-full h-[calc(100dvh-4.5rem)] overflow-y-auto xl:hidden" data-lenis-prevent>
+          <motion.div key="mobile" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} className="site-dark absolute inset-x-0 top-full h-[calc(100dvh-4.5rem)] overflow-y-auto xl:hidden" data-lenis-prevent>
             <nav aria-label="Mobile" className="container-enterprise pb-10">
               {nav.map((item) => (item.items ? <Fold key={item.label} section={item} onNavigate={close} /> : <Link key={item.label} href={item.href} onClick={close} className="poster block border-b border-border py-5 text-2xl">{item.label}</Link>))}
               <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">

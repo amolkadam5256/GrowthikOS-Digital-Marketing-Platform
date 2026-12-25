@@ -12,7 +12,7 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="site-navy flex min-h-screen">
+    <div className="site-dark flex min-h-screen">
       {/* Left: Form */}
       <div className="flex flex-1 flex-col justify-center px-6 py-12 lg:px-16">
         <div className="mx-auto w-full max-w-md">

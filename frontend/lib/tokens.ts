@@ -11,23 +11,20 @@ export const colors = {
     800: "#7c0814", 900: "#5b0610",
   },
   secondary: {
-    50: "#f8fafc", 100: "#f1f5f9", 200: "#e2e8f0", 300: "#cbd5e1",
-    400: "#94a3b8", 500: "#64748b", 600: "#475569", 700: "#334155",
-    800: "#1e293b", 900: "#0f172a",
+    50: "#f9fafb", 100: "#f2f2f2", 200: "#e5e7eb", 300: "#d1d5db",
+    400: "#9ca3af", 500: "#6b7280", 600: "#4b5563", 700: "#2e2e2e",
+    800: "#181818", 900: "#0d0d0d",
   },
   destructive: { 50: "#fef2f2", 100: "#fee2e2", 500: "#ef4444", 600: "#dc2626", 700: "#b91c1c" },
   success:     { 50: "#f0fdf4", 100: "#dcfce7", 500: "#22c55e", 600: "#16a34a", 700: "#15803d" },
   warning:     { 50: "#fffbeb", 100: "#fef3c7", 400: "#fbbf24", 500: "#f59e0b", 600: "#d97706" },
-  info:        { 50: "#eff6ff", 100: "#dbeafe", 500: "#3b82f6", 600: "#2563eb" },
+  info:        { 50: "#f9fafb", 100: "#f2f2f2", 500: "#979da6", 600: "#6b7280" },
   brand: {
-    cream: "#f7f3ea", ink: "#151515", red: "#d90b1c",
-    redDark: "#940714", gold: "#e6ca5d", blue: "#4258ff",
+    red: "#d90b1c", redLight: "#f22e52", redDark: "#9f0a16",
+    black: "#0d0d0d", ink: "#111827", gray: "#979da6", mist: "#f2f2f2",
   },
-  module: {
-    whatsapp: "#25d366", email: "#3b82f6", crm: "#8b5cf6",
-    seo: "#f59e0b", ads: "#ec4899", ai: "#06b6d4",
-    analytics: "#10b981", content: "#f97316",
-  },
+  /** Parts of a chart, in this order. */
+  chart: ["#d90b1c", "#111827", "#979da6", "#f5a3aa"],
 } as const;
 
 // ── Typography ──────────────────────────────────────────────────────────────

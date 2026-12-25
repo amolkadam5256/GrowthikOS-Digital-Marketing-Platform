@@ -19,7 +19,7 @@ export default function MarketingLayout({
   return (
     <div className={`site min-h-screen ${bricolage.variable}`}>
       <MotionProvider />
-      <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[80] focus:rounded-full focus:bg-white focus:px-5 focus:py-3 focus:text-[#0a1033]">Skip to content</a>
+      <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[80] focus:rounded-full focus:bg-white focus:px-5 focus:py-3 focus:text-[#0d0d0d]">Skip to content</a>
       <JsonLd data={siteGraph} />
       <MarketingHeader />
       <main id="content" className="relative">{children}</main>

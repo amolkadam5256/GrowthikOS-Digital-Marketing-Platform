@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandIcon } from "@/components/shared/BrandIcon";
 import { Button } from "@/components/ui/button";
 import { useApi } from "@/hooks/useApi";
 import { getSocialProviders, socialLoginUrl } from "@/services/authService";
@@ -10,16 +11,18 @@ export function SocialButtons({ onPick }: { onPick?: (provider: string) => void 
   if (!data?.length) return null;
   return (
     <div className="mb-6 space-y-6">
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="flex gap-2">
         {data.map((provider) => (
           <Button
             key={provider.slug}
             type="button"
             variant="outline"
-            className="w-full"
+            className="h-11 flex-1"
+            aria-label={`Continue with ${provider.name}`}
+            title={`Continue with ${provider.name}`}
             onClick={() => (onPick ? onPick(provider.slug) : window.location.assign(socialLoginUrl(provider.slug)))}
           >
-            Continue with {provider.name}
+            <BrandIcon name={provider.slug} />
           </Button>
         ))}
       </div>

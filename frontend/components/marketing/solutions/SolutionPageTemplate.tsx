@@ -39,7 +39,7 @@ export function SolutionPageTemplate({ solution }: { solution: SolutionData }) {
         <Head title="Challenges you face" />
         <ul className="grid grid-cols-1 gap-5 md:grid-cols-3">
           {solution.painPoints.map((point, i) => (
-            <li key={point.title}><Reveal delay={i * 80} className="h-full border-t-4 border-(--ember) pt-6"><h3 className="poster text-3xl leading-tight">{point.title}</h3><p className="mt-4 text-lg leading-8 text-muted-foreground">{point.description}</p></Reveal></li>
+            <li key={point.title}><Reveal delay={i * 80} className="h-full border-t-4 border-(--mark) pt-6"><h3 className="poster text-3xl leading-tight">{point.title}</h3><p className="mt-4 text-lg leading-8 text-muted-foreground">{point.description}</p></Reveal></li>
           ))}
         </ul>
       </Band>
@@ -49,7 +49,7 @@ export function SolutionPageTemplate({ solution }: { solution: SolutionData }) {
         <div className="border-t border-border">
           {solution.solutions.map((item) => (
             <Reveal key={item.title} className="grid grid-cols-1 gap-5 border-b border-border py-9 lg:grid-cols-[1.1fr_1.3fr_1fr] lg:items-baseline lg:gap-12">
-              <h3 className="flex items-baseline gap-4 text-2xl font-semibold"><PlayMark className="text-(--ember)" />{item.title}</h3>
+              <h3 className="flex items-baseline gap-4 text-2xl font-semibold"><PlayMark className="text-(--mark)" />{item.title}</h3>
               <p className="text-lg leading-8 text-muted-foreground">{item.description}</p>
               <ul className="flex flex-wrap gap-2">
                 {item.modules.map((module) => {
@@ -63,7 +63,7 @@ export function SolutionPageTemplate({ solution }: { solution: SolutionData }) {
         </div>
       </Band>
 
-      <Band tone="navy" glow>
+      <Band tone="dark" glow>
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
           <Reveal fx="fade-right"><p className="text-lg font-semibold text-primary-400">{main.name}</p><h2 className="heading-section mt-4">{main.tagline}</h2><p className="mt-6 text-lg leading-8 text-muted-foreground">{main.description}</p><div className="mt-8"><TextLink href={`/products/${main.slug}`}>Learn more</TextLink></div></Reveal>
           <Reveal fx="fade-left"><ProductMockup product={{ slug: main.slug, name: main.name, features: main.features }} /></Reveal>

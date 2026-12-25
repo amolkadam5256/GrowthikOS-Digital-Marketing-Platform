@@ -62,7 +62,7 @@ const paths = [
 export default function AcademyPage() {
   return (
     <div className="bg-background">
-      <section className="page-hero under-header site-navy site-glow">
+      <section className="page-hero under-header site-dark site-glow">
         <GraduationCap className="h-10 w-10 text-primary-400 mx-auto mb-4" />
         <h1 className="heading-page text-foreground">
           GrowthikOS Academy
@@ -92,7 +92,7 @@ export default function AcademyPage() {
                 <span className="text-xs text-foreground/40">
                   {p.modules} modules
                 </span>
-                <Award className="h-4 w-4 text-warning" />
+                <Award className="h-4 w-4 text-primary-400" />
               </div>
               <Button asChild variant="outline" className="mt-4 w-full">
                 <a href={whatsappLink(`Hi, please tell me when the "${p.title}" course opens.`)} target="_blank" rel="noopener noreferrer">

@@ -52,7 +52,7 @@ export function Copilot() {
           <div className="mt-8"><TextLink href="/products/ai-assistant">Explore the AI assistant</TextLink></div>
         </Reveal>
 
-        <div ref={box} className="relative rounded-[2rem] bg-[linear-gradient(140deg,var(--primary),var(--violet)_70%,var(--ember))] p-4 sm:p-10">
+        <div ref={box} className="relative rounded-[2rem] bg-[linear-gradient(140deg,var(--primary-700),var(--primary)_55%,var(--rose))] p-4 sm:p-10">
           <div className="site overflow-hidden rounded-2xl shadow-2xl">
             <div className="flex items-center gap-3 border-b border-border px-5 py-4">
               <video className="h-9 w-9 rounded-full object-cover" autoPlay loop muted playsInline preload="metadata" aria-hidden="true"><source src="/robot-mascot.mp4" type="video/mp4" /></video>

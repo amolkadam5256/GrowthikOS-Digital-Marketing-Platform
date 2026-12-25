@@ -47,9 +47,9 @@ export function Workflow() {
                 const on = link.includes(active);
                 return <path key={link.join()} d={curve(link)} stroke="var(--input)" strokeWidth="2" vectorEffect="non-scaling-stroke" className={cn(on && "opacity-0")} />;
               })}
-              {links.map((link) => <path key={link.join()} data-link d={curve(link)} stroke={link.includes(active) ? "var(--primary)" : "var(--violet)"} strokeOpacity={link.includes(active) ? 1 : 0.35} strokeWidth="2.5" vectorEffect="non-scaling-stroke" className="transition-[stroke] duration-300" />)}
+              {links.map((link) => <path key={link.join()} data-link d={curve(link)} stroke={link.includes(active) ? "var(--primary)" : "var(--neutral)"} strokeOpacity={link.includes(active) ? 1 : 0.35} strokeWidth="2.5" vectorEffect="non-scaling-stroke" className="transition-[stroke] duration-300" />)}
               {links.map((link, i) => (
-                <path key={link.join()} d="M-6 -7 L8 0 L-6 7 Z" fill="var(--ember)" className="motion-reduce:hidden">
+                <path key={link.join()} d="M-6 -7 L8 0 L-6 7 Z" fill="var(--mark)" className="motion-reduce:hidden">
                   <animateMotion dur="2.6s" begin={`${i * 0.45}s`} repeatCount="indefinite" rotate="auto" path={curve(link)} />
                 </path>
               ))}

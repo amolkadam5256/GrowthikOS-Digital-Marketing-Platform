@@ -20,7 +20,7 @@ export default function AiAgentsPage() {
       <Band tone="mist"><Head title="Meet the agents" copy="Choose one to see how it works. The answers are written examples." /><AgentExplorer /></Band>
       <Copilot />
       <Band tone="mist"><Head title="From question to result" /><FlowSteps steps={["You ask in plain words", "The agent reads your numbers", "It prepares a suggestion", "You approve it or change it"]} /></Band>
-      <Band tone="navy" glow>
+      <Band tone="dark" glow>
         <Head title="You stay in charge" />
         <ul className="grid grid-cols-1 gap-10 md:grid-cols-3">{rules.map(([title, copy]) => <li key={title} className="border-t border-input pt-6"><h3 className="poster text-3xl">{title}</h3><p className="mt-4 text-lg leading-8 text-muted-foreground">{copy}</p></li>)}</ul>
       </Band>

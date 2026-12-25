@@ -34,7 +34,7 @@ const stages: { name: string; icon: LucideIcon; copy: string; items: [string, st
 export default function RoadmapPage() {
   return (
     <div>
-      <section className="page-hero under-header site-navy site-glow">
+      <section className="page-hero under-header site-dark site-glow">
         <h1 className="heading-page">Product roadmap</h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-muted-foreground">See what works today, what we are building and what comes next.</p>
       </section>

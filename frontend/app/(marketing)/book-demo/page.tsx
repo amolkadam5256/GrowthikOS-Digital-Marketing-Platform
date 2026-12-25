@@ -11,7 +11,7 @@ export default function BookDemoPage() {
       <div className="site rounded-3xl p-6 shadow-2xl sm:p-9">
         <DemoForm />
         <ul className="mt-8 space-y-2.5 border-t border-border pt-6 text-sm text-muted-foreground">
-          {["We answer Monday to Friday 10 AM to 7 PM, Saturday 10 AM to 4 PM.", "The call is free and there is no obligation."].map((line) => <li key={line} className="flex items-center gap-3"><PlayMark className="text-(--ember)" />{line}</li>)}
+          {["We answer Monday to Friday 10 AM to 7 PM, Saturday 10 AM to 4 PM.", "The call is free and there is no obligation."].map((line) => <li key={line} className="flex items-center gap-3"><PlayMark className="text-(--mark)" />{line}</li>)}
         </ul>
       </div>
     </PageHero>

@@ -77,7 +77,7 @@ const tutorials = [
 export default function TutorialsPage() {
   return (
     <div className="bg-background">
-      <section className="page-hero under-header site-navy site-glow">
+      <section className="page-hero under-header site-dark site-glow">
         <Code className="h-10 w-10 text-primary-400 mx-auto mb-4" />
         <h1 className="heading-page text-foreground">
           Tutorials

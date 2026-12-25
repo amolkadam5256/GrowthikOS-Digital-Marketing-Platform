@@ -85,7 +85,7 @@ const docs = [
 export default function DocumentationPage() {
   return (
     <div className="bg-background">
-      <section className="page-hero under-header site-navy site-glow">
+      <section className="page-hero under-header site-dark site-glow">
         <BookOpen className="h-10 w-10 text-primary-400 mx-auto mb-4" />
         <h1 className="heading-page text-foreground">
           Documentation

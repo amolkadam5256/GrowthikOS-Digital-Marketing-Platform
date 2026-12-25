@@ -111,7 +111,7 @@ export default function CareersPage() {
   return (
     <div className="bg-background">
       {/* Hero */}
-      <section className="page-hero under-header site-navy site-glow">
+      <section className="page-hero under-header site-dark site-glow">
         <h1 className="heading-page text-foreground">
           Build the future of marketing
         </h1>

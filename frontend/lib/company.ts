@@ -23,19 +23,19 @@ export const company = {
     "https://www.google.com/maps/search/?api=1&query=Akshay+Palace+CHS+Warje+Malwadi+Road+Pune+411058",
   googleReviewsUrl: "https://share.google/0OoJEAVJyM0LuBFcT",
   social: [
-    { label: "Instagram", href: "https://www.instagram.com/growthikmedia" },
-    { label: "Facebook", href: "https://www.facebook.com/growthikmedia" },
-    { label: "LinkedIn", href: "https://www.linkedin.com/company/growthikmedia" },
-    { label: "YouTube", href: "https://www.youtube.com/@growthikmedia" },
-    { label: "X (Twitter)", href: "https://x.com/growthikmedia" },
+    { label: "Instagram", icon: "instagram", href: "https://www.instagram.com/growthikmedia" },
+    { label: "Facebook", icon: "facebook", href: "https://www.facebook.com/growthikmedia" },
+    { label: "LinkedIn", icon: "linkedin", href: "https://www.linkedin.com/company/growthikmedia" },
+    { label: "YouTube", icon: "youtube", href: "https://www.youtube.com/@growthikmedia" },
+    { label: "X (Twitter)", icon: "x", href: "https://x.com/growthikmedia" },
   ],
   founder: {
     name: "Amol Kadam",
     role: "Founder & Digital Marketing Strategist",
     social: [
-      { label: "LinkedIn", href: "https://www.linkedin.com/in/amolkadam77/" },
-      { label: "Instagram", href: "https://www.instagram.com/adflux_77/" },
-      { label: "Facebook", href: "https://www.facebook.com/profile.php?id=61595067885489" },
+      { label: "LinkedIn", icon: "linkedin", href: "https://www.linkedin.com/in/amolkadam77/" },
+      { label: "Instagram", icon: "instagram", href: "https://www.instagram.com/adflux_77/" },
+      { label: "Facebook", icon: "facebook", href: "https://www.facebook.com/profile.php?id=61595067885489" },
     ],
   },
   services: [

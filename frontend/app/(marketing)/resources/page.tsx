@@ -89,7 +89,7 @@ const categories = [
 export default function ResourcesPage() {
   return (
     <div className="bg-background">
-      <section className="page-hero under-header site-navy site-glow">
+      <section className="page-hero under-header site-dark site-glow">
         <h1 className="heading-page text-foreground">
           Resources &amp; Learning
         </h1>

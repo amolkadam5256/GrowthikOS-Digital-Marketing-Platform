@@ -17,7 +17,7 @@ export const integrations: Integration[] = [
   { name: "Meta", ...from(siMeta), use: "Facebook and Instagram ads, WhatsApp Cloud API", status: "building" },
   { name: "Microsoft", path: "M0 0h11.4v11.4H0zM12.6 0H24v11.4H12.6zM0 12.6h11.4V24H0zM12.6 12.6H24V24H12.6z", color: "#0078D4", use: "Sign-in with a work account", status: "building" },
   { name: "LinkedIn", mark: "in", color: "#0A66C2", use: "Posts and lead forms", status: "planned" },
-  { name: "OpenAI", mark: "AI", color: "#0a1033", use: "Language models for the assistant", status: "planned" },
+  { name: "OpenAI", mark: "AI", color: "#0d0d0d", use: "Language models for the assistant", status: "planned" },
   { name: "Claude", ...from(siClaude), use: "Language models for the assistant", status: "planned" },
   { name: "Gemini", ...from(siGooglegemini), use: "Language models for the assistant", status: "planned" },
   { name: "Stripe", ...from(siStripe), use: "International card payments", status: "planned" },

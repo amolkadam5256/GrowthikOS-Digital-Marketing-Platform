@@ -11,10 +11,10 @@ const rupees = (value: number) => `₹${Math.round(value).toLocaleString("en-IN"
 const ranges = [4, 8, 12];
 /** Share of leads, revenue per lead and spend per lead for each sample channel. */
 const channels = [
-  { name: "Organic search", share: 0.46, worth: 2100, cost: 130, color: "#2a4bff" },
-  { name: "Paid ads", share: 0.31, worth: 1900, cost: 965, color: "#7a3cff" },
-  { name: "Social", share: 0.15, worth: 1300, cost: 600, color: "#ff4326" },
-  { name: "Direct", share: 0.08, worth: 2300, cost: 90, color: "#8b97c4" },
+  { name: "Organic search", share: 0.46, worth: 2100, cost: 130, color: "var(--primary)" },
+  { name: "Paid ads", share: 0.31, worth: 1900, cost: 965, color: "var(--contrast)" },
+  { name: "Social", share: 0.15, worth: 1300, cost: 600, color: "var(--neutral)" },
+  { name: "Direct", share: 0.08, worth: 2300, cost: 90, color: "#f5a3aa" },
 ];
 const weekly = [62, 74, 70, 91, 86, 104, 98, 118, 126, 121, 148, 186];
 const funnel = [["Visits", 1], ["Clicks", 0.42], ["Leads", 0.15], ["Customers", 0.04]] as const;
@@ -61,8 +61,8 @@ export function AnalyticsBoard() {
           <div key={label} className="flex items-baseline justify-between rounded-2xl border border-border bg-card p-5 sm:block"><p className="text-sm text-muted-foreground">{label}</p><p className="text-2xl font-semibold sm:mt-2 sm:text-3xl"><Count to={to} prefix={prefix} suffix={suffix} decimals={decimals} /></p></div>
         ))}
         <Panel title="Revenue and ad spend" className="lg:col-span-3">
-          <div className="mb-4 flex gap-5 text-sm text-muted-foreground"><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-primary" />Revenue</span><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-(--ember)" />Ad spend</span></div>
-          <LineChart label="Revenue and ad spend" labels={data.labels} series={[{ name: "Revenue", color: "var(--primary)", values: data.revenue, format: rupees }, { name: "Ad spend", color: "var(--ember)", values: data.spend, format: rupees }]} className="[&>div:first-child]:h-60" />
+          <div className="mb-4 flex gap-5 text-sm text-muted-foreground"><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-primary" />Revenue</span><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-(--contrast)" />Ad spend</span></div>
+          <LineChart label="Revenue and ad spend" labels={data.labels} series={[{ name: "Revenue", color: "var(--primary)", values: data.revenue, format: rupees }, { name: "Ad spend", color: "var(--contrast)", values: data.spend, format: rupees }]} className="[&>div:first-child]:h-60" />
         </Panel>
         <Panel title="Funnel">
           <ul className="space-y-3">
@@ -88,7 +88,7 @@ export function AnalyticsBoard() {
           </table>
         </Panel>
         <Panel title="Busiest hours">
-          <div className="grid gap-1" dir="ltr" role="img" aria-label="Sample heatmap: most visits on weekday mornings">{heat.map((row, d) => <div key={d} className="grid grid-cols-12 gap-1">{row.map((v, h) => <span key={h} className="h-6 rounded" style={{ background: "var(--violet)", opacity: v }} />)}</div>)}</div>
+          <div className="grid gap-1" dir="ltr" role="img" aria-label="Sample heatmap: most visits on weekday mornings">{heat.map((row, d) => <div key={d} className="grid grid-cols-12 gap-1">{row.map((v, h) => <span key={h} className="h-6 rounded" style={{ background: "var(--primary)", opacity: v }} />)}</div>)}</div>
         </Panel>
       </div>
     </div>

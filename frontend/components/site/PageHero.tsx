@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 /** Opening section of the new pages: a large title, and room for a drawing or a demo. */
 export function PageHero({ title, copy, label, actions, children, className }: { title: string; copy: string; label?: ReactNode; actions?: ReactNode; children?: ReactNode; className?: string }) {
   return (
-    <section className="under-header site-navy site-glow overflow-hidden">
+    <section className="under-header site-dark site-glow overflow-hidden">
       <div aria-hidden="true" className="site-spotlight pointer-events-none absolute inset-0 -z-10 hidden lg:block" />
       <div className={cn("container-enterprise grid items-center gap-14 py-16 sm:py-20 lg:py-28", children && "lg:grid-cols-[1fr_1.1fr] lg:gap-20", className)}>
         <div>

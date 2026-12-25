@@ -8,15 +8,15 @@ import type { ProductData } from "@/lib/products-data";
 import { Sample } from "./kit";
 import { ProductDrawing } from "./visuals";
 
-/** The product in a window: choosing a feature shows what it does. Always light, so it stands out on navy. */
+/** The product in a window: choosing a feature shows what it does. Always light, so it stands out on black. */
 export function ProductMockup({ product: { slug, name, features }, className }: { product: Pick<ProductData, "slug" | "name" | "features">; className?: string }) {
   const [active, setActive] = useState(0);
   const feature = features[active];
 
   return (
-    <div className={cn("site overflow-hidden rounded-2xl border border-border text-start shadow-[0_30px_90px_-30px_rgba(5,10,60,0.55)]", className)}>
+    <div className={cn("site overflow-hidden rounded-2xl border border-border text-start shadow-[0_30px_90px_-30px_rgba(0,0,0,0.55)]", className)}>
       <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-        {["bg-(--ember)", "bg-violet-400", "bg-primary"].map((c) => <i key={c} className={cn("h-2.5 w-2.5 rounded-full", c)} />)}
+        {["bg-primary", "bg-(--contrast)", "bg-(--neutral)"].map((c) => <i key={c} className={cn("h-2.5 w-2.5 rounded-full", c)} />)}
         <p className="ms-2 truncate text-sm font-semibold">{name}</p>
         <Sample className="ms-auto" />
       </div>

@@ -86,7 +86,7 @@ export function Home({ hero }: { hero?: HeroCopy }) {
         <IntegrationGrid />
       </Band>
 
-      <Band tone="navy" id="agents" glow>
+      <Band tone="dark" id="agents" glow>
         <Head title="An AI agent for each job" copy="Each one works inside its own product, with you approving what goes out." action={<TextLink href="/ai-agents">Meet the agents</TextLink>} />
         <AgentExplorer />
       </Band>
@@ -124,7 +124,7 @@ export function Home({ hero }: { hero?: HeroCopy }) {
             <li key={item.role} className="border-b border-border">
               <Reveal fx={i % 2 ? "fade-left" : "fade-right"}>
                 <Link href={item.href} className="group flex items-start gap-5 py-8">
-                  <PlayMark className="mt-2 h-4 text-(--ember) transition-transform group-hover:translate-x-1.5 rtl:group-hover:-translate-x-1.5" />
+                  <PlayMark className="mt-2 h-4 text-(--mark) transition-transform group-hover:translate-x-1.5 rtl:group-hover:-translate-x-1.5" />
                   <span><span className="poster block text-2xl group-hover:text-primary-400 sm:text-3xl">{item.role}</span><span className="mt-2.5 block leading-7 text-muted-foreground">{item.copy}</span></span>
                 </Link>
               </Reveal>
@@ -138,7 +138,7 @@ export function Home({ hero }: { hero?: HeroCopy }) {
         <ReportDemo />
       </Band>
 
-      <Band tone="navy" id="enterprise" glow>
+      <Band tone="dark" id="enterprise" glow>
         <Head title="Ready for larger teams" copy="Control, separation and records for agencies and multi-branch companies." />
         <div className="grid grid-cols-1 gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
           {enterprise.map((item, i) => (
@@ -157,7 +157,7 @@ export function Home({ hero }: { hero?: HeroCopy }) {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {learn.map((item, i) => (
             <Reveal key={item.title} delay={i * 70}>
-              <Link href={item.href} className={`${["site-blue", "site-mist", "site-navy", "site-mist"][i]} flex min-h-56 flex-col justify-between rounded-3xl p-6 transition-transform duration-300 hover:-translate-y-1.5`}>
+              <Link href={item.href} className={`${["site-red", "site-mist", "site-dark", "site-mist"][i]} flex min-h-56 flex-col justify-between rounded-3xl p-6 transition-transform duration-300 hover:-translate-y-1.5`}>
                 <item.icon className="h-12 w-12 text-primary-400" strokeWidth={1.2} aria-hidden="true" />
                 <span><span className="poster block text-3xl">{item.title}</span><span className="mt-2 block text-sm text-muted-foreground">{item.copy}</span></span>
               </Link>

@@ -72,11 +72,11 @@ export function ProductPageTemplate({ product }: { product: ProductData }) {
         </div>
       </Band>
 
-      <Band tone="navy" glow>
+      <Band tone="dark" glow>
         <Head title="What changes for you" />
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           {product.benefits.map((benefit, i) => (
-            <Reveal key={benefit.title} fx="zoom-in" delay={i * 90} className={cn("rounded-3xl p-8", ["site-blue", "border border-border bg-card", "site-mist"][i % 3])}>
+            <Reveal key={benefit.title} fx="zoom-in" delay={i * 90} className={cn("rounded-3xl p-8", ["site-red", "border border-border bg-card", "site-mist"][i % 3])}>
               <h3 className="poster text-3xl leading-tight">{benefit.title}</h3>
               <p className="mt-16 leading-7 text-muted-foreground">{benefit.description}</p>
             </Reveal>

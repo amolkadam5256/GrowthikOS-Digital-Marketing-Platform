@@ -35,7 +35,7 @@ const companyLinks = [
 export function MarketingFooter() {
   return (
     <footer>
-      <section className="site-blue overflow-hidden">
+      <section className="site-red overflow-hidden">
         <div className="container-enterprise py-20 sm:py-28">
           <h2 className="poster max-w-[12ch] text-[clamp(2.75rem,8vw,7.5rem)]">Ready to scale your marketing?</h2>
           <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
@@ -51,7 +51,7 @@ export function MarketingFooter() {
         </div>
       </section>
 
-      <div className="site-navy overflow-hidden">
+      <div className="site-dark overflow-hidden">
       <div className="container-enterprise py-16">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
           <div className="col-span-2 md:col-span-4 lg:col-span-1">

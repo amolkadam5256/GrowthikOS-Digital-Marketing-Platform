@@ -32,12 +32,12 @@ export function Hero({ copy = defaultCopy }: { copy?: HeroCopy }) {
   });
 
   return (
-    <section ref={root} className="under-header site-navy site-glow overflow-hidden">
+    <section ref={root} className="under-header site-dark site-glow overflow-hidden">
       <div aria-hidden="true" className="site-spotlight pointer-events-none absolute inset-0 -z-10 hidden lg:block" />
       <svg viewBox="0 0 1440 620" fill="none" aria-hidden="true" preserveAspectRatio="xMidYMid slice" className="pointer-events-none absolute inset-x-0 top-0 -z-10 hidden h-[46rem] w-full opacity-60 md:block rtl:-scale-x-100">
         <path data-growth d="M-20 566 C180 560 260 470 420 486 S660 560 800 430 S1010 330 1120 250 S1250 120 1316 96" stroke="url(#growth)" strokeWidth="3" strokeLinecap="round" />
-        <path data-tip d="M1312 72 l34 20 a4 4 0 0 1 0 7 l-34 20 a4 4 0 0 1-6-3.5 v-40 a4 4 0 0 1 6-3.5Z" fill="#ff4326" />
-        <defs><linearGradient id="growth" x1="0" x2="1"><stop offset="0.42" stopColor="#3f5eff" stopOpacity="0" /><stop offset="0.62" stopColor="#7a3cff" /><stop offset="1" stopColor="#ff4326" /></linearGradient></defs>
+        <path data-tip d="M1312 72 l34 20 a4 4 0 0 1 0 7 l-34 20 a4 4 0 0 1-6-3.5 v-40 a4 4 0 0 1 6-3.5Z" fill="#f22e52" />
+        <defs><linearGradient id="growth" x1="0" x2="1"><stop offset="0.42" stopColor="#d90b1c" stopOpacity="0" /><stop offset="0.62" stopColor="#d90b1c" /><stop offset="1" stopColor="#f22e52" /></linearGradient></defs>
       </svg>
 
       <div className="container-enterprise pb-28 pt-16 sm:pt-20 lg:pb-40 lg:pt-24">

@@ -10,7 +10,7 @@ const rows = [products.slice(0, 5), products.slice(5, 10), products.slice(10)];
 /** A poster of product names that slides as the page moves. */
 export function ProductPoster() {
   return (
-    <section aria-hidden="true" className="site-blue overflow-hidden py-14 sm:py-20">
+    <section aria-hidden="true" className="site-red overflow-hidden py-14 sm:py-20">
       {rows.map((row, r) => (
         <Drift key={r} axis="x" by={r % 2 ? -140 : 140} className={cn("-mx-40 flex justify-center gap-x-8 whitespace-nowrap", r % 2 && "poster-outline")}>
           {row.map((product) => <span key={product.slug} className="poster text-[clamp(3rem,9.5vw,9.5rem)]">{product.name}</span>)}
@@ -22,7 +22,7 @@ export function ProductPoster() {
 
 /** One wide card in every row of three, on alternating sides. */
 const wide = new Set([0, 5, 6, 11, 12]);
-const tones: Record<number, string> = { 1: "site-navy", 6: "site-blue", 9: "site-navy", 12: "site-navy" };
+const tones: Record<number, string> = { 1: "site-dark", 6: "site-red", 9: "site-dark", 12: "site-dark" };
 
 export function ProductWall() {
   return (

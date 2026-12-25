@@ -12,7 +12,7 @@ const kinds = [
   { name: "Marketing overview", kpis: [["Leads", "312"], ["Cost per lead", "₹268"], ["Top 10 keywords", "41"]], summary: "More leads at a lower cost than last month. Organic search is the strongest source." },
   { name: "Executive summary", kpis: [["Leads", "312"], ["Revenue", "₹6,40,000"], ["Conversion rate", "3.8%"]], summary: "Three numbers and one decision: move more budget to search ads." },
 ];
-const colors = ["#2a4bff", "#7a3cff", "#ff4326", "#0c8a4d"];
+const colors = ["#d90b1c", "#111827", "#979da6", "#f5a3aa"];
 const bars = [35, 42, 40, 55, 52, 63, 60, 72, 70, 81, 78, 92];
 
 function Sheet({ kind, color, big }: { kind: (typeof kinds)[number]; color: string; big?: boolean }) {
@@ -60,7 +60,7 @@ export function ReportDemo() {
         </div>
       </div>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[70] bg-[#070b24]/75 backdrop-blur-sm" data-print-hide />
+        <Dialog.Overlay className="fixed inset-0 z-[70] bg-[#0d0d0d]/75 backdrop-blur-sm" data-print-hide />
         <Dialog.Content data-print-root aria-describedby={undefined} data-lenis-prevent className="site fixed left-1/2 top-1/2 z-[71] max-h-[90dvh] w-[min(46rem,calc(100vw-1.5rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl shadow-2xl">
           <div data-print-hide className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-background p-3 ps-6">
             <Dialog.Title className="font-sans! me-auto text-base font-semibold tracking-normal">Report preview</Dialog.Title>

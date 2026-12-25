@@ -13,11 +13,11 @@ function Portrait({ index }: { index: number }) {
     <div aria-hidden="true" className="relative mx-auto grid aspect-square w-full max-w-[17rem] place-items-center">
       {[0, 1, 2].map((ring) => (
         <motion.span key={ring} animate={{ rotate: index * (ring % 2 ? -52 : 52) + ring * 40 }} transition={{ type: "spring", stiffness: 50, damping: 14 }} className="absolute rounded-full border border-input" style={{ inset: `${ring * 15}%` }}>
-          <i className={cn("absolute start-1/2 top-0 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full rtl:translate-x-1/2", ["bg-(--ember)", "bg-(--violet)", "bg-primary-400"][ring])} />
+          <i className={cn("absolute start-1/2 top-0 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full rtl:translate-x-1/2", ["bg-primary", "bg-(--contrast)", "bg-(--neutral)"][ring])} />
         </motion.span>
       ))}
       <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span key={agent.id} initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }} className="grid h-24 w-24 place-items-center rounded-[1.75rem] bg-[linear-gradient(135deg,var(--primary),var(--violet))] text-white"><agent.icon className="h-10 w-10" strokeWidth={1.5} /></motion.span>
+        <motion.span key={agent.id} initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }} className="grid h-24 w-24 place-items-center rounded-[1.75rem] bg-[linear-gradient(135deg,var(--primary),var(--rose))] text-white"><agent.icon className="h-10 w-10" strokeWidth={1.5} /></motion.span>
       </AnimatePresence>
     </div>
   );
@@ -32,7 +32,7 @@ export function AgentExplorer() {
       <div role="group" aria-label="AI agents">
         {agents.map((item, i) => (
           <button key={item.id} type="button" aria-pressed={i === active} onClick={() => setActive(i)} className="group flex w-full items-center gap-4 border-b border-border py-4 text-start">
-            <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">{i === active && <span className="absolute inset-0 animate-ping rounded-full bg-(--ember) motion-reduce:hidden" />}<span className={cn("relative h-2.5 w-2.5 rounded-full", i === active ? "bg-(--ember)" : "bg-input")} /></span>
+            <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">{i === active && <span className="absolute inset-0 animate-ping rounded-full bg-(--mark) motion-reduce:hidden" />}<span className={cn("relative h-2.5 w-2.5 rounded-full", i === active ? "bg-(--mark)" : "bg-input")} /></span>
             <span className="min-w-0 flex-1"><span className={cn("poster block text-2xl transition-colors sm:text-3xl", i === active ? "text-foreground" : "text-muted-foreground group-hover:text-foreground")}>{item.name}</span><span className="mt-1.5 block text-sm leading-6 text-muted-foreground">{item.copy}</span></span>
             <item.icon className={cn("h-5 w-5 shrink-0", i === active ? "text-primary-400" : "text-muted-foreground")} aria-hidden="true" />
           </button>
@@ -42,7 +42,7 @@ export function AgentExplorer() {
         <div className="flex items-center justify-between gap-3"><p className="text-lg font-semibold">{agent.name}</p><Soon>Coming soon</Soon></div>
         <div className="mt-6 grid grid-cols-1 items-center gap-8 sm:grid-cols-[0.8fr_1fr]">
           <Portrait index={active} />
-          <ul className="space-y-3">{agent.steps.map((step) => <li key={step} className="flex items-start gap-3 leading-6"><PlayMark className="mt-1.5 text-(--ember)" />{step}</li>)}</ul>
+          <ul className="space-y-3">{agent.steps.map((step) => <li key={step} className="flex items-start gap-3 leading-6"><PlayMark className="mt-1.5 text-(--mark)" />{step}</li>)}</ul>
         </div>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={agent.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="mt-8 space-y-3 border-t border-border pt-6 text-[0.9375rem] leading-6 sm:min-h-48">

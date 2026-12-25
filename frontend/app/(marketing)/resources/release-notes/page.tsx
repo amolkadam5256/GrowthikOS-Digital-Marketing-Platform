@@ -16,7 +16,7 @@ const releases = [
 export default function ReleaseNotesPage() {
   return (
     <div>
-      <section className="page-hero under-header site-navy site-glow">
+      <section className="page-hero under-header site-dark site-glow">
         <h1 className="heading-page">Release Notes</h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-muted-foreground">Latest updates, new features, and improvements to GrowthikOS.</p>
       </section>

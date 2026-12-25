@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { BrandIcon } from "@/components/shared/BrandIcon";
 import { LanguageOptions } from "@/components/shared/LanguageOptions";
 import { changeLanguage } from "@/i18n/client";
 import { defaultLocale, fullLocales, type Locale } from "@/i18n/config";
@@ -272,9 +273,10 @@ function ConnectedAccounts({ run, busy }: { run: (action: () => Promise<string>)
             const account = accounts?.find((a) => a.provider === provider.slug);
             return (
               <li key={provider.slug} className="flex items-center justify-between gap-3 py-3 text-sm">
-                <span className="min-w-0 truncate text-foreground">{provider.name}{account?.email && ` (${account.email})`}</span>
+                <span className="flex min-w-0 items-center gap-3 text-foreground"><span role="img" aria-label={provider.name} title={provider.name}><BrandIcon name={provider.slug} /></span>{account?.email && <span className="truncate" translate="no">{account.email}</span>}</span>
                 <Button
                   variant="outline" size="sm" disabled={busy || !accounts}
+                  aria-label={account ? `Disconnect ${provider.name}` : `Connect ${provider.name}`}
                   onClick={() => run(async () => {
                     if (!account) { await linkSocialAccount(provider.slug); return "Opening..."; }
                     await unlinkSocialAccount(provider.slug);

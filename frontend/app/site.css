@@ -3,11 +3,12 @@
 
    A tone class sets every color token for what is inside it, so any component
    built on tokens (bg-card, text-foreground, border-border…) fits each tone:
-     site        white            site-mist   pale blue-gray
-     site-navy   deep navy        site-blue   electric blue poster
+     site        white            site-mist   light gray
+     site-dark   black            site-red    brand red poster
+   The colors are those of growthikmedia.com and the Growthik logo.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-:is(.site, .site-mist, .site-navy, .site-blue) {
+:is(.site, .site-mist, .site-dark, .site-red) {
   background-color: var(--background);
   color: var(--foreground);
 }
@@ -15,96 +16,104 @@
 .site, .site-mist {
   color-scheme: light;
   --background: #ffffff;
-  --foreground: #0a1033;
+  --foreground: #111827;
   --card: #ffffff;
-  --card-foreground: #0a1033;
+  --card-foreground: #111827;
   --popover: #ffffff;
-  --popover-foreground: #0a1033;
-  --primary: #2a4bff;
-  --primary-300: #1430c4;
-  --primary-400: #2a4bff;
-  --primary-500: #2a4bff;
-  --primary-600: #1a37db;
-  --primary-700: #1430c4;
-  --secondary: #eef1fc;
-  --secondary-foreground: #0a1033;
-  --muted: #eef1fc;
-  --muted-foreground: #4f5a7d;
-  --accent: #eef1ff;
-  --accent-foreground: #0a1033;
-  --destructive-text: #c8102e;
-  --success: #0c8a4d;
-  --warning: #a35c00;
-  --surface: rgba(10, 16, 51, 0.03);
-  --surface-strong: rgba(10, 16, 51, 0.08);
+  --popover-foreground: #111827;
+  --primary: #d90b1c;
+  --primary-300: #9f0a16;
+  --primary-400: #d90b1c;
+  --primary-500: #d90b1c;
+  --primary-600: #b90918;
+  --primary-700: #9f0a16;
+  --secondary: #f2f2f2;
+  --secondary-foreground: #111827;
+  --muted: #f2f2f2;
+  --muted-foreground: #4b5563;
+  --accent: #fdeced;
+  --accent-foreground: #111827;
+  --destructive-text: #b90918;
+  --success: #0a6b3c;
+  --warning: #8a4e00;
+  --surface: rgba(13, 13, 13, 0.03);
+  --surface-strong: rgba(13, 13, 13, 0.08);
   --surface-elevated: #ffffff;
-  --border: #dce1f2;
-  --input: #c3cbe6;
-  --ring: #2a4bff;
-  --ring-rgb: 42, 75, 255;
-  --violet: #7a3cff;
-  --ember: #ff4326; /* the red of the logo's play mark: the second line in a chart, never a button */
+  --border: #e5e7eb;
+  --input: #d1d5db;
+  --ring: #d90b1c;
+  --ring-rgb: 217, 11, 28;
+  --rose: #f22e52;     /* the light red of the logo, beside the main red */
+  --mark: #d90b1c;     /* the play mark of the logo */
+  --contrast: #111827; /* second line or color in a chart */
+  --neutral: #979da6;  /* third color in a chart */
   --glass-bg: rgba(255, 255, 255, 0.82);
 }
-.site-mist { --background: #eff2fc; }
+.site-mist { --background: #f2f2f2; --primary-400: #c20a19; --secondary: #e5e7eb; --muted: #e5e7eb; --border: #dcdfe4; }
 
-.site-navy, body.on-site {
+.site-dark, body.on-site {
   color-scheme: dark;
-  --background: #070b24;
+  --background: #0d0d0d;
   --foreground: #ffffff;
-  --card: #0f1539;
+  --card: #181818;
   --card-foreground: #ffffff;
-  --popover: #0f1539;
+  --popover: #181818;
   --popover-foreground: #ffffff;
-  --primary: #3f5eff;
-  --primary-300: #b9c5ff;
-  --primary-400: #93a6ff;
-  --primary-500: #3f5eff;
-  --primary-600: #2a4bff;
-  --primary-700: #2a4bff;
-  --secondary: #171f4c;
+  --primary: #d90b1c;
+  --primary-300: #ff949b;
+  --primary-400: #ff5562;
+  --primary-500: #d90b1c;
+  --primary-600: #b90918;
+  --primary-700: #9f0a16;
+  --secondary: #242424;
   --secondary-foreground: #ffffff;
-  --muted: #171f4c;
-  --muted-foreground: #aab4d9;
-  --accent: #171f4c;
+  --muted: #242424;
+  --muted-foreground: #b3b8bf;
+  --accent: #2a1517;
   --accent-foreground: #ffffff;
-  --destructive-text: #ff8a80;
+  --destructive-text: #ff7a80;
   --success: #46d58c;
   --warning: #ffc15e;
   --surface: rgba(255, 255, 255, 0.04);
   --surface-strong: rgba(255, 255, 255, 0.1);
-  --surface-elevated: #0f1539;
-  --border: #232c5e;
-  --input: #35407c;
-  --ring: #93a6ff;
-  --ring-rgb: 147, 166, 255;
-  --violet: #a67cff;
-  --ember: #ff6a4d;
-  --glass-bg: rgba(7, 11, 36, 0.78);
+  --surface-elevated: #181818;
+  --border: #2e2e2e;
+  --input: #454545;
+  --ring: #ff5562;
+  --ring-rgb: 255, 85, 98;
+  --rose: #f22e52;
+  --mark: #f22e52;
+  --contrast: #e5e7eb;
+  --neutral: #979da6;
+  --glass-bg: rgba(13, 13, 13, 0.78);
 }
 
-.site-blue {
+.site-red {
   color-scheme: dark;
-  --background: #2a4bff;
+  --background: #d90b1c;
   --foreground: #ffffff;
-  --card: #1d3be6;
+  --card: #b90918;
   --card-foreground: #ffffff;
-  --primary: #0a1033;
+  --primary: #0d0d0d;
   --primary-300: #ffffff;
   --primary-400: #ffffff;
-  --primary-500: #0a1033;
-  --primary-600: #1b2560;
-  --muted-foreground: #dde3ff;
-  --border: #5d77ff;
-  --input: #8497ff;
-  --accent: #1d3be6;
+  --primary-500: #0d0d0d;
+  --primary-600: #2a2a2a;
+  --muted-foreground: #ffe9ea;
+  --border: #ee5a66;
+  --input: #f48d95;
+  --accent: #b90918;
   --surface-strong: rgba(255, 255, 255, 0.16);
+  --rose: #f22e52;
+  --mark: #ffffff;
+  --contrast: #ffffff;
+  --neutral: #ffc2c6;
   --ring: #ffffff;
   --ring-rgb: 255, 255, 255;
 }
 
 /* ── Type: large, tight, confident. Body text stays in Geist. ── */
-:is(.site, .site-navy) :is(h1, h2, h3, .poster) { font-family: var(--font-bricolage, var(--font-geist-sans)), ui-sans-serif, system-ui, sans-serif; }
+:is(.site, .site-dark) :is(h1, h2, h3, .poster) { font-family: var(--font-bricolage, var(--font-geist-sans)), ui-sans-serif, system-ui, sans-serif; }
 .site .heading-page { font-size: clamp(2.5rem, 1.2rem + 4.6vw, 5rem); line-height: 1; font-weight: 700; letter-spacing: -0.045em; }
 .site .heading-section { font-size: clamp(2rem, 1.2rem + 3vw, 3.75rem); line-height: 1.02; font-weight: 700; letter-spacing: -0.04em; }
 .site .heading-card { font-size: 1.1875rem; line-height: 1.35; letter-spacing: -0.02em; }
@@ -120,24 +129,24 @@ html:not([lang^="en"]) .site .heading-section { font-size: clamp(1.75rem, 1rem +
 html:not([lang^="en"]) .poster { letter-spacing: normal; line-height: 1.35; }
 
 /* ── Header: clear over a dark opening section, blurred once the page moves ── */
-.site-header { background: #070b24; border-bottom: 1px solid transparent; transition: background-color 250ms, border-color 250ms; }
+.site-header { background: #0d0d0d; border-bottom: 1px solid transparent; transition: background-color 250ms, border-color 250ms; }
 .site:has(.under-header) .site-header[data-top="true"] { background: transparent; }
-.site-header[data-top="false"] { background: rgba(7, 11, 36, 0.94); backdrop-filter: blur(18px) saturate(1.4); border-color: rgba(147, 166, 255, 0.16); }
+.site-header[data-top="false"] { background: rgba(13, 13, 13, 0.94); backdrop-filter: blur(18px) saturate(1.4); border-color: rgba(255, 255, 255, 0.12); }
 .under-header { margin-top: -4.5rem; padding-top: 4.5rem; }
 
 .page-hero { padding: calc(4.5rem + clamp(3.5rem, 8vw, 7rem)) 1rem clamp(3.5rem, 7vw, 6rem); text-align: center; }
 .page-hero + section { padding-top: 5rem; }
 
-/* ── Light behind the navy sections ── */
+/* ── Light behind the black sections ── */
 .site-glow { position: relative; isolation: isolate; }
 .site-glow::before {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(60rem 38rem at 78% 4%, rgba(63, 94, 255, 0.42), transparent 68%),
-    radial-gradient(44rem 32rem at 12% 62%, rgba(122, 60, 255, 0.3), transparent 70%);
+    radial-gradient(60rem 38rem at 78% 4%, rgba(217, 11, 28, 0.34), transparent 68%),
+    radial-gradient(44rem 32rem at 12% 62%, rgba(242, 46, 82, 0.16), transparent 70%);
 }
 /* Follows the pointer; the position is set in components/site/motion.tsx */
-.site-spotlight { background: radial-gradient(26rem 26rem at var(--mx, 50%) var(--my, 30%), rgba(147, 166, 255, 0.16), transparent 70%); }
+.site-spotlight { background: radial-gradient(26rem 26rem at var(--mx, 50%) var(--my, 30%), rgba(242, 46, 82, 0.14), transparent 70%); }
 
 .site-dots { background-image: radial-gradient(var(--border) 1.2px, transparent 1.2px); background-size: 22px 22px; }
 
