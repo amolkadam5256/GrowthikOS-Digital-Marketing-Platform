@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import mailer
 from app.core.client import client_ip
 from app.core.dependencies import (
     get_current_active_superuser,
@@ -16,6 +17,7 @@ from app.core.dependencies import (
     require_platform,
 )
 from app.core.permissions import PLATFORM_PERMISSIONS
+from app.core.mail_log import EmailDelivery, masked
 from app.database import get_db
 from app.modules.billing.entitlements import _usable
 from app.modules.billing.models import BillingPlan, Subscription
@@ -224,6 +226,37 @@ async def remove_staff(
         db, user_id=actor.id, action="admin.staff_removed", resource_type="user", resource_id=user_id,
         description=f"Sub-admin {user_id} removed", ip_address=client_ip(request),
     )
+
+
+# ── Email ───────────────────────────────────────────────────────────────────
+@router.get("/email")
+async def email_status(_: User = Depends(get_current_active_superuser), db: AsyncSession = Depends(get_db)):
+    """Is email connected, and what happened to the latest ones. The password is never returned."""
+    rows = await db.execute(select(EmailDelivery).order_by(EmailDelivery.id.desc()).limit(30))
+    return {
+        "configured": mailer.email_is_configured(),
+        "sender": mailer.settings.EMAIL_FROM,
+        "admins": [masked(one) for one in mailer.admin_addresses()],
+        "deliveries": [
+            {"id": r.id, "kind": r.kind, "recipient": r.recipient, "status": r.status, "reason": r.reason, "created_at": r.created_at}
+            for r in rows.scalars()
+        ],
+    }
+
+
+@router.post("/email/test")
+async def test_email(
+    request: Request, actor: User = Depends(get_current_active_superuser), db: AsyncSession = Depends(get_db),
+):
+    """Only to the address of the person who asks, so it cannot be used to write to others."""
+    if not mailer.email_is_configured():
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Email is not connected yet.")
+    if not actor.email:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Your account has no email address.")
+    if not await mailer.send("test", mailer.test_message(actor.email)):
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "The mail server did not accept the email.")
+    await crud.create_audit_log(db, user_id=actor.id, action="admin.email_test", description="Test email sent", ip_address=client_ip(request))
+    return {"message": "Sent"}
 
 
 @router.get("/audit-logs", response_model=list[AuditLogResponse])

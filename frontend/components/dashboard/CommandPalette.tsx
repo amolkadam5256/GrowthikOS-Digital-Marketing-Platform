@@ -47,7 +47,6 @@ const staticCommands: CommandItem[] = [
   { id: "nav-dashboard", label: "Dashboard", description: "Analytics dashboard", href: "/dashboard", icon: LayoutDashboard, category: "Navigation" },
   { id: "nav-billing", label: "Billing", description: "Plan and invoices", href: "/billing", icon: CreditCard, category: "Navigation" },
   { id: "nav-settings", label: "Settings", description: "Account settings", href: "/settings", icon: Settings2, category: "Navigation" },
-  { id: "nav-admin", label: "Super Admin", description: "Admin control panel", href: "/dashboard/admin", icon: Sparkles, category: "Navigation" },
 ];
 
 // Quick action items
@@ -56,8 +55,6 @@ const actionCommands: CommandItem[] = [
   { id: "act-contact", label: "Add Contact", description: "Add a new contact to your CRM", href: "/tools/whatsapp/contacts", icon: Users, category: "Actions", keywords: ["contact", "add", "subscriber"] },
   { id: "act-broadcast", label: "Send Broadcast", description: "Send a WhatsApp broadcast", href: "/tools/whatsapp/campaigns", icon: Zap, category: "Actions", keywords: ["broadcast", "whatsapp", "send"] },
   { id: "act-email", label: "Compose Email", description: "Create a new email campaign", href: "/tools/email/campaigns", icon: Mail, category: "Actions", keywords: ["email", "compose", "send"] },
-  { id: "act-automation", label: "Build Automation", description: "Create a new workflow automation", href: "/tools/automation/workflows", icon: Workflow, category: "Actions", keywords: ["automation", "workflow", "trigger"] },
-  { id: "act-ai", label: "Ask AI Assistant", description: "Generate content with AI", href: "/tools/ai-assistant/content", icon: Bot, category: "Actions", keywords: ["ai", "generate", "content"] },
 ];
 
 // Map module icon names

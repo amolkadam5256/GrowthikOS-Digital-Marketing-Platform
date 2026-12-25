@@ -12,6 +12,8 @@ from app.core.config import get_settings
 
 API = "/api/v1"
 MAX_BODY = 1_000_000
+WEBHOOK = f"{API}/whatsapp/webhook"
+BODY_LIMITS = {WEBHOOK: 3_000_000}  # Meta sends up to 3 MB at once
 
 # (method, path, calls, seconds) per address. Everything else shares GENERAL.
 LIMITS = {
@@ -23,8 +25,15 @@ LIMITS = {
     f"{API}/auth/verify-email": (20, 3600),
     f"{API}/auth/verify-email/resend": (10, 3600),
     f"{API}/auth/change-password": (10, 3600),
+    f"{API}/auth/social/continue": (20, 300),
+    f"{API}/auth/mfa/setup": (10, 3600),
+    f"{API}/security/not-me": (10, 3600),
     f"{API}/organizations/invitations/accept": (20, 3600),
+    f"{API}/admin/email/test": (5, 3600),
     f"{API}/billing/coupons/validate": (20, 3600),
+    f"{API}/whatsapp/account": (20, 3600),
+    f"{API}/whatsapp/account/register": (10, 3600),
+    WEBHOOK: (6000, 60),  # all customers together, from a few addresses of Meta
 }
 GENERAL = (600, 60)
 
@@ -115,8 +124,9 @@ class ProtectionMiddleware:
                 await refuse(429, "Too many requests. Please wait a little and try again.")
                 return
 
+        most = BODY_LIMITS.get(path, MAX_BODY)
         length = request.headers.get("content-length", "0")
-        if not (length.isascii() and length.isdigit()) or int(length) > MAX_BODY:
+        if not (length.isascii() and length.isdigit()) or int(length) > most:
             await refuse(413, "This request is too large.")
             return
 
@@ -126,7 +136,7 @@ class ProtectionMiddleware:
             nonlocal size
             message = await receive()
             size += len(message.get("body", b""))
-            if size > MAX_BODY:  # Sent in pieces, without saying how long it is.
+            if size > most:  # Sent in pieces, without saying how long it is.
                 raise TooLarge
             return message
 

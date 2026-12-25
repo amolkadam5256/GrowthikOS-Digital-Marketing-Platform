@@ -51,7 +51,7 @@ export function ProfileMenu() {
               {initials}
             </AvatarFallback>
           </Avatar>
-          <span className="hidden sm:block text-xs font-bold text-muted-foreground max-w-[100px] truncate">
+          <span className="hidden sm:block text-xs font-bold text-muted-foreground max-w-[6.25rem] truncate">
             {user?.name || user?.email || "User"}
           </span>
         </button>

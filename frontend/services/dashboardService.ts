@@ -22,6 +22,7 @@ export const dashboardService = {
       method: "POST",
       body: JSON.stringify({ title, due_date: dueDate || null }),
     }),
+  deleteTask: (id: number) => apiFetch<void>(`/api/v1/dashboard/tasks/${id}`, { method: "DELETE" }),
   completeTask: (id: number) =>
     apiFetch<Task>(`/api/v1/dashboard/tasks/${id}`, {
       method: "PATCH",

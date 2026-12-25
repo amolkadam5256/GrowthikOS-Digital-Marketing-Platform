@@ -39,7 +39,7 @@ import { cn } from "@/lib/utils";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { useSidebarStore } from "@/store/sidebarStore";
 import { useNotificationStore } from "@/store";
-import { useAccessStore, useModuleStore } from "@/store";
+import { useAccessStore } from "@/store";
 import {
   getAllModules,
   getModule,
@@ -82,6 +82,9 @@ const categoryLabels: Record<ModuleCategory, string> = {
   finance: "Finance",
 };
 
+// Tools without screens are announced, not opened
+const openTools = allTools.filter((tool) => tool.sections.length > 0);
+
 // Icon name → component resolver (for recents)
 const iconMap: Record<string, LucideIcon> = {
   Home,
@@ -120,7 +123,6 @@ export function AppSidebar({
   } = useSidebarStore();
 
   const { notifications, unreadCount } = useNotificationStore();
-  const { availableModules } = useModuleStore();
   const rights = useAccessStore((state) => state.access?.permissions);
 
   // All registered modules (from registry)
@@ -208,8 +210,8 @@ export function AppSidebar({
   return (
     <div
       className={cn(
-        "flex h-screen flex-col bg-card/95 backdrop-blur-xl border-e border-border transition-all duration-300 ease-out",
-        collapsed ? "w-[68px]" : "w-[280px]",
+        "flex h-dvh flex-col bg-card/95 backdrop-blur-xl border-e border-border transition-all duration-300 ease-out",
+        collapsed ? "w-[4.25rem]" : "w-[17.5rem]",
       )}
     >
       {/* ═══ Header / Logo ═══ */}
@@ -252,7 +254,7 @@ export function AppSidebar({
       >
         {/* ── Quick Actions ── */}
         {!collapsed && (
-          <div className="mb-4">
+          <div className="mb-4 [@media(max-height:600px)]:hidden">
             <p className="px-2 mb-1.5 text-2xs font-bold uppercase tracking-wider text-muted-foreground/60">
               Quick Actions
             </p>
@@ -365,10 +367,10 @@ export function AppSidebar({
 
           {collapsed ? (
             <div className="space-y-0.5">
-              {allTools.map((tool) => (
+              {openTools.map((tool) => (
                 <SideTooltip key={tool.slug} label={tool.shortName}>
                   <Link
-                    href={tool.status === "locked" ? "/billing" : `/tools/${tool.slug}`}
+                    href={`/tools/${tool.slug}`}
                     onClick={onNavigate}
                     className={cn(
                       "flex items-center justify-center rounded-lg p-2 transition-all",
@@ -378,11 +380,6 @@ export function AppSidebar({
                     )}
                   >
                     <tool.icon className="h-4 w-4" />
-                    {tool.status === "locked" && (
-                      <span className="absolute -bottom-0.5 -end-0.5 h-3 w-3 grid place-items-center rounded-full bg-card border border-border">
-                        <LockKeyhole className="h-2 w-2 text-muted-foreground/50" />
-                      </span>
-                    )}
                   </Link>
                 </SideTooltip>
               ))}
@@ -405,7 +402,7 @@ export function AppSidebar({
         </div>
 
         {/* ── Modules by Category ── */}
-        <div className="mb-3">
+        {allModules.length > 0 && <div className="mb-3">
           {!collapsed && (
             <p className="px-2 mb-1.5 text-2xs font-bold uppercase tracking-wider text-muted-foreground/60">
               Modules
@@ -461,7 +458,7 @@ export function AppSidebar({
               )}
             </div>
           )}
-        </div>
+        </div>}
 
         {/* ── Admin Nav ── */}
         {userRole === "admin" && (
@@ -497,7 +494,7 @@ export function AppSidebar({
 
         {/* Plan badge */}
         {!collapsed && (
-          <div className="rounded-xl border border-border bg-muted p-3">
+          <div className="rounded-xl border border-border bg-muted p-3 [@media(max-height:800px)]:hidden">
             <div className="flex items-center justify-between mb-2">
               <p className="text-2xs font-bold uppercase tracking-wider text-primary-400">
                 Your plan
@@ -505,9 +502,6 @@ export function AppSidebar({
               <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
             </div>
             <p className="text-sm font-bold text-foreground">Plan and billing</p>
-            <p className="mt-0.5 text-2xs text-muted-foreground">
-              {availableModules.length} modules active
-            </p>
             <Link
               href="/billing"
               onClick={onNavigate}
@@ -647,14 +641,21 @@ function ToolLink({
     return segments[3] || "";
   }, [pathname]);
 
-  const isLocked = tool.status === "locked";
-  const href = isLocked ? "/billing" : `/tools/${tool.slug}`;
+  if (tool.sections.length === 0) {
+    return (
+      <div className="flex items-center gap-2.5 px-2.5 py-1.5 text-xs font-medium text-muted-foreground">
+        <tool.icon className="h-4 w-4 shrink-0" />
+        <span className="flex-1 truncate">{tool.shortName}</span>
+        <span className="rounded-lg border border-border px-1.5 py-0.5 text-2xs font-bold">Soon</span>
+      </div>
+    );
+  }
 
   return (
     <div>
       <div className="flex items-center gap-0.5">
         <Link
-          href={href}
+          href={`/tools/${tool.slug}`}
           onClick={onClick}
           className={cn(
             "group flex flex-1 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-all duration-150 min-w-0",
@@ -665,14 +666,6 @@ function ToolLink({
         >
           <tool.icon className={cn("h-4 w-4 shrink-0", active && "text-primary-400")} />
           <span className="flex-1 truncate text-xs">{tool.shortName}</span>
-          {tool.status === "locked" && (
-            <LockKeyhole className="h-3 w-3 text-muted-foreground/40" />
-          )}
-          {tool.status === "setup" && (
-            <span className="rounded-lg bg-primary/10 px-1 py-0.5 text-2xs font-bold uppercase text-primary-400">
-              New
-            </span>
-          )}
           {tool.status === "active" && (
             <span className="h-1.5 w-1.5 rounded-full bg-success shrink-0" />
           )}

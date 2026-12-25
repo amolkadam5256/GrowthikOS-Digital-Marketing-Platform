@@ -10,10 +10,12 @@ from app.api.v1.endpoints import (
     social,
     roles,
     billing,
+    crm,
     onboarding,
     dashboard,
     email,
     whatsapp,
+    whatsapp_webhook,
 )
 from app.modules.framework import router as framework_router
 
@@ -32,4 +34,6 @@ api_router.include_router(onboarding.router, prefix="/onboarding", tags=["onboar
 api_router.include_router(dashboard.router, prefix="/dashboard", tags=["dashboard"])
 api_router.include_router(email.router, prefix="/email", tags=["email"])
 api_router.include_router(whatsapp.router, prefix="/whatsapp", tags=["whatsapp"])
+api_router.include_router(whatsapp_webhook.router, prefix="/whatsapp", tags=["whatsapp"])
+api_router.include_router(crm.router, prefix="/crm", tags=["crm"])
 api_router.include_router(framework_router, prefix="/modules", tags=["modules"])

@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { ErrorNote } from "@/components/shared/ErrorNote";
 import { Field } from "@/components/shared/Field";
+import { EmailPanel } from "@/components/admin/EmailPanel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +19,7 @@ export default function AdminPage() {
     { value: "customers", label: "Customers", show: can("users.read"), body: <Customers canManage={can("users.manage")} /> },
     { value: "organizations", label: "Organizations", show: can("organizations.read"), body: <Organizations canManage={can("organizations.manage")} /> },
     { value: "staff", label: "Sub-admins", show: isSuperAdmin, body: <StaffList /> },
+    { value: "email", label: "Email", show: isSuperAdmin, body: <EmailPanel /> },
   ].filter((tab) => tab.show);
 
   if (!tabs.length) return <p className="text-sm text-muted-foreground">This area is only for Growthik staff.</p>;

@@ -2,9 +2,12 @@
 
 Last checked: 25 December 2026.
 
+Plans for every module, competitors and connections: [README.md](README.md). This file says what works today.
+
 ## Works, with tests
 
 - Sign-up with email or Indian mobile number, login, password reset, email confirmation, invitations.
+- Two-step login, new-device alerts, place of a login (shared by the person), logins of the team: [module 01](modules/01-login-and-security.md).
 - Seats: a plan's number of people is enforced, pending invitations included.
 - Devices: a second device is refused when the plan allows one. A copied cookie or link does not work in another browser.
 - Organizations, workspaces, roles with chosen rights, ownership transfer.
@@ -12,26 +15,33 @@ Last checked: 25 December 2026.
 - Plans, a 14-day trial once per organization and per person, invoices, coupons.
 - Profile and company details, with 100 credits when complete.
 - Public website: 15 products, 11 industries, AI agents, integrations, pricing, demo request and trial sign-up, in 12 languages. The demos on it use sample data. The demo form opens WhatsApp or an email with the request filled in; nothing is stored on our side.
-- Contacts, campaigns and templates for WhatsApp and email are stored. Nothing is sent yet.
+- Contacts, campaigns and templates for WhatsApp and email are stored. Bulk email is not sent yet.
+- WhatsApp groups, quick replies, keywords with a test box, sales pipeline, own task list, contact import and export (CSV), campaign report. A "Start here" screen ticks the setup steps by itself. Keywords answer by themselves once a WhatsApp number is connected.
+- WhatsApp overview with real numbers of both channels: totals, today, this month, 14 days, campaigns by status, latest campaigns and activity.
+- Log of account emails for Growthik super admins: kind, masked address, accepted or failed. Kept 90 days, never the text or link.
 
 ## Built, but needs keys and a real test
 
 | What | Needs | Where |
 |-|-|-|
-| Account emails | An SMTP provider | `SMTP_*` in `backend/.env` |
+| Account emails: confirm, welcome, new password, invitation, new device, notices to the owners | An app password of the Growthik Gmail account. Later an email service with our own domain | `venv/bin/python -m scripts.setup_email` in `backend/` |
+| Place of a login guessed from the internet address | An IP city file, package `maxminddb` | `GEOIP_DATABASE` |
 | Google, Microsoft, Facebook, GitHub login | An app at each provider | `*_CLIENT_ID`, `*_CLIENT_SECRET`, `API_PUBLIC_URL` |
 | Razorpay on the server | Razorpay account | `RAZORPAY_*` |
+| WhatsApp: connect a number, inbox, templates, broadcasts now or later, keyword answers, STOP and START | Your Meta app, App Review, a public HTTPS address. Tested only against a stand-in for Meta | `META_APP_ID`, `META_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_CONFIG_ID`: [steps](07-whatsapp-connection.md) |
 
 ## Not built yet, in the suggested order
 
+A newer proposal puts SEO first, because it needs no approval from Google or Meta: [05-build-plan.md](05-build-plan.md). Until the owner decides, both are proposals.
+
 1. **Razorpay checkout screen.** Without it nobody can pay online.
-2. **Leads and CRM.** Pipeline with drag and drop. Sources: website form, Meta lead forms, WhatsApp, import. Consent and duplicates handled from the start.
+2. **Leads and CRM.** A simple pipeline exists inside WhatsApp. Missing: sources (website form, Meta lead forms, WhatsApp), assigning, own stages. Consent and duplicates handled from the start.
 3. **Connections for ads and analytics.** Read-only first: Meta Ads, Google Ads, GA4, Search Console. One daily table per source, so screens never wait for Google or Meta.
 4. **AI assistant.** Answers "how did we do today?" from the tables of step 3. It may only read what the person asking may read. Changes to ads always ask for approval. AI credits limit the cost.
-5. **Sending.** WhatsApp Cloud API and bulk email, with consent, unsubscribe and plan limits, through a queue.
+5. **Sending.** WhatsApp is built (see above). Missing: bulk email, with consent, unsubscribe and plan limits, through a queue.
 6. **SEO tools.** Site audit first, then rankings, then AEO and GEO checks.
 7. **CMS and LMS.** Large products of their own. Start only when customers ask.
-8. **Codes by SMS, two-step login.**
+8. **Codes by SMS.** Two-step login with an authenticator app works.
 9. **iOS and Android apps.**
 
 The website shows the state of every connection from `frontend/lib/integrations.ts` and of every product from `status` in `frontend/lib/products-data.ts`. Change them in the same commit that makes the thing work.
@@ -62,7 +72,7 @@ Our place: ads, SEO, WhatsApp and leads in one screen, in rupees, for small Indi
 
 ## Official connections
 
-- [Google Ads MCP server](https://developers.google.com/google-ads/api/docs/developer-toolkit/mcp-server): official and read-only. Articles say access has belonged to the Google Cloud project, not a developer token, since September 2026. Confirm in Google's documents.
+- [Google Ads MCP server](https://developers.google.com/google-ads/api/docs/developer-toolkit/mcp-server): official. Reads data and, since a later version, makes some changes with a propose and confirm step. Articles say access has belonged to the Google Cloud project, not a developer token, since September 2026. Confirm in Google's documents.
 - [Meta Ads MCP server](https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-mcp-server/ads-mcp-server-overview): official.
 - GA4 and Search Console: use Google's own APIs with the customer's consent.
 

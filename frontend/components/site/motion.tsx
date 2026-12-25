@@ -7,7 +7,7 @@
  *   Framer Motion         answers to a click, hover or changed state   inside each component
  * An element is only ever moved by one of them. All three stop for people who prefer less motion.
  */
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { usePathname } from "next/navigation";
 import AOS from "aos";
 import "aos/dist/aos.css";
@@ -105,8 +105,12 @@ export function Reveal({ children, fx = "fade-up", delay = 0, className }: { chi
 export function useScene(scope: RefObject<HTMLElement | null>, build: (root: HTMLElement) => void, media = "(min-width: 0px)") {
   const latest = useRef(build);
   useEffect(() => { latest.current = build; });
-  useEffect(() => {
+  // Layout effect: GSAP moves a pinned section inside a wrapper, and it must be back before React removes the page.
+  useLayoutEffect(() => {
     if (!scope.current || lessMotion()) return;
+    // GSAP keeps its own copy of the scroll position and would put a new page back where the previous one was.
+    // Hand it the real position; clearScrollMemory() leaves that copy as it is.
+    ScrollTrigger.getScrollFunc(window)(window.scrollY);
     const match = gsap.matchMedia(scope.current);
     match.add(`${MOTION_OK} and ${media}`, () => latest.current(scope.current!));
     return () => match.revert();

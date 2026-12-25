@@ -176,7 +176,7 @@ export function ModuleError({
   className,
 }: ModuleErrorProps) {
   return (
-    <div className={cn("flex min-h-[400px] items-center justify-center", className)}>
+    <div className={cn("flex min-h-[25rem] items-center justify-center", className)}>
       <div className="max-w-md text-center">
         <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-destructive/10">
           <AlertCircle className="h-6 w-6 text-destructive-text" />
@@ -234,7 +234,7 @@ export function ModuleLocked({ moduleName, requiredPlan }: { moduleName: string;
     <ModuleError
       title={`${moduleName} is not available`}
       description={`This module requires the ${requiredPlan} plan or higher. Upgrade your plan to access this module.`}
-      moduleRoute="/dashboard/billing"
+      moduleRoute="/billing"
     />
   );
 }

@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { motion } from "framer-motion";
 
-export type Series = { name: string; color: string; values: number[]; format?: (value: number) => string };
+export type Series = { name: string; color: string; values: number[]; dash?: string; format?: (value: number) => string };
 
 const W = 600;
 const H = 220;
@@ -13,7 +13,7 @@ export function LineChart({ series, labels, label, className }: { series: Series
   const id = useId();
   const [at, setAt] = useState<number | null>(null);
   const last = labels.length - 1;
-  const max = Math.max(...series.flatMap((s) => s.values)) * 1.08;
+  const max = Math.max(1, ...series.flatMap((s) => s.values)) * 1.08;
   const x = (i: number) => (i / last) * W;
   const y = (v: number) => H - (v / max) * (H - 12);
   const path = (values: number[]) => values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
@@ -32,7 +32,7 @@ export function LineChart({ series, labels, label, className }: { series: Series
           <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={series[0].color} stopOpacity="0.28" /><stop offset="1" stopColor={series[0].color} stopOpacity="0" /></linearGradient></defs>
           {[0.25, 0.5, 0.75, 1].map((p) => <line key={p} x1="0" x2={W} y1={H * p} y2={H * p} stroke="var(--border)" vectorEffect="non-scaling-stroke" />)}
           <motion.path animate={{ d: `${path(series[0].values)} L${W} ${H} L0 ${H} Z` }} initial={false} transition={{ duration: 0.5 }} fill={`url(#${id})`} />
-          {series.map((s) => <motion.path key={s.name} animate={{ d: path(s.values) }} initial={false} transition={{ duration: 0.5 }} fill="none" stroke={s.color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />)}
+          {series.map((s) => <motion.path key={s.name} animate={{ d: path(s.values) }} initial={false} transition={{ duration: 0.5 }} fill="none" stroke={s.color} strokeDasharray={s.dash} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />)}
         </svg>
         {at !== null && (
           <>
@@ -45,7 +45,8 @@ export function LineChart({ series, labels, label, className }: { series: Series
           </>
         )}
       </div>
-      <div className="mt-3 flex justify-between text-xs text-muted-foreground" translate="no">{labels.map((l, i) => <span key={l} className={i % Math.ceil(labels.length / 6) ? "hidden" : ""}>{l}</span>)}</div>
+      {/* Every label stands under its own point. */}
+      <div className="relative mt-3 h-4 text-xs text-muted-foreground" translate="no">{labels.map((l, i) => i % Math.ceil(labels.length / 6) ? null : <span key={l} className="absolute whitespace-nowrap" style={{ left: `${(i / last) * 100}%`, transform: `translateX(-${i === 0 ? 0 : i === last ? 100 : 50}%)` }}>{l}</span>)}</div>
     </div>
   );
 }

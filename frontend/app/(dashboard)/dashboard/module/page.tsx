@@ -1,5 +1,6 @@
-import { SaasSuiteDashboard } from "@/components/dashboard/SaasSuiteDashboard";
+import { redirect } from "next/navigation";
 
-export default function DashboardModulePage() {
-  return <SaasSuiteDashboard mode="modules" />;
+/** An early preview with sample numbers lived here. Old links go to the real dashboard. */
+export default function OldPreviewPage() {
+  redirect("/dashboard");
 }

@@ -138,10 +138,12 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=128)
     remember_me: bool = False
     sign_out_others: bool = False  # yes to "you are signed in elsewhere"
+    code: str = Field(default="", max_length=20)  # second step, when the account has one
 
 
 class ContinueLogin(BaseModel):
-    sign_out_others: Literal[True]
+    sign_out_others: bool = False
+    code: str = Field(default="", max_length=20)
 
 
 class LoginResponse(BaseModel):
@@ -180,19 +182,16 @@ class PasswordStrengthResponse(BaseModel):
 
 # ── MFA ─────────────────────────────────────────────────────────────────────
 class MFASetupRequest(BaseModel):
-    method: str  # totp, sms, email
-    phone: Optional[str] = None
+    password: str = Field(default="", max_length=128)  # empty only for accounts without a password
 
 
 class MFASetupResponse(BaseModel):
     secret: str
-    qr_uri: str
-    method: str
+    uri: str
 
 
-class MFAVerifyRequest(BaseModel):
-    code: str
-    method: str = "totp"
+class CodeRequest(BaseModel):
+    code: str = Field(min_length=6, max_length=20)
 
 
 class MFAStatusResponse(BaseModel):
@@ -469,12 +468,50 @@ class SessionResponse(BaseModel):
     os: Optional[str] = None
     ip_address: Optional[str] = None
     location: Optional[str] = None
+    location_source: Optional[str] = None  # ip: a guess, browser: shared by the person
+    accuracy_km: Optional[int] = None
+    is_new_device: bool = False
+    is_new_place: bool = False
     last_activity_at: datetime
     is_active: bool
     is_current: bool = False
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class PositionRequest(BaseModel):
+    """Used once to find the nearest town, never stored."""
+
+    latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
+    accuracy: float = Field(ge=0, le=50_000, allow_inf_nan=False)  # meters
+
+
+class NotMeRequest(BaseModel):
+    token: str = Field(max_length=1000)
+
+
+class TeamLogin(BaseModel):
+    """How one member signs in. Without internet addresses: a manager does not need them."""
+
+    user_id: int
+    name: Optional[str] = None
+    email: Optional[str] = None
+    role: str
+    active_sessions: int
+    devices_allowed: int
+    last_login: Optional[datetime] = None
+    last_active: Optional[datetime] = None
+    device: Optional[str] = None
+    location: Optional[str] = None
+    location_source: Optional[str] = None
+    accuracy_km: Optional[int] = None
+    new_device: bool = False
+    new_place: bool = False
+    wrong_tries: int = 0
+    two_step: bool
+    can_sign_out: bool
 
 
 # ── Security ────────────────────────────────────────────────────────────────

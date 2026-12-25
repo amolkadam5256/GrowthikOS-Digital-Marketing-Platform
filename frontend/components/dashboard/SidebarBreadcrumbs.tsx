@@ -6,6 +6,7 @@ import { Fragment } from "react";
 import { ChevronRight, Home } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getModule } from "@/features/tools/moduleRegistry";
+import { getTool } from "@/features/tools/toolRegistry";
 
 type Crumb = {
   label: string;
@@ -45,7 +46,7 @@ export function SidebarBreadcrumbs() {
             ) : (
               <span
                 className={cn(
-                  "truncate max-w-[200px]",
+                  "truncate max-w-[12.5rem]",
                   isLast && "text-foreground/60 font-bold",
                 )}
               >
@@ -84,8 +85,12 @@ function buildCrumbs(pathname: string): Crumb[] {
       }
     } else {
       crumbs.push({ label: "Tools", href: "/dashboard" });
-      crumbs.push({ label: titleCase(segments[1]) });
-      if (segments[2]) crumbs.push({ label: titleCase(segments[2]) });
+      const tool = getTool(segments[1]);
+      crumbs.push({ label: tool?.shortName ?? titleCase(segments[1]) });
+      if (segments[2]) {
+        const section = tool?.sections.find((item) => item.slug === segments[2]);
+        crumbs.push({ label: section?.label ?? titleCase(segments[2]) });
+      }
     }
   }
   // /dashboard/...

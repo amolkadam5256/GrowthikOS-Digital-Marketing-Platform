@@ -156,7 +156,7 @@ export function NotificationCenter() {
         <DropdownMenuSeparator />
 
         {/* List */}
-        <ScrollArea className="max-h-[400px]">
+        <ScrollArea className="max-h-[25rem]">
           {notifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <Bell className="h-8 w-8 text-muted-foreground/30" />

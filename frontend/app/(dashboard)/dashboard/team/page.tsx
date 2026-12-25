@@ -23,6 +23,7 @@ export default function TeamPage() {
 
 function Team({ orgId }: { orgId: number }) {
   const canManage = useCan("team.manage");
+  const canSeeLogins = useCan("audit.read");
   const me = useAuthStore((s) => s.user?.id);
   const load = useCallback(
     () => Promise.all([
@@ -60,9 +61,12 @@ function Team({ orgId }: { orgId: number }) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="heading-app text-foreground">Team</h1>
-        <p className="text-sm text-muted-foreground">Who works in this organization, and what they may do.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="heading-app text-foreground">Team</h1>
+          <p className="text-sm text-muted-foreground">Who works in this organization, and what they may do.</p>
+        </div>
+        {canSeeLogins && <Button asChild variant="outline"><Link href="/dashboard/security/team">Logins of the team</Link></Button>}
       </div>
       <ErrorNote>{problem ?? error}</ErrorNote>
       {notice && <p role="status" className="rounded-lg bg-primary/10 p-3 text-sm text-primary-400">{notice}</p>}

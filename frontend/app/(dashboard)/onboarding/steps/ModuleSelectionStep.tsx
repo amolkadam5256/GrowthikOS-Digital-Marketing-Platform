@@ -59,7 +59,7 @@ export function ModuleSelectionStep({ onNext, onAdvance }: ModuleSelectionStepPr
         <p className="text-xs text-foreground/50">Select the tools you want to activate</p>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-2 max-h-[400px] overflow-y-auto pe-1">
+      <div className="grid gap-2 sm:grid-cols-2 max-h-[25rem] overflow-y-auto pe-1">
         {MODULES.map((mod) => {
           const isSelected = selected.has(mod.slug);
           return (

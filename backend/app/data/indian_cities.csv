@@ -1,0 +1,171 @@
+# Coordinates from GeoNames (geonames.org, CC BY 4.0), read through open-meteo.com
+city,region,latitude,longitude
+Agartala,Tripura,23.84,91.28
+Agra,Uttar Pradesh,27.18,78.02
+Ahilyanagar,Maharashtra,19.09,74.74
+Ahmedabad,Gujarat,23.03,72.59
+Aizawl,Mizoram,23.73,92.72
+Ajmer,Rajasthan,26.45,74.64
+Akola,Maharashtra,20.71,77.0
+Alibag,Maharashtra,18.65,72.88
+Aligarh,Uttar Pradesh,27.88,78.07
+Ambala,Haryana,30.36,76.8
+Amravati,Maharashtra,20.93,77.75
+Amritsar,Punjab,31.62,74.88
+Anantapur,Andhra Pradesh,14.68,77.61
+Asansol,West Bengal,23.68,86.98
+Ballari,Karnataka,15.14,76.92
+Baramati,Maharashtra,18.15,74.58
+Bareilly,Uttar Pradesh,28.37,79.43
+Bathinda,Punjab,30.21,74.94
+Beed,Maharashtra,18.99,75.76
+Belagavi,Karnataka,15.85,74.5
+Bengaluru,Karnataka,12.97,77.59
+Bhagalpur,Bihar,25.24,86.97
+Bhavnagar,Gujarat,21.76,72.15
+Bhopal,Madhya Pradesh,23.25,77.4
+Bhubaneswar,Odisha,20.27,85.83
+Bhuj,Gujarat,23.25,69.67
+Bikaner,Rajasthan,28.02,73.31
+Bilaspur,Chhattisgarh,22.08,82.16
+Brahmapur,Odisha,19.31,84.79
+Buldhana,Maharashtra,20.53,76.18
+Chandigarh,Chandigarh,30.74,76.79
+Chandrapur,Maharashtra,19.95,79.3
+Chennai,Tamil Nadu,13.09,80.28
+Chhatrapati Sambhajinagar,Maharashtra,19.88,75.34
+Coimbatore,Tamil Nadu,11.01,76.97
+Cuttack,Odisha,20.46,85.88
+Davangere,Karnataka,14.47,75.93
+Dehradun,Uttarakhand,30.32,78.03
+Delhi,Delhi,28.65,77.23
+Dhanbad,Jharkhand,23.8,86.43
+Dharamshala,Himachal Pradesh,32.22,76.32
+Dharashiv,Maharashtra,18.18,76.04
+Dhule,Maharashtra,20.9,74.78
+Dibrugarh,Assam,27.48,94.91
+Durgapur,West Bengal,23.52,87.31
+Erode,Tamil Nadu,11.34,77.73
+Faridabad,Haryana,28.41,77.31
+Gangtok,Sikkim,27.33,88.61
+Gaya,Bihar,24.8,85.0
+Ghaziabad,Uttar Pradesh,28.67,77.44
+Gondia,Maharashtra,21.46,80.19
+Gorakhpur,Uttar Pradesh,26.77,83.37
+Guntur,Andhra Pradesh,16.3,80.46
+Gurugram,Haryana,28.46,77.03
+Guwahati,Assam,26.18,91.75
+Gwalior,Madhya Pradesh,26.23,78.17
+Haldwani,Uttarakhand,29.22,79.53
+Haridwar,Uttarakhand,29.95,78.16
+Hisar,Haryana,29.15,75.72
+Hubballi,Karnataka,15.35,75.13
+Hyderabad,Telangana,17.38,78.46
+Imphal,Manipur,24.81,93.94
+Indore,Madhya Pradesh,22.72,75.83
+Itanagar,Arunachal Pradesh,27.09,93.61
+Jabalpur,Madhya Pradesh,23.17,79.95
+Jagdalpur,Chhattisgarh,19.08,82.02
+Jaipur,Rajasthan,26.92,75.79
+Jaisalmer,Rajasthan,26.92,70.9
+Jalandhar,Punjab,31.33,75.58
+Jalgaon,Maharashtra,21.0,75.57
+Jammu,Jammu and Kashmir,32.74,74.86
+Jamnagar,Gujarat,22.47,70.07
+Jamshedpur,Jharkhand,22.8,86.19
+Jhansi,Uttar Pradesh,25.46,78.58
+Jodhpur,Rajasthan,26.27,73.01
+Jorhat,Assam,26.76,94.2
+Junagadh,Gujarat,21.52,70.46
+Kalaburagi,Karnataka,17.34,76.84
+Kalyan,Maharashtra,19.24,73.14
+Kannur,Kerala,11.87,75.36
+Kanpur,Uttar Pradesh,26.47,80.35
+Karad,Maharashtra,17.29,74.18
+Karimnagar,Telangana,18.44,79.13
+Karnal,Haryana,29.69,76.98
+Karwar,Karnataka,14.81,74.13
+Khammam,Telangana,17.25,80.14
+Kochi,Kerala,9.94,76.26
+Kohima,Nagaland,25.67,94.11
+Kolhapur,Maharashtra,16.7,74.23
+Kolkata,West Bengal,22.56,88.36
+Kollam,Kerala,8.88,76.58
+Kota,Rajasthan,25.18,75.84
+Kozhikode,Kerala,11.25,75.78
+Kurnool,Andhra Pradesh,15.83,78.04
+Latur,Maharashtra,18.4,76.57
+Leh,Ladakh,34.17,77.58
+Lonavala,Maharashtra,18.75,73.41
+Lucknow,Uttar Pradesh,26.84,80.92
+Ludhiana,Punjab,30.91,75.85
+Madurai,Tamil Nadu,9.92,78.12
+Malda,West Bengal,25.0,88.15
+Malegaon,Maharashtra,20.55,74.53
+Manali,Himachal Pradesh,32.26,77.17
+Mangaluru,Karnataka,12.92,74.86
+Margao,Goa,15.28,73.96
+Meerut,Uttar Pradesh,28.98,77.71
+Moradabad,Uttar Pradesh,28.84,78.78
+Mumbai,Maharashtra,19.07,72.88
+Muzaffarpur,Bihar,26.12,85.39
+Mysuru,Karnataka,12.3,76.64
+Nagpur,Maharashtra,21.15,79.08
+Nanded,Maharashtra,19.16,77.31
+Nandurbar,Maharashtra,21.37,74.24
+Nashik,Maharashtra,20.0,73.79
+Navi Mumbai,Maharashtra,19.04,73.02
+Nellore,Andhra Pradesh,14.45,79.99
+Nizamabad,Telangana,18.67,78.1
+Noida,Uttar Pradesh,28.58,77.33
+Panaji,Goa,15.5,73.83
+Parbhani,Maharashtra,19.27,76.77
+Patiala,Punjab,30.34,76.39
+Patna,Bihar,25.59,85.14
+Pimpri,Maharashtra,18.62,73.8
+Prayagraj,Uttar Pradesh,25.44,81.84
+Puducherry,Puducherry,11.93,79.83
+Pune,Maharashtra,18.52,73.86
+Purnia,Bihar,25.78,87.47
+Raipur,Chhattisgarh,21.23,81.63
+Rajahmundry,Andhra Pradesh,17.01,81.78
+Rajkot,Gujarat,22.29,70.79
+Ranchi,Jharkhand,23.34,85.31
+Ratnagiri,Maharashtra,16.99,73.31
+Rewa,Madhya Pradesh,24.53,81.29
+Rohtak,Haryana,28.89,76.59
+Rourkela,Odisha,22.22,84.86
+Sagar,Madhya Pradesh,23.84,78.74
+Salem,Tamil Nadu,11.65,78.16
+Sambalpur,Odisha,21.47,83.98
+Sangli,Maharashtra,16.85,74.56
+Satara,Maharashtra,17.69,73.99
+Sawantwadi,Maharashtra,15.9,73.82
+Shillong,Meghalaya,25.57,91.88
+Shimla,Himachal Pradesh,31.1,77.17
+Shivamogga,Karnataka,13.93,75.57
+Silchar,Assam,24.83,92.8
+Siliguri,West Bengal,26.71,88.43
+Solapur,Maharashtra,17.67,75.91
+Srinagar,Jammu and Kashmir,34.09,74.81
+Surat,Gujarat,21.2,72.83
+Thane,Maharashtra,19.2,72.96
+Thiruvananthapuram,Kerala,8.49,76.95
+Thoothukudi,Tamil Nadu,8.77,78.13
+Thrissur,Kerala,10.52,76.22
+Tiruchirappalli,Tamil Nadu,10.82,78.7
+Tirunelveli,Tamil Nadu,8.73,77.68
+Tirupati,Andhra Pradesh,13.64,79.42
+Udaipur,Rajasthan,24.59,73.71
+Ujjain,Madhya Pradesh,23.18,75.78
+Vadodara,Gujarat,22.3,73.21
+Vapi,Gujarat,20.37,72.9
+Varanasi,Uttar Pradesh,25.32,83.01
+Vasai,Maharashtra,19.36,72.8
+Vellore,Tamil Nadu,12.92,79.13
+Vijayapura,Karnataka,16.82,75.72
+Vijayawada,Andhra Pradesh,16.51,80.65
+Visakhapatnam,Andhra Pradesh,17.68,83.2
+Warangal,Telangana,18.0,79.58
+Wardha,Maharashtra,20.74,78.6
+Yavatmal,Maharashtra,20.39,78.13

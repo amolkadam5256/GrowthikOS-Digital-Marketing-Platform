@@ -1,9 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { Building2, KeyRound, Link2, Lock, ScrollText, ShieldCheck, Smartphone, UserRound, Users, type LucideIcon } from "lucide-react";
 import { getAuditLogs, type AuditLog } from "@/services/authService";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+
+const icons: Record<string, LucideIcon> = {
+  auth: KeyRound, profile: UserRound, org: Building2, team: Users, role: ShieldCheck, session: Smartphone, mfa: Lock, social: Link2,
+};
 
 export default function AuditLogsPage() {
   const [logs, setLogs] = useState<AuditLog[]>([]);
@@ -26,33 +31,15 @@ export default function AuditLogsPage() {
       )
     : logs;
 
-  const actionIcons: Record<string, string> = {
-    "auth.login": "🔑",
-    "auth.logout": "🚪",
-    "auth.signup": "📝",
-    "auth.change_password": "🔒",
-    "auth.reset_password": "🔑",
-    "profile.updated": "👤",
-    "org.created": "🏢",
-    "org.updated": "🏢",
-    "team.invited": "📧",
-    "team.member_removed": "👋",
-    "role.created": "🛡️",
-    "role.assigned": "🛡️",
-    "session.revoked": "📱",
-    "mfa.disabled": "🔐",
-    "social.linked": "🔗",
-  };
-
   return (
     <div className="space-y-6">
       <div>
         <h1 className="heading-app text-foreground">Audit Logs</h1>
-        <p className="text-sm text-foreground/50">Complete history of all account and organization actions</p>
+        <p className="text-sm text-muted-foreground">Complete history of all account and organization actions</p>
       </div>
 
       {/* Filters */}
-      <div className="flex gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
         <Input
           placeholder="Search logs..."
           value={filter}
@@ -60,6 +47,7 @@ export default function AuditLogsPage() {
           className="max-w-sm"
         />
         <select
+          aria-label="All Actions"
           className="rounded-lg border border-border px-3 py-2 text-sm"
           value={actionFilter}
           onChange={(e) => setActionFilter(e.target.value)}
@@ -83,32 +71,32 @@ export default function AuditLogsPage() {
           {loading ? (
             <div className="space-y-3">{[1,2,3,4,5].map(i => <div key={i} className="h-12 rounded-lg bg-muted animate-pulse" />)}</div>
           ) : filtered.length === 0 ? (
-            <p className="text-sm text-foreground/50 text-center py-8">No audit logs found</p>
+            <p className="text-sm text-muted-foreground text-center py-8">No audit logs found</p>
           ) : (
             <div className="space-y-1">
-              {filtered.map((log) => (
+              {filtered.map((log) => {
+                const Icon = icons[log.action.split(".")[0]] ?? ScrollText;
+                return (
                 <div key={log.id} className="flex items-center gap-3 rounded-lg p-3 hover:bg-accent transition">
-                  <span className="text-lg">{actionIcons[log.action] || "📋"}</span>
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary-400"><Icon className="h-4 w-4" aria-hidden="true" /></span>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-foreground">{log.action.replace(/\./g, " → ")}</span>
+                      <span className="text-sm font-medium text-foreground">{log.description || log.action.replace(/[._]/g, " ")}</span>
                       {log.resource_type && (
-                        <span className="rounded-lg bg-muted px-1.5 py-0.5 text-xs text-foreground/40">{log.resource_type}</span>
+                        <span className="rounded-lg bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{log.resource_type}</span>
                       )}
                     </div>
-                    {log.description && (
-                      <p className="text-xs text-foreground/50 truncate">{log.description}</p>
-                    )}
                   </div>
                   <div className="text-end shrink-0">
-                    <p className="text-xs text-foreground/40">{new Date(log.created_at).toLocaleDateString()}</p>
-                    <p className="text-xs text-foreground/30">{new Date(log.created_at).toLocaleTimeString()}</p>
+                    <p className="text-xs text-muted-foreground">{new Date(log.created_at).toLocaleDateString()}</p>
+                    <p className="text-xs text-muted-foreground">{new Date(log.created_at).toLocaleTimeString()}</p>
                     {log.ip_address && (
-                      <p className="text-xs text-foreground/20">{log.ip_address}</p>
+                      <p className="text-xs text-muted-foreground">{log.ip_address}</p>
                     )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </CardContent>

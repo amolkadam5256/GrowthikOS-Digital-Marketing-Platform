@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { readSocialResult, SocialButtons } from "@/components/auth/SocialButtons";
 import { ErrorNote } from "@/components/shared/ErrorNote";
+import { Field } from "@/components/shared/Field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/services/api";
@@ -21,44 +22,91 @@ export default function LoginPage() {
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [deviceLimit, setDeviceLimit] = useState<{ message: string; social: boolean } | null>(null);
+  const [step, setStep] = useState<"password" | "code" | "devices">("password");
+  const [social, setSocial] = useState(false);
+  const [code, setCode] = useState("");
+  const [signOutOthers, setSignOutOthers] = useState(false);
+  const [devices, setDevices] = useState("");
 
   useEffect(() => {
     const result = readSocialResult(window.location.hash);
     if (!result) return;
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
-    if (result.code === "device_limit") setDeviceLimit({ message: result.text, social: true });
+    const waiting = result.code === "device_limit" || result.code === "mfa_required";
+    /* eslint-disable react-hooks/set-state-in-effect -- the address is only known in the browser */
+    setSocial(waiting);
+    if (result.code === "device_limit") {
+      setStep("devices");
+      setDevices(result.text);
+    } else if (result.code === "mfa_required") setStep("code");
     else setError(result.text);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
-  const signIn = async (signOutOthers: boolean) => {
+  const signIn = async (others: boolean) => {
     setLoading(true);
     setError(null);
+    setSignOutOthers(others);
     try {
-      if (deviceLimit?.social && signOutOthers) await continueSocialLogin();
-      else await loginUser(identifier, password, { rememberMe: remember, signOutOthers });
+      if (social) await continueSocialLogin({ signOutOthers: others, code });
+      else await loginUser(identifier, password, { rememberMe: remember, signOutOthers: others, code });
       window.location.assign(nextPage());
     } catch (err: unknown) {
       setLoading(false);
-      if (err instanceof ApiError && err.code === "device_limit") {
-        setDeviceLimit({ message: err.message, social: false });
+      const reason = err instanceof ApiError ? err.code : undefined;
+      if (reason === "device_limit") {
+        setStep("devices");
+        setDevices((err as ApiError).message);
+      } else if (reason === "mfa_required" || reason === "mfa_wrong") {
+        setStep("code");
+        setCode("");
+        if (reason === "mfa_wrong") setError((err as ApiError).message);
       } else {
-        setDeviceLimit(null);
+        startAgain();
         setError(err instanceof ApiError ? err.message : "The server cannot be reached. Please try again.");
       }
     }
   };
 
-  if (deviceLimit) {
+  const startAgain = () => {
+    setStep("password");
+    setSocial(false);
+    setCode("");
+    setSignOutOthers(false);
+    setError(null);
+  };
+
+  if (step === "code") {
+    return (
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void signIn(signOutOthers); }}>
+        <h1 className="heading-app text-foreground">Enter your sign-in code</h1>
+        <p className="text-sm text-muted-foreground">
+          Open your authenticator app and type the 6 numbers. Phone lost? Type one of your recovery codes.
+        </p>
+        <ErrorNote>{error}</ErrorNote>
+        <Field label="Code">
+          {(id) => (
+            <Input
+              id={id} name="code" autoComplete="one-time-code" autoCapitalize="none" autoFocus required minLength={6} maxLength={20}
+              className="text-lg tracking-widest" value={code} onChange={(e) => setCode(e.target.value)}
+            />
+          )}
+        </Field>
+        <Button type="submit" className="w-full" disabled={loading}>{loading ? "Signing in..." : "Sign in"}</Button>
+        <Button type="button" variant="outline" className="w-full" disabled={loading} onClick={startAgain}>Cancel</Button>
+      </form>
+    );
+  }
+
+  if (step === "devices") {
     return (
       <div className="space-y-4">
         <h1 className="heading-app text-foreground">You are signed in on another device</h1>
-        <p className="text-sm text-muted-foreground">{deviceLimit.message}</p>
+        <p className="text-sm text-muted-foreground">{devices}</p>
         <Button className="w-full" disabled={loading} onClick={() => signIn(true)}>
           {loading ? "Signing in..." : "Sign out there and continue here"}
         </Button>
-        <Button variant="outline" className="w-full" disabled={loading} onClick={() => setDeviceLimit(null)}>
+        <Button variant="outline" className="w-full" disabled={loading} onClick={startAgain}>
           Cancel
         </Button>
         <p className="text-sm text-muted-foreground">

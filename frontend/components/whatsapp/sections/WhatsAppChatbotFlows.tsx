@@ -244,7 +244,7 @@ export default function WhatsAppChatbotFlows() {
                     <div key={step.id} className="flex items-center shrink-0">
                       <div
                         className={cn(
-                          "rounded-lg border px-3 py-2 min-w-[120px]",
+                          "rounded-lg border px-3 py-2 min-w-[7.5rem]",
                           colors.bg,
                           colors.border,
                         )}

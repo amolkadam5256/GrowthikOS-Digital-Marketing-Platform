@@ -106,7 +106,7 @@ export function Autocomplete({
         className="w-[--radix-popover-trigger-width] p-0"
         align="start"
       >
-        <ScrollArea className="max-h-[200px]">
+        <ScrollArea className="max-h-[12.5rem]">
           <div className="p-1">
             {filtered.length === 0 ? (
               <p className="py-4 text-center text-sm text-muted-foreground">

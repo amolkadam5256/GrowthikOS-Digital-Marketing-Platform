@@ -156,6 +156,8 @@
   --secondary-foreground: #ffffff;
   --muted: #171717;
   --muted-foreground: #a3a3a3;
+  --contrast: #e5e7eb;
+  --neutral: #979da6;
   --accent: #1b1113;
   --accent-foreground: #ffffff;
   --destructive: #d90b1c;
@@ -201,13 +203,7 @@
   font-display: swap;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-/* Lenis does the smooth scrolling there; two at once pull against each other. */
-html.lenis {
-  scroll-behavior: auto;
-}
+/* No scroll-behavior: smooth here. Lenis does it, and the browser's version stops new pages from opening at the top. */
 
 body {
   background-color: var(--background);
@@ -240,6 +236,11 @@ body {
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
+
+/* ── Zoomed far out, or a very wide screen ──
+   Inside the app and on the sign-in pages every size is in rem, so from about 2300 pixels on the whole screen grows with its width.
+   Up to there nothing changes, and a bigger text size set in the browser still counts. */
+html:has([data-app-shell]) { font-size: max(100%, 0.7vw); }
 
 /* ── Focus Visible ── */
 :focus-visible {

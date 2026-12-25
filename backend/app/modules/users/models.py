@@ -48,7 +48,8 @@ class User(Base):
     # ── MFA ─────────────────────────────────────────────────────────────────
     mfa_enabled = Column(Boolean, default=False)
     mfa_type = Column(String(50), nullable=True)  # totp, sms, email
-    mfa_secret = Column(String(255), nullable=True)
+    mfa_secret = Column(String(255), nullable=True)  # encrypted
+    mfa_last_step = Column(Integer, nullable=True)  # time step of the last code used, so none works twice
 
     # ── Password ────────────────────────────────────────────────────────────
     password_changed_at = Column(DateTime(timezone=True), server_default=func.now())

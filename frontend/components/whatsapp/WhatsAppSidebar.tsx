@@ -77,19 +77,6 @@ export function WhatsAppSidebar() {
           })}
         </nav>
 
-        {/* Health indicator */}
-        <div className="mt-6 rounded-xl border border-border bg-surface p-4">
-          <p className="text-xs font-bold text-muted-foreground mb-2">
-            Connection Health
-          </p>
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-primary-400 animate-pulse" />
-            <span className="text-xs font-bold text-primary-400">
-              96.8% delivery
-            </span>
-          </div>
-          <p className="text-2xs text-muted-foreground mt-1">Cloud API connected</p>
-        </div>
       </div>
     </aside>
   );

@@ -380,7 +380,7 @@ export function DashboardShell() {
                 mutedTone={mutedTone}
                 action={<GlobeIcon />}
               >
-                <div className="grid h-[360px] content-end gap-3">
+                <div className="grid h-[22.5rem] content-end gap-3">
                   {regionAnalytics.map((region) => (
                     <div key={region.region} className="grid grid-cols-[120px_1fr_58px] items-center gap-3">
                       <span className="text-sm font-bold">{region.region}</span>
@@ -444,7 +444,7 @@ export function DashboardShell() {
                 mutedTone={mutedTone}
                 action={<LayoutGrid className="h-4 w-4" aria-hidden="true" />}
               >
-                <div className="h-[360px] overflow-hidden rounded-lg border border-current/10 bg-black/5">
+                <div className="h-[22.5rem] overflow-hidden rounded-lg border border-current/10 bg-black/5">
                   <ReactFlow
                     nodes={workflowNodes as Node[]}
                     edges={workflowEdges as Edge[]}

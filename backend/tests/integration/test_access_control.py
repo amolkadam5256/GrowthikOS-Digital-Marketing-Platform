@@ -216,11 +216,6 @@ async def test_account_locks_after_repeated_wrong_passwords(client, two_users):
     assert (await client.post(f"{API}/auth/login/json", json=right)).status_code == 401
 
 
-async def test_mfa_never_pretends(client):
-    res = await client.post(f"{API}/auth/mfa/verify", json={"code": "123456"})
-    assert res.status_code in (422, 501)
-
-
 def test_weak_secret_key_is_refused_in_production():
     with pytest.raises(ValidationError):
         Settings(_env_file=None, SECRET_KEY="", ENVIRONMENT="development")
@@ -243,7 +238,7 @@ async def test_marketing_rows_cannot_point_at_another_organization(client, two_u
     assert (await add("email/contacts", a, email="x@example.com", list_id=mail_list)).status_code == 201
     assert (await add("whatsapp/broadcasts", a, name="Sale", template_id=template)).status_code == 201
 
-    message = {"conversation_id": chat, "body": "hello"}
+    message = {"key": "click-0001", "body": "hello"}
     for path, data in [
         ("email/contacts", {"email": "y@example.com", "list_id": mail_list}),
         ("email/campaigns", {"name": "n", "subject": "s", "list_id": mail_list}),

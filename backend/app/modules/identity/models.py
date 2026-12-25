@@ -17,6 +17,7 @@ from sqlalchemy import (
     LargeBinary,
     UniqueConstraint,
     Index,
+    text,
 )
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -135,7 +136,12 @@ class UserSession(Base):
     browser = Column(String(100), nullable=True)
     os = Column(String(100), nullable=True)
     ip_address = Column(String(45), nullable=True)
-    location = Column(String(255), nullable=True)
+    location = Column(String(255), nullable=True)  # town only, removed after 180 days
+    region = Column(String(200), nullable=True)
+    location_source = Column(String(10), nullable=True)  # ip: a guess, browser: shared by the person
+    accuracy_km = Column(Integer, nullable=True)
+    is_new_device = Column(Boolean, nullable=False, default=False, server_default="false")
+    is_new_place = Column(Boolean, nullable=False, default=False, server_default="false")
     user_agent = Column(Text, nullable=True)
     last_activity_at = Column(DateTime(timezone=True), server_default=func.now())
     expires_at = Column(DateTime(timezone=True), nullable=False)
@@ -146,7 +152,22 @@ class UserSession(Base):
 
     __table_args__ = (
         Index("ix_session_user_active", "user_id", "is_active"),
+        Index("ix_session_place_age", "created_at", postgresql_where=text("location IS NOT NULL")),
     )
+
+
+class KnownDevice(Base):
+    """Browsers a person has signed in with before. Only a fingerprint of a random cookie is kept."""
+
+    __tablename__ = "known_devices"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("user.id", ondelete="CASCADE"), nullable=False)
+    device_hash = Column(String(64), nullable=False)
+    first_seen_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    last_seen_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (UniqueConstraint("user_id", "device_hash", name="uq_known_device"),)
 
 
 # ── Audit Log ───────────────────────────────────────────────────────────────
@@ -240,6 +261,7 @@ class SecurityEvent(Base):
     __table_args__ = (
         Index("ix_security_user", "user_id", "created_at"),
         Index("ix_security_type", "event_type"),
+        Index("ix_security_ip", "ip_address", "created_at"),
     )
 
 

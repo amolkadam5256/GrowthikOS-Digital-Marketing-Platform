@@ -20,7 +20,7 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
 
     // naiveDimensions: read the length of the page at every step. <html> is always one screen high, so Lenis
     // cannot notice that another page is longer, and scrolling would stop where the previous page ended.
-    const lenis = new Lenis({ duration: 1, naiveDimensions: true, anchors: true });
+    const lenis = new Lenis({ duration: 1, naiveDimensions: true, anchors: true, stopInertiaOnNavigate: true });
     // One clock for scrolling and for the scroll animations, so they never drift apart.
     const tick = (time: number) => lenis.raf(time * 1000);
     lenis.on("scroll", ScrollTrigger.update);

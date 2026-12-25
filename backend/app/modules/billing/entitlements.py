@@ -6,13 +6,14 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, status
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.billing.models import BillingPlan, Subscription
+from app.modules.billing.models import BillingPlan, Subscription, UsageLog
 from app.modules.identity.models import Invitation
 from app.modules.organizations.models import Organization, OrganizationMember, Workspace
 from app.modules.users.models import User
+from app.modules.whatsapp.models import WhatsAppContact
 
 GRACE = timedelta(days=3)
 
@@ -24,6 +25,8 @@ class Limits:
     devices: int = 1
     workspaces: int = 1
     organizations: int = 1
+    contacts: int = 1000
+    messages: int = 500
 
 
 FREE = Limits()
@@ -49,7 +52,8 @@ async def _limits_for(db: AsyncSession, org_ids) -> list[Limits]:
     )
     return [
         Limits(p.name, max(1, p.max_users or 1), max(1, p.max_devices_per_user or 1),
-               max(1, p.max_workspaces or 1), max(1, p.max_organizations or 1))
+               max(1, p.max_workspaces or 1), max(1, p.max_organizations or 1),
+               max(1, p.crm_contacts_limit or 1), max(0, p.whatsapp_limit or 0))
         for p in result.scalars()
     ]
 
@@ -167,3 +171,59 @@ async def ensure_workspace_room(db: AsyncSession, org_id: int) -> None:
             status.HTTP_402_PAYMENT_REQUIRED,
             f"The {limits.plan} plan includes {limits.workspaces} workspace(s). Upgrade the plan to add more.",
         )
+
+
+async def contact_room(db: AsyncSession, org_id: int) -> int:
+    """How many more contacts the plan allows. Keeps the organization locked until the end of the request."""
+    await lock_org(db, org_id)
+    limits = await org_limits(db, org_id)
+    used = (await db.execute(
+        select(func.count()).select_from(WhatsAppContact).where(WhatsAppContact.org_id == org_id)
+    )).scalar_one()
+    return max(0, limits.contacts - used)
+
+
+# ── WhatsApp messages of this month ─────────────────────────────────────────
+MESSAGES = "whatsapp_messages"
+
+
+def _this_month(org_id: int) -> tuple:
+    start = datetime.now(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    return start, (
+        UsageLog.org_id == org_id, UsageLog.metric == MESSAGES,
+        UsageLog.period_start == start, UsageLog.period_type == "monthly",
+    )
+
+
+async def message_room(db: AsyncSession, org_id: int) -> int:
+    """How many WhatsApp messages the plan still allows this month. Keeps the organization locked."""
+    await lock_org(db, org_id)
+    limits = await org_limits(db, org_id)
+    _, row = _this_month(org_id)
+    used = (await db.execute(select(func.coalesce(func.sum(UsageLog.quantity), 0)).where(*row))).scalar_one()
+    return max(0, limits.messages - used)
+
+
+async def take_messages(db: AsyncSession, org_id: int, number: int) -> None:
+    """Count ``number`` messages before they are sent, or stop when the plan has no room for all of them."""
+    room = await message_room(db, org_id)
+    if number > room:
+        raise HTTPException(
+            status.HTTP_402_PAYMENT_REQUIRED,
+            f"Your plan has {room} WhatsApp messages left this month. This needs {number}.",
+        )
+    start, row = _this_month(org_id)
+    changed = await db.execute(update(UsageLog).where(*row).values(quantity=UsageLog.quantity + number))
+    if not changed.rowcount:
+        db.add(UsageLog(
+            org_id=org_id, metric=MESSAGES, quantity=number, period_type="monthly",
+            period_start=start, period_end=(start + timedelta(days=32)).replace(day=1),
+        ))
+        await db.flush()
+
+
+async def give_back_messages(db: AsyncSession, org_id: int, number: int) -> None:
+    """Messages that were counted but never reached anybody."""
+    if number:
+        _, row = _this_month(org_id)
+        await db.execute(update(UsageLog).where(*row).values(quantity=func.greatest(UsageLog.quantity - number, 0)))

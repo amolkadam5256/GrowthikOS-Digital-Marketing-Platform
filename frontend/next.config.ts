@@ -6,11 +6,13 @@ const isDev = process.env.NODE_ENV === "development";
 // Pages may only load and send data to this site and our own API, so injected code has nowhere to send it.
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`, // Next.js starts pages with inline scripts
+  // Next.js starts pages with inline scripts. Meta's script opens the window that connects a WhatsApp number.
+  `script-src 'self' 'unsafe-inline' https://connect.facebook.net${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${api}`,
   "font-src 'self' data:",
-  `connect-src 'self' ${api}${isDev ? " ws:" : ""}`,
+  `connect-src 'self' ${api} https://www.facebook.com https://graph.facebook.com${isDev ? " ws:" : ""}`,
+  "frame-src 'self' https://www.facebook.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -31,7 +33,7 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=()",
+            value: "camera=(), microphone=(), geolocation=(self)", // place of a login, only after a click,
           },
         ],
       },

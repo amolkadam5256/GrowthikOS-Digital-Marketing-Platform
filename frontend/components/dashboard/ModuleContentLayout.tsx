@@ -195,17 +195,17 @@ export function ModuleContentLayout({
   const collapsed = moduleNavCollapsed;
 
   return (
-    <div className="flex flex-col lg:flex-row gap-0 lg:gap-3 min-h-[calc(100vh-60px)]">
+    <div className="flex flex-col lg:flex-row gap-0 lg:gap-3 min-h-[calc(100vh-3.75rem)]">
       {/* ═══ Desktop Module Sidebar ═══ */}
       <aside
         className={cn(
           "hidden lg:flex shrink-0 flex-col transition-all duration-300 ease-out",
-          collapsed ? "w-[56px]" : "w-[240px]",
+          collapsed ? "w-[3.5rem]" : "w-[15rem]",
         )}
         role="navigation"
         aria-label={`${mod.shortName} module navigation`}
       >
-        <div className="sticky top-[68px] flex flex-col max-h-[calc(100vh-76px)]">
+        <div className="sticky top-[4.25rem] flex flex-col max-h-[calc(100vh-4.75rem)]">
           {/* ── Module Header with Glassmorphism ── */}
           <div
             className={cn(

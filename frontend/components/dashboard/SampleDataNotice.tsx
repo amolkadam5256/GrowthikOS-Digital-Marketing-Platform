@@ -9,12 +9,19 @@ import { Info } from "lucide-react";
  */
 const sampleScreens = [
   "/tools",
-  "/dashboard/module",
-  "/dashboard/overview",
 ];
 /** Tool screens that already read from the API. */
 const liveScreens = [
   "/tools/whatsapp/overview",
+  "/tools/whatsapp/setup",
+  "/tools/whatsapp/inbox",
+  "/tools/whatsapp/settings",
+  "/tools/whatsapp/groups",
+  "/tools/whatsapp/quick-replies",
+  "/tools/whatsapp/keywords",
+  "/tools/whatsapp/pipeline",
+  "/tools/whatsapp/tasks",
+  "/tools/whatsapp/reports",
   "/tools/whatsapp/contacts",
   "/tools/whatsapp/campaigns",
   "/tools/whatsapp/templates",

@@ -41,12 +41,12 @@ export function GrowthikAppShell({ children }: { children: React.ReactNode }) {
   const userRole: "user" | "admin" = isStaff ? "admin" : "user";
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background text-foreground">
+    <div data-app-shell="" className="flex h-dvh overflow-hidden bg-background text-foreground">
       {/* ═══ Desktop Sidebar — sticky, full viewport height ═══ */}
       <div
         className={cn(
-          "hidden lg:flex shrink-0 h-screen transition-all duration-300 ease-out",
-          collapsed ? "w-[68px]" : "w-[280px]",
+          "hidden lg:flex shrink-0 h-dvh transition-all duration-300 ease-out",
+          collapsed ? "w-[4.25rem]" : "w-[17.5rem]",
         )}
       >
         <AppSidebar userRole={userRole} />
@@ -88,12 +88,12 @@ export function GrowthikAppShell({ children }: { children: React.ReactNode }) {
       </AnimatePresence>
 
       {/* ═══ Main Content Area — scrolls independently ═══ */}
-      <section className="flex-1 min-w-0 flex min-h-0 flex-col h-screen overflow-hidden">
+      <section className="flex-1 min-w-0 flex min-h-0 flex-col h-dvh overflow-hidden">
         {/* Top Bar — fixed at top, no scroll */}
         <header className="shrink-0 z-30 border-b border-border bg-card/80 backdrop-blur-xl">
-          <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center justify-between gap-2 px-4 sm:gap-3 py-3 sm:px-6">
             {/* Left: Org switcher + Mobile menu + Breadcrumbs */}
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               {/* Organization Switcher */}
               <div className="md:border-e md:border-border md:pe-3">
                 <OrganizationSwitcher />
@@ -102,7 +102,7 @@ export function GrowthikAppShell({ children }: { children: React.ReactNode }) {
               {/* Mobile menu button */}
               <button
                 onClick={() => setMobileOpen(true)}
-                className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-muted lg:hidden"
+                className="grid shrink-0 h-9 w-9 place-items-center rounded-lg border border-border bg-muted lg:hidden"
                 aria-label="Open menu"
               >
                 <Menu className="h-4 w-4" />
@@ -111,7 +111,7 @@ export function GrowthikAppShell({ children }: { children: React.ReactNode }) {
               {/* Desktop collapse button */}
               <button
                 onClick={toggleCollapsed}
-                className="hidden lg:grid h-9 w-9 place-items-center rounded-lg border border-border bg-muted text-muted-foreground hover:text-foreground transition"
+                className="hidden shrink-0 lg:grid h-9 w-9 place-items-center rounded-lg border border-border bg-muted text-muted-foreground hover:text-foreground transition"
                 aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               >
                 <PanelLeftOpen
@@ -130,7 +130,7 @@ export function GrowthikAppShell({ children }: { children: React.ReactNode }) {
               </div>
 
               {/* Breadcrumbs (desktop) */}
-              <div className="hidden lg:block">
+              <div className="hidden min-w-0 overflow-hidden whitespace-nowrap xl:block">
                 <SidebarBreadcrumbs />
               </div>
             </div>
@@ -176,8 +176,10 @@ export function GrowthikAppShell({ children }: { children: React.ReactNode }) {
           data-dashboard-scroll="true"
           className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 scrollbar-thin"
         >
-          <SampleDataNotice />
-          {children}
+          <div className="mx-auto w-full max-w-[110rem]">
+            <SampleDataNotice />
+            {children}
+          </div>
         </main>
       </section>
 

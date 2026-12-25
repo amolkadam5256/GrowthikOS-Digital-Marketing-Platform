@@ -1,3 +1,6 @@
+import asyncio
+from contextlib import asynccontextmanager, suppress
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -6,10 +9,25 @@ from app.core.config import get_settings
 from app.api.v1.api import api_router
 from app.middleware.logging import RequestLoggingMiddleware
 from app.middleware.protection import ProtectionMiddleware
+from app.modules.whatsapp.channel import configured
+from app.workers.whatsapp_sender import run_forever
 
 settings = get_settings()
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Send waiting WhatsApp messages from here, unless a program of its own does it."""
+    sender = asyncio.create_task(run_forever()) if configured() and settings.WHATSAPP_SENDER_IN_API else None
+    yield
+    if sender:
+        sender.cancel()
+        with suppress(asyncio.CancelledError):
+            await sender
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title=settings.APP_NAME,
     description="FastAPI Backend for Digital Marketing Platform.",
     version="0.1.0",

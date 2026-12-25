@@ -18,17 +18,20 @@ from app.core.dependencies import end_session, get_current_active_user, get_curr
 from app.core.security import check_password, create_access_token, create_refresh_token, decode_token, hash_token
 from app.database import get_db
 from app.modules.billing.entitlements import lock_user, user_limits
-from app.modules.identity import crud
+from app.modules.identity import crud, login_watch, two_step
 from app.modules.identity.models import UserSession
 from app.modules.identity.schemas import (
     ChangePasswordRequest,
+    CodeRequest,
     ForgotPasswordRequest,
     LoginRequest,
     LoginResponse,
+    MFASetupRequest,
+    MFASetupResponse,
     MFAStatusResponse,
-    MFAVerifyRequest,
     PasswordStrengthResponse,
     RefreshRequest,
+    RecoveryCodesResponse,
     RegisterRequest,
     RegisterResponse,
     ResendVerificationRequest,
@@ -51,7 +54,6 @@ SHORT_LOGIN = timedelta(days=1)
 RENEW_OVERLAP = timedelta(seconds=30)
 MAX_WRONG_HERE = 5  # wrong passwords per account from one address in 15 minutes
 MAX_WRONG_EVERYWHERE = 50  # and from all addresses together
-MFA_UNAVAILABLE = "Two-factor authentication is not available yet."
 MAX_SESSIONS = 20
 
 
@@ -93,18 +95,21 @@ async def _session_of_cookie(db: AsyncSession, request: Request) -> int | None:
 
 
 async def start_login(
-    db: AsyncSession, user: User, request: Request, response: Response,
-    *, remember: bool = False, sign_out_others: bool = False,
+    db: AsyncSession, user: User, request: Request, response: Response, background: BackgroundTasks,
+    *, remember: bool = False, sign_out_others: bool = False, code: str = "",
 ) -> LoginResponse:
-    """Open a session if the plan has a free device, and hand out the tokens."""
+    """Open a session if the second step and the plan allow it, and hand out the tokens."""
+    # One login at a time per account, or two could both take the last free device or use one code twice.
+    await two_step.lock(db, user)
     if not user.is_active or user.status == "suspended":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "This account is suspended. Please contact support.")
     if user.mfa_enabled:
-        # There is no working second step yet, so never let one be skipped silently.
-        raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, MFA_UNAVAILABLE)
+        if not code:
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, {
+                "code": "mfa_required", "message": "Enter the code from your authenticator app.",
+            })
+        await two_step.require_code(db, user, code, request)
 
-    # One login at a time per account, or two could both take the last free device.
-    await db.execute(select(User.id).where(User.id == user.id).with_for_update())
     fingerprint = device_fingerprint(request)
     own = await _session_of_cookie(db, request)
     active = await crud.get_live_sessions(db, user.id)
@@ -133,6 +138,7 @@ async def start_login(
         db, user.id, secrets.token_urlsafe(32), expires, device_type=device, browser=browser, os_name=os_name,
         ip_address=client_ip(request), user_agent=ua, device_hash=fingerprint, remember=remember,
     )
+    await login_watch.look_at_login(db, user, session, request, response, background, cookie_options())
     access = create_access_token(user.id, session.id)
     refresh = create_refresh_token(user.id, session.id, expires)
     await crud.store_refresh_token(
@@ -165,7 +171,10 @@ async def _authenticate(db: AsyncSession, name: str, password: str, request: Req
     user = await find_user(db, name)
     correct = await check_password(password, user.hashed_password if user else None)
     refused = HTTPException(status.HTTP_401_UNAUTHORIZED, f"{error} After several wrong tries, wait 15 minutes or reset your password.")
+    if await login_watch.accounts_tried(db, client_ip(request)) >= login_watch.MAX_ACCOUNTS_TRIED:
+        raise refused
     if user is None:
+        await login_watch.record_wrong_password(db, None, request)
         raise refused
     # One guess at a time, so guesses sent at the same moment all count.
     await db.execute(select(User).where(User.id == user.id).with_for_update().execution_options(populate_existing=True))
@@ -173,12 +182,7 @@ async def _authenticate(db: AsyncSession, name: str, password: str, request: Req
     if here >= MAX_WRONG_HERE or everywhere >= MAX_WRONG_EVERYWHERE:
         raise refused
     if not correct:
-        await crud.create_security_event(
-            db, user_id=user.id, event_type="failed_login", severity="warning", description="Incorrect password",
-            ip_address=client_ip(request), user_agent=user_agent(request),
-        )
-        # get_db rolls back when we raise, which would lose the failure count.
-        await db.commit()
+        await login_watch.record_wrong_password(db, user, request)
         raise refused
     return user
 
@@ -236,6 +240,7 @@ async def signup(body: RegisterRequest, request: Request, background: Background
         ip_address=client_ip(request), user_agent=user_agent(request),
     )
     result = RegisterResponse(id=user.id, email=user.email, name=user.name, message="Account created.")
+    background.add_task(mailer.send_admin_notice, "New customer", f"{body.name} ({body.email or body.phone}) made an account.")
     if not user.email or not mailer.email_is_configured():
         return result
     token = _issue_token(user, "verify", VERIFY_LIFETIME)
@@ -249,20 +254,24 @@ async def signup(body: RegisterRequest, request: Request, background: Background
 # ── Login ───────────────────────────────────────────────────────────────────
 @router.post("/login")
 async def login(
-    response: Response, request: Request, form_data: OAuth2PasswordRequestForm = Depends(), db: AsyncSession = Depends(get_db),
+    response: Response, request: Request, background: BackgroundTasks,
+    form_data: OAuth2PasswordRequestForm = Depends(), db: AsyncSession = Depends(get_db),
 ):
     """Standard form login. The username is an email address or a mobile number."""
     user = await _authenticate(db, form_data.username, form_data.password, request, "Wrong email, mobile number or password.")
-    return await start_login(db, user, request, response)
+    return await start_login(db, user, request, response, background)
 
 
 @router.post("/login/json", response_model=LoginResponse)
-async def login_json(body: LoginRequest, response: Response, request: Request, db: AsyncSession = Depends(get_db)):
+async def login_json(
+    body: LoginRequest, response: Response, request: Request, background: BackgroundTasks, db: AsyncSession = Depends(get_db),
+):
     """Sign in with an email address or a mobile number."""
     name = body.identifier or body.email or body.phone or ""
     user = await _authenticate(db, name, body.password, request, "Wrong email, mobile number or password.")
     return await start_login(
-        db, user, request, response, remember=body.remember_me, sign_out_others=body.sign_out_others,
+        db, user, request, response, background,
+        remember=body.remember_me, sign_out_others=body.sign_out_others, code=body.code,
     )
 
 
@@ -438,15 +447,61 @@ async def check_password_strength(password: str = Body(..., embed=True, max_leng
     return PasswordStrengthResponse(score=score, label=labels[score], suggestions=[tip for ok, tip in checks if not ok])
 
 
-# ── MFA: not built yet, so it says so instead of pretending ─────────────────
-@router.post("/mfa/setup")
-async def setup_mfa(user: User = Depends(get_current_active_user)):
-    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, MFA_UNAVAILABLE)
+# ── Two-step sign-in ────────────────────────────────────────────────────────
+async def _two_step_user(db: AsyncSession, user: User, *, on: bool) -> None:
+    await two_step.lock(db, user)
+    if bool(user.mfa_enabled) is not on:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Two-step sign-in is {'off' if on else 'already on'}.")
 
 
-@router.post("/mfa/verify")
-async def verify_mfa(body: MFAVerifyRequest):
-    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, MFA_UNAVAILABLE)
+async def _note_two_step(db: AsyncSession, user: User, request: Request, event: str, severity: str, text: str) -> None:
+    ip = client_ip(request)
+    await crud.create_security_event(db, user_id=user.id, event_type=event, severity=severity, description=text, ip_address=ip)
+    await crud.create_audit_log(db, user_id=user.id, action=f"mfa.{event}", description=text, ip_address=ip)
+
+
+@router.post("/mfa/setup", response_model=MFASetupResponse)
+async def setup_mfa(body: MFASetupRequest, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
+    """A new key for the authenticator app. Asks for the password, so an open laptop is not enough."""
+    if user.has_password and not await check_password(body.password, user.hashed_password):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The password is not correct.")
+    await _two_step_user(db, user, on=False)
+    secret, uri = two_step.new_secret(user)
+    return MFASetupResponse(secret=secret, uri=uri)
+
+
+@router.post("/mfa/confirm", response_model=RecoveryCodesResponse)
+async def confirm_mfa(
+    body: CodeRequest, request: Request, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db),
+):
+    """Turn it on with a first code. The answer holds the recovery codes, shown only this once."""
+    await _two_step_user(db, user, on=False)
+    await two_step.require_code(db, user, body.code, request)
+    user.mfa_enabled, user.mfa_type = True, "totp"
+    await _note_two_step(db, user, request, "two_step_on", "info", "Two-step sign-in turned on")
+    return RecoveryCodesResponse(codes=await two_step.new_recovery_codes(db, user))
+
+
+@router.post("/mfa/disable")
+async def disable_mfa(
+    body: CodeRequest, request: Request, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db),
+):
+    await _two_step_user(db, user, on=True)
+    await two_step.require_code(db, user, body.code, request)
+    await two_step.turn_off(db, user)
+    await _note_two_step(db, user, request, "two_step_off", "warning", "Two-step sign-in turned off")
+    return {"message": "Two-step sign-in is off."}
+
+
+@router.post("/mfa/recovery-codes", response_model=RecoveryCodesResponse)
+async def renew_recovery_codes(
+    body: CodeRequest, request: Request, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db),
+):
+    """Ten new codes. The old ones stop working."""
+    await _two_step_user(db, user, on=True)
+    await two_step.require_code(db, user, body.code, request)
+    await _note_two_step(db, user, request, "recovery_codes_new", "info", "New recovery codes made")
+    return RecoveryCodesResponse(codes=await two_step.new_recovery_codes(db, user))
 
 
 @router.get("/mfa/status")
@@ -458,7 +513,7 @@ async def mfa_status(user: User = Depends(get_current_active_user), db: AsyncSes
 # ── Email Verification ──────────────────────────────────────────────────────
 @router.post("/verify-email")
 async def verify_email(
-    body: VerifyEmailRequest, request: Request, access_token: str | None = Cookie(default=None), db: AsyncSession = Depends(get_db),
+    body: VerifyEmailRequest, request: Request, background: BackgroundTasks, access_token: str | None = Cookie(default=None), db: AsyncSession = Depends(get_db),
 ):
     """Confirm an address with the token from the email, plus proof that the same person made the account.
 
@@ -479,6 +534,7 @@ async def verify_email(
     user.email_verified = True
     user.verification_token = None
     user.verification_token_expires = None
+    background.add_task(mailer.send_welcome, user.email, user.name or "")
     return {"message": "Email verified successfully"}
 
 

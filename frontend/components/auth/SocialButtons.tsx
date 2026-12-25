@@ -50,6 +50,7 @@ export function readSocialResult(hash: string): { code: string; text: string } |
     suspended: "This account cannot sign in. Please contact support.",
     taken: `This ${name} account is connected to another GrowthikOS account.`,
     connected: `${name} is connected.`,
+    mfa_required: "Enter the code from your authenticator app.",
     device_limit: "Your plan's device limit is reached: you are already signed in on another device.",
   };
   return Object.hasOwn(texts, code) ? { code, text: texts[code] } : null;

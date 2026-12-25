@@ -7,13 +7,14 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from email_validator import EmailNotValidError, validate_email
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 from jose import jwt
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.endpoints.auth import cookie_options, start_login
+from app.core import mailer
 from app.core.client import client_ip, device_fingerprint, normalize_email
 from app.core.config import get_settings
 from app.core.dependencies import get_current_active_user, get_current_session
@@ -101,7 +102,7 @@ def _valid_email(value: str | None) -> str | None:
         return None
 
 
-async def _account_for(db: AsyncSession, profile: SocialProfile, request: Request) -> User:
+async def _account_for(db: AsyncSession, profile: SocialProfile, request: Request, background: BackgroundTasks) -> User:
     """The account that belongs to this provider login, created when it is new."""
     known = await crud.get_social_account_by_provider(db, profile.provider, profile.id)
     if known:
@@ -122,6 +123,9 @@ async def _account_for(db: AsyncSession, profile: SocialProfile, request: Reques
         await crud.create_audit_log(
             db, user_id=user.id, action="auth.signup", description=f"Account created with {name}", ip_address=client_ip(request),
         )
+        background.add_task(mailer.send_admin_notice, "New customer", f"{user.name} ({email}) made an account with {name}.")
+        if user.email_verified and mailer.email_is_configured():
+            background.add_task(mailer.send_welcome, email, user.name)
     await crud.link_social_account(db, user.id, profile.provider, profile.id, email=email)
     return user
 
@@ -146,7 +150,8 @@ async def _finish_link(db: AsyncSession, profile: SocialProfile, session_id: int
 
 @router.get("/{provider}/callback")
 async def callback(
-    provider: str, request: Request, code: str | None = None, state: str | None = None, db: AsyncSession = Depends(get_db),
+    provider: str, request: Request, background: BackgroundTasks,
+    code: str | None = None, state: str | None = None, db: AsyncSession = Depends(get_db),
 ):
     flow = _open(FLOW_COOKIE, request.cookies.get(FLOW_COOKIE))
     home = "/settings/profile" if flow.get("link") else "/login"
@@ -163,7 +168,7 @@ async def callback(
         profile = await social_login.fetch_profile(provider, code, flow["verifier"])
         if flow.get("link"):
             return await _finish_link(db, profile, int(flow["link"]), request)
-        user = await _account_for(db, profile, request)
+        user = await _account_for(db, profile, request, background)
     except Refused as exc:
         return _back(home, str(exc), provider)
     except SocialError:
@@ -174,11 +179,12 @@ async def callback(
 
     response = _back("/dashboard")
     try:
-        await start_login(db, user, request, response, remember=True)
+        await start_login(db, user, request, response, background, remember=True)
     except HTTPException as exc:
-        if isinstance(exc.detail, dict) and exc.detail.get("code") == "device_limit":
+        reason = exc.detail.get("code") if isinstance(exc.detail, dict) else None
+        if reason in ("device_limit", "mfa_required"):
             await db.commit()  # Keep a new account or link while the person decides.
-            response = _back("/login", "device_limit", provider)
+            response = _back("/login", reason, provider)
             sealed = _seal(WAITING_COOKIE, user=user.id, device=device_fingerprint(request))
             response.set_cookie(WAITING_COOKIE, sealed, max_age=int(FLOW_TIME.total_seconds()), **cookie_options())
             return response
@@ -187,14 +193,18 @@ async def callback(
 
 
 @router.post("/continue", response_model=LoginResponse)
-async def continue_login(body: ContinueLogin, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
-    """Finish a social login after agreeing to sign out the other devices."""
+async def continue_login(
+    body: ContinueLogin, request: Request, response: Response, background: BackgroundTasks, db: AsyncSession = Depends(get_db),
+):
+    """Finish a social login with the sign-in code, or after agreeing to sign out the other devices."""
     waiting = _open(WAITING_COOKIE, request.cookies.get(WAITING_COOKIE))
     user = await db.get(User, waiting["user"]) if waiting.get("device") == device_fingerprint(request) else None
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "This took too long. Please sign in again.")
     response.delete_cookie(WAITING_COOKIE, **cookie_options())
-    return await start_login(db, user, request, response, remember=True, sign_out_others=True)
+    return await start_login(
+        db, user, request, response, background, remember=True, sign_out_others=body.sign_out_others, code=body.code,
+    )
 
 
 @router.get("/accounts", response_model=list[SocialAccountResponse])

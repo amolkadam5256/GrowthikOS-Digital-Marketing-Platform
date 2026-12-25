@@ -2,13 +2,20 @@ import os
 
 os.environ["RATE_LIMIT_ENABLED"] = "false"  # test_security.py switches it on where it matters
 
+# The real mail account and Meta app in backend/.env must never be used by a test.
+for name in ("SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD", "EMAIL_REPLY_TO", "ADMIN_EMAILS",
+             "META_APP_ID", "META_APP_SECRET", "WHATSAPP_CONFIG_ID", "WHATSAPP_VERIFY_TOKEN"):
+    os.environ[name] = ""
+
 import pytest
 from typing import AsyncGenerator
 from httpx import AsyncClient, ASGITransport
 from sqlalchemy.pool import NullPool
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+from app.core import mail_log
 from app.main import app
 from app.database import Base, get_db
+from app.workers import whatsapp_sender
 
 # In-memory SQLite by default. Set TEST_DATABASE_URL to test against a real,
 # EMPTY Postgres database: every table in it is dropped when the run ends.
@@ -26,6 +33,9 @@ TestingSessionLocal = async_sessionmaker(
     expire_on_commit=False,
     class_=AsyncSession,
 )
+
+mail_log.async_session = TestingSessionLocal  # emails are noted in a session of their own
+whatsapp_sender.async_session = TestingSessionLocal
 
 @pytest.fixture(scope="session", autouse=True)
 async def initialize_test_db():

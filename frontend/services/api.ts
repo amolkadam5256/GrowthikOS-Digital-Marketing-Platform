@@ -1,3 +1,5 @@
+import { problemText } from "@/lib/whatsapp";
+
 export function getApiBaseUrl() {
   if (typeof window !== "undefined") {
     return process.env.NEXT_PUBLIC_API_URL ?? window.location.origin;
@@ -5,6 +7,9 @@ export function getApiBaseUrl() {
 
   return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 }
+
+/** Code of an ApiError when no answer came at all. */
+export const OFFLINE = "offline";
 
 export class ApiError extends Error {
   constructor(message: string, public readonly status: number, public readonly code?: string) {
@@ -19,6 +24,11 @@ export function errorMessage(body: unknown, fallback: string): string {
   if (typeof detail === "string") return detail;
   const message = (detail as { message?: unknown } | null | undefined)?.message;
   if (typeof message === "string") return message;
+  const { problem, meta } = (detail ?? {}) as { problem?: unknown; meta?: unknown };
+  if (typeof problem === "string") {
+    // Only an unknown problem needs Meta's own English sentence.
+    return problem === "refused" && typeof meta === "string" && meta ? meta : problemText(problem) ?? fallback;
+  }
   if (Array.isArray(detail) && typeof detail[0]?.msg === "string") {
     const field = detail[0].loc?.at(-1);
     return typeof field === "string" ? `${field.replaceAll("_", " ")}: ${detail[0].msg}` : detail[0].msg;
@@ -61,7 +71,11 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   const orgId = typeof window === "undefined" ? null : currentOrgId();
   if (orgId) headers.set("X-Org-Id", orgId);
   const send = () =>
-    fetch(new URL(path, getApiBaseUrl()).toString(), { credentials: "include", ...init, headers });
+    fetch(new URL(path, getApiBaseUrl()).toString(), { credentials: "include", ...init, headers }).catch((error) => {
+      // The browser only says "Failed to fetch" when the server or the internet is away.
+      if (!(error instanceof TypeError)) throw error;
+      throw new ApiError("The server cannot be reached. Please try again.", 503, OFFLINE);
+    });
 
   let response = await send();
   // A wrong password is also a 401, so the sign-in calls never try to renew.

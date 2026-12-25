@@ -39,6 +39,9 @@ class Settings(BaseSettings):
             return [i.strip() for i in v.split(",") if i.strip()]
         return v
 
+    # City database for login places (GeoLite2-City or DB-IP City Lite, .mmdb). Empty: no guess from the address.
+    GEOIP_DATABASE: str = ""
+
     # ── Database ──────────────────────────────────────────────────────────────
     DATABASE_URL: str = ""
     DATABASE_URL_SYNC: str = ""
@@ -76,6 +79,8 @@ class Settings(BaseSettings):
     SMTP_SECURITY: Literal["starttls", "ssl", "none"] = "starttls"
     EMAIL_FROM: str = ""
     EMAIL_FROM_NAME: str = "GrowthikOS"
+    EMAIL_REPLY_TO: str = ""
+    ADMIN_EMAILS: str = ""  # who hears about new customers and attacks, separated by commas
 
     # ── Frontend ──────────────────────────────────────────────────────────────
     FRONTEND_URL: str = ""
@@ -92,6 +97,16 @@ class Settings(BaseSettings):
     GITHUB_CLIENT_ID: str = ""
     GITHUB_CLIENT_SECRET: str = ""
 
+    # ── WhatsApp (Meta app of Growthik) ───────────────────────────────────────
+    META_APP_ID: str = ""
+    META_APP_SECRET: str = ""
+    WHATSAPP_CONFIG_ID: str = ""  # Facebook Login for Business configuration; empty hides the one-click button
+    WHATSAPP_VERIFY_TOKEN: str = ""  # any long random text, the same one goes in the Meta app
+    META_GRAPH_URL: str = "https://graph.facebook.com"
+    META_GRAPH_VERSION: str = "v27.0"
+    # Send waiting messages from the API process. Set false when `python -m app.workers.whatsapp_sender` runs apart.
+    WHATSAPP_SENDER_IN_API: bool = True
+
     @model_validator(mode="after")
     def require_secret_key(self) -> "Settings":
         """An empty or short key would let anyone forge login tokens."""
@@ -103,6 +118,8 @@ class Settings(BaseSettings):
             raise ValueError("SMTP_SECURITY must be starttls or ssl outside development.")
         if self.ENVIRONMENT != "development" and (self.DEBUG or "*" in self.ALLOWED_ORIGINS):
             raise ValueError("Outside development, set DEBUG=false and list exact ALLOWED_ORIGINS.")
+        if self.ENVIRONMENT != "development" and self.META_GRAPH_URL != "https://graph.facebook.com":
+            raise ValueError("META_GRAPH_URL may only be changed in development: customer tokens are sent there.")
         return self
 
     @property

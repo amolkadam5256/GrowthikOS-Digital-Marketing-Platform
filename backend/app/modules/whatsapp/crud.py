@@ -1,24 +1,9 @@
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.whatsapp.models import (
-    WhatsAppContact,
-    WhatsAppTemplate,
-    WhatsAppBroadcast,
-    WhatsAppMessage,
-    WhatsAppConversation,
-    WhatsAppConversationMessage,
-    WhatsAppConversationNote,
+    WhatsAppBroadcast, WhatsAppContact, WhatsAppConversation, WhatsAppConversationNote, WhatsAppOptOut, WhatsAppTemplate,
 )
-from app.modules.whatsapp.schemas import (
-    WhatsAppContactCreate,
-    WhatsAppTemplateCreate,
-    WhatsAppBroadcastCreate,
-    WhatsAppBroadcastUpdate,
-    WhatsAppConversationCreate,
-    WhatsAppConversationUpdate,
-    WhatsAppConversationMessageCreate,
-    WhatsAppConversationNoteCreate,
-)
+from app.modules.whatsapp.schemas import WhatsAppBroadcastCreate, WhatsAppContactCreate, WhatsAppTemplateCreate
 
 
 # ── Contacts ─────────────────────────────────────────────────────────────────
@@ -38,8 +23,19 @@ async def count_contacts(db: AsyncSession, org_id: int) -> int:
     )
     return result.scalar_one()
 
+async def has_phone(db: AsyncSession, org_id: int, phone: str) -> bool:
+    found = select(WhatsAppContact.id).where(WhatsAppContact.org_id == org_id, WhatsAppContact.phone == phone).limit(1)
+    return (await db.execute(found)).first() is not None
+
+async def opted_out(db: AsyncSession, org_id: int, phones: list[str]) -> set[str]:
+    """The numbers among these that asked to stop, also when their contact was deleted since."""
+    found = select(WhatsAppOptOut.address).where(WhatsAppOptOut.org_id == org_id, WhatsAppOptOut.address.in_(phones))
+    return set((await db.execute(found)).scalars())
+
 async def create_contact(db: AsyncSession, org_id: int, contact_in: WhatsAppContactCreate) -> WhatsAppContact:
     db_obj = WhatsAppContact(org_id=org_id, **contact_in.model_dump())
+    if await opted_out(db, org_id, [contact_in.phone]):
+        db_obj.opt_in = False  # only the person can undo a stop
     db.add(db_obj)
     await db.flush()
     return db_obj
@@ -82,7 +78,9 @@ async def list_broadcasts(db: AsyncSession, org_id: int, skip: int = 0, limit: i
     return list(result.scalars().all())
 
 async def create_broadcast(db: AsyncSession, org_id: int, broadcast_in: WhatsAppBroadcastCreate) -> WhatsAppBroadcast:
-    db_obj = WhatsAppBroadcast(org_id=org_id, **broadcast_in.model_dump())
+    db_obj = WhatsAppBroadcast(
+        org_id=org_id, **broadcast_in.model_dump(), audience="group" if broadcast_in.group_id else "all",
+    )
     db.add(db_obj)
     await db.flush()
     return db_obj
@@ -123,78 +121,38 @@ async def get_stats(db: AsyncSession, org_id: int) -> dict:
     }
 
 
-# â”€â”€ Conversations â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-async def list_conversations(db: AsyncSession, org_id: int, skip: int = 0, limit: int = 50) -> list[WhatsAppConversation]:
-    result = await db.execute(
-        select(WhatsAppConversation)
-        .where(WhatsAppConversation.org_id == org_id)
-        .order_by(WhatsAppConversation.last_message_at.desc().nullslast(), WhatsAppConversation.created_at.desc())
-        .offset(skip)
-        .limit(limit)
-    )
-    return list(result.scalars().all())
 
+# ── Conversations ───────────────────────────────────────────────────────────
 
 async def get_conversation(db: AsyncSession, org_id: int, conversation_id: int) -> WhatsAppConversation | None:
-    result = await db.execute(
-        select(WhatsAppConversation).where(
-            WhatsAppConversation.id == conversation_id,
-            WhatsAppConversation.org_id == org_id,
-        )
-    )
+    result = await db.execute(select(WhatsAppConversation).where(
+        WhatsAppConversation.id == conversation_id, WhatsAppConversation.org_id == org_id,
+    ))
     return result.scalars().first()
 
 
-async def create_conversation(db: AsyncSession, org_id: int, conversation_in: WhatsAppConversationCreate) -> WhatsAppConversation:
-    db_obj = WhatsAppConversation(org_id=org_id, **conversation_in.model_dump())
-    db.add(db_obj)
+async def conversation_for(db: AsyncSession, org_id: int, contact_id: int) -> WhatsAppConversation:
+    """The chat with this contact. There is one for each person."""
+    found = (await db.execute(select(WhatsAppConversation).where(
+        WhatsAppConversation.org_id == org_id, WhatsAppConversation.contact_id == contact_id,
+    ).order_by(WhatsAppConversation.id.desc()).limit(1))).scalar_one_or_none()
+    if found is None:
+        found = WhatsAppConversation(org_id=org_id, contact_id=contact_id, status="OPEN")
+        db.add(found)
+        await db.flush()
+    return found
+
+
+async def add_note(db: AsyncSession, org_id: int, conversation_id: int, user_id: int, body: str) -> WhatsAppConversationNote:
+    note = WhatsAppConversationNote(org_id=org_id, conversation_id=conversation_id, created_by=user_id, body=body)
+    db.add(note)
     await db.flush()
-    return db_obj
+    return note
 
 
-async def update_conversation(
-    db: AsyncSession,
-    org_id: int,
-    conversation_id: int,
-    conversation_in: WhatsAppConversationUpdate,
-) -> WhatsAppConversation | None:
-    obj = await get_conversation(db, org_id, conversation_id)
-    if not obj:
-        return None
-    for key, value in conversation_in.model_dump(exclude_unset=True).items():
-        setattr(obj, key, value)
-    await db.flush()
-    return obj
-
-
-async def list_messages(db: AsyncSession, org_id: int, conversation_id: int, skip: int = 0, limit: int = 100) -> list[WhatsAppConversationMessage]:
-    result = await db.execute(
-        select(WhatsAppConversationMessage)
-        .where(
-            WhatsAppConversationMessage.org_id == org_id,
-            WhatsAppConversationMessage.conversation_id == conversation_id,
-        )
-        .order_by(WhatsAppConversationMessage.created_at.asc())
-        .offset(skip)
-        .limit(limit)
-    )
+async def list_notes(db: AsyncSession, conversation_id: int) -> list[WhatsAppConversationNote]:
+    result = await db.execute(select(WhatsAppConversationNote).where(
+        WhatsAppConversationNote.conversation_id == conversation_id,
+    ).order_by(WhatsAppConversationNote.id.desc()).limit(50))
     return list(result.scalars().all())
-
-
-async def create_message(
-    db: AsyncSession,
-    org_id: int,
-    message_in: WhatsAppConversationMessageCreate,
-) -> WhatsAppConversationMessage:
-    db_obj = WhatsAppConversationMessage(org_id=org_id, **message_in.model_dump())
-    db.add(db_obj)
-    await db.flush()
-    return db_obj
-
-
-async def add_note(db: AsyncSession, org_id: int, note_in: WhatsAppConversationNoteCreate) -> WhatsAppConversationNote:
-    db_obj = WhatsAppConversationNote(org_id=org_id, **note_in.model_dump())
-    db.add(db_obj)
-    await db.flush()
-    return db_obj

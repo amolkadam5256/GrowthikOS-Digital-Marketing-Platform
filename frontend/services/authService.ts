@@ -160,10 +160,33 @@ export interface Session {
   os?: string | null;
   ip_address?: string | null;
   location?: string | null;
+  /** ip: a guess from the internet address. browser: shared by the person. */
+  location_source?: "ip" | "browser" | null;
+  accuracy_km?: number | null;
+  is_new_device?: boolean;
+  is_new_place?: boolean;
   last_activity_at: string;
   is_active: boolean;
   is_current?: boolean;
   created_at: string;
+}
+
+/** How one member of the organization signs in. */
+export interface TeamLogin extends Pick<Session, "location" | "location_source" | "accuracy_km"> {
+  user_id: number;
+  name?: string | null;
+  email?: string | null;
+  role: string;
+  active_sessions: number;
+  devices_allowed: number;
+  last_login?: string | null;
+  last_active?: string | null;
+  device?: string | null;
+  new_device: boolean;
+  new_place: boolean;
+  wrong_tries: number;
+  two_step: boolean;
+  can_sign_out: boolean;
 }
 
 export interface SecurityEvent {
@@ -231,12 +254,13 @@ export interface PasswordStrength {
 // ── Auth API ────────────────────────────────────────────────────────────────
 /** Sign in with an email address or a mobile number. */
 export async function loginUser(
-  identifier: string, password: string, opts: { rememberMe?: boolean; signOutOthers?: boolean } = {},
+  identifier: string, password: string, opts: { rememberMe?: boolean; signOutOthers?: boolean; code?: string } = {},
 ): Promise<LoginResponse> {
   return apiFetch<LoginResponse>("/api/v1/auth/login/json", {
     method: "POST",
     body: JSON.stringify({
       identifier, password, remember_me: opts.rememberMe ?? false, sign_out_others: opts.signOutOthers ?? false,
+      code: opts.code ?? "",
     }),
   });
 }
@@ -295,6 +319,15 @@ export async function getMFAStatus(): Promise<MFAStatus> {
   return apiFetch<MFAStatus>("/api/v1/auth/mfa/status");
 }
 
+const post = <T>(path: string, body: object) => apiFetch<T>(path, { method: "POST", body: JSON.stringify(body) });
+
+export const startTwoStep = (password: string) =>
+  post<{ secret: string; uri: string }>("/api/v1/auth/mfa/setup", { password });
+/** Turns it on. The recovery codes are only ever shown in this answer. */
+export const confirmTwoStep = (code: string) => post<{ codes: string[] }>("/api/v1/auth/mfa/confirm", { code });
+export const renewRecoveryCodes = (code: string) => post<{ codes: string[] }>("/api/v1/auth/mfa/recovery-codes", { code });
+export const turnOffTwoStep = (code: string) => post<{ message: string }>("/api/v1/auth/mfa/disable", { code });
+
 // ── Social Auth ─────────────────────────────────────────────────────────────
 export async function getSocialAccounts(): Promise<SocialAccount[]> {
   return apiFetch<SocialAccount[]>("/api/v1/auth/social/accounts");
@@ -314,9 +347,9 @@ export async function linkSocialAccount(provider: string): Promise<void> {
   window.location.assign(url);
 }
 
-/** Finish a social login after agreeing to sign out the other devices. */
-export async function continueSocialLogin(): Promise<LoginResponse> {
-  return apiFetch("/api/v1/auth/social/continue", { method: "POST", body: JSON.stringify({ sign_out_others: true }) });
+/** Finish a social login with the sign-in code, or after agreeing to sign out the other devices. */
+export async function continueSocialLogin(opts: { signOutOthers: boolean; code: string }): Promise<LoginResponse> {
+  return post("/api/v1/auth/social/continue", { sign_out_others: opts.signOutOthers, code: opts.code });
 }
 
 export async function unlinkSocialAccount(provider: string): Promise<void> {
@@ -549,6 +582,31 @@ export async function revokeSession(sessionId: number): Promise<void> {
 
 export async function revokeOtherSessions(): Promise<void> {
   await apiFetch("/api/v1/security/sessions/revoke-others", { method: "POST" });
+}
+
+/** The latest logins, also the ones that ended. */
+export async function getLogins(): Promise<Session[]> {
+  return apiFetch<Session[]>("/api/v1/security/logins");
+}
+
+/** The server keeps the nearest town and forgets the position. */
+export const sharePlace = (position: GeolocationCoordinates) =>
+  post<Session>("/api/v1/security/location", {
+    latitude: position.latitude, longitude: position.longitude, accuracy: position.accuracy,
+  });
+
+export async function forgetPlace(): Promise<void> {
+  await apiFetch("/api/v1/security/location", { method: "DELETE" });
+}
+
+export const reportNotMe = (token: string) => post<{ message: string }>("/api/v1/security/not-me", { token });
+
+export async function getTeamLogins(orgId: number): Promise<TeamLogin[]> {
+  return apiFetch<TeamLogin[]>(`/api/v1/security/team-sessions?org_id=${orgId}`);
+}
+
+export async function signOutMember(orgId: number, userId: number): Promise<void> {
+  await apiFetch(`/api/v1/security/team/${userId}/sign-out?org_id=${orgId}`, { method: "POST" });
 }
 
 // ── Audit Logs ──────────────────────────────────────────────────────────────
